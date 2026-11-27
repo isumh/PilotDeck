@@ -1,0 +1,129 @@
+name: Build Installer
+
+# EastYunDesk: one workflow that produces a usable installer for every
+# supported platform. Packaging commands and artifact paths are taken from
+# apps/desktop/package.json (`dist:win:x64`, `dist:mac:arm64`, `dist:linux:x64`)
+# and its electron-builder config (`artifactName:
+# ${productName}-${version}-${os}-${arch}.${ext}`, output `dist-electron`).
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/**'
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: Artifact retention in days
+        required: false
+        default: '14'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  # Keep the update feed metadata pointing at this repository's releases.
+  EASTYUNDESK_UPDATE_REPOSITORY: ${{ github.repository }}
+  EASTYUNDESK_COMMIT_SHA: ${{ github.sha }}
+  # This fork has no signing certificates; never try to discover one.
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+  EASTYUNDESK_WINDOWS_SIGNING: 'off'
+  # The web build needs more than the default heap on CI runners.
+  NODE_OPTIONS: --max-old-space-size=4096
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows
+            runner: windows-latest
+            arch: x64
+            package_script: dist:win:x64
+            artifact_name: eastyundesk-installer-windows-x64
+            artifact_globs: |
+              apps/desktop/dist-electron/*-win-x64-setup.exe
+              apps/desktop/dist-electron/*-win-x64-setup.exe.blockmap
+              apps/desktop/dist-electron/latest.yml
+          - name: macOS arm64
+            os: macos
+            runner: macos-latest
+            arch: arm64
+            package_script: dist:mac:arm64
+            artifact_name: eastyundesk-installer-macos-arm64
+            artifact_globs: |
+              apps/desktop/dist-electron/*-mac-arm64.dmg
+              apps/desktop/dist-electron/*-mac-arm64.zip
+              apps/desktop/dist-electron/latest-mac.yml
+          - name: Linux x64
+            os: linux
+            runner: ubuntu-22.04
+            arch: x64
+            package_script: dist:linux:x64
+            artifact_name: eastyundesk-installer-linux-x64
+            artifact_globs: |
+              apps/desktop/dist-electron/*-linux-x64.deb
+              apps/desktop/dist-electron/latest-linux.yml
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.32.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.1
+          cache: pnpm
+
+      # node-pty has no Linux prebuilds, so the native addon needs a toolchain.
+      - name: Install Linux build toolchain
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y build-essential python3
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The UI bundle is produced up front so packaging only has to assemble it.
+      - name: Build Web UI
+        run: pnpm -C ui run build
+
+      - name: Set desktop release metadata
+        run: node apps/desktop/scripts/set-ci-version.mjs
+
+      # The packaging scripts run `build:runtime` (root build + desktop-flagged
+      # UI build) and then electron-builder with the repository's own config.
+      - name: Package desktop installer
+        shell: bash
+        env:
+          EASTYUNDESK_DESKTOP_NODE_ARCH: ${{ matrix.arch }}
+        run: pnpm --filter eastyundesk-desktop run ${{ matrix.package_script }}
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact_name }}
+          overwrite: true
+          path: ${{ matrix.artifact_globs }}
+          if-no-files-found: error
+          retention-days: ${{ inputs.retention_days || 14 }}

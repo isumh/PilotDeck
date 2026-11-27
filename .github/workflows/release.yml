@@ -26,7 +26,7 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  PILOTDECK_UPDATE_REPOSITORY: ${{ github.repository }}
+  EASTYUNDESK_UPDATE_REPOSITORY: ${{ github.repository }}
 
 jobs:
   detect:
@@ -113,25 +113,25 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: pilotdeck-desktop-*
+          pattern: eastyundesk-desktop-*
           path: release-assets
           merge-multiple: true
 
       - name: Resolve release metadata
         id: metadata
         env:
-          PILOTDECK_RELEASE_DATE: ${{ needs.detect.outputs.release_date }}
-          PILOTDECK_RELEASE_REVISION: ${{ needs.detect.outputs.revision }}
-          PILOTDECK_COMMIT_SHA: ${{ needs.detect.outputs.source_sha }}
+          EASTYUNDESK_RELEASE_DATE: ${{ needs.detect.outputs.release_date }}
+          EASTYUNDESK_RELEASE_REVISION: ${{ needs.detect.outputs.revision }}
+          EASTYUNDESK_COMMIT_SHA: ${{ needs.detect.outputs.source_sha }}
         run: node apps/desktop/scripts/set-ci-version.mjs
 
       - name: Create release manifest and checksums
         env:
-          PILOTDECK_DIFFERENTIAL_UPDATES: ${{ vars.PILOTDECK_DIFFERENTIAL_UPDATES }}
-          PILOTDECK_RELEASE_VERSION: ${{ steps.metadata.outputs.version }}
-          PILOTDECK_RELEASE_TAG: ${{ steps.metadata.outputs.release_tag }}
-          PILOTDECK_RELEASE_DATE: ${{ steps.metadata.outputs.release_date }}
-          PILOTDECK_COMMIT_SHA: ${{ needs.detect.outputs.source_sha }}
+          EASTYUNDESK_DIFFERENTIAL_UPDATES: ${{ vars.EASTYUNDESK_DIFFERENTIAL_UPDATES }}
+          EASTYUNDESK_RELEASE_VERSION: ${{ steps.metadata.outputs.version }}
+          EASTYUNDESK_RELEASE_TAG: ${{ steps.metadata.outputs.release_tag }}
+          EASTYUNDESK_RELEASE_DATE: ${{ steps.metadata.outputs.release_date }}
+          EASTYUNDESK_COMMIT_SHA: ${{ needs.detect.outputs.source_sha }}
         run: node apps/desktop/scripts/create-release-manifest.mjs release-assets
 
       - name: Verify complete cross-platform release and updater feeds
