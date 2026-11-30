@@ -60,6 +60,17 @@ jobs:
       - name: Install Web/Gateway dependencies only
         run: pnpm install --frozen-lockfile --filter eastyun-desk --filter eastyun-desk-ui
 
+      - name: Rebuild Linux native addons
+        # node-pty has no Linux prebuilds (its install script falls back to
+        # node-gyp). A restored pnpm store cache can make pnpm believe the addon
+        # is already built while `build/Release/pty.node` is missing, so the
+        # Gateway then dies on `require('node-pty')`. desktop-linux.yml declares
+        # the same native requirement; rebuild explicitly to stay deterministic.
+        run: pnpm --filter eastyun-desk-ui rebuild node-pty
+
+      - name: Verify runtime PTY probe
+        run: node apps/desktop/scripts/verify-runtime-pty.cjs ui
+
       - name: Build Gateway and Web UI
         run: pnpm run build:web
 
