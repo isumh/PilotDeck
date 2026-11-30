@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { downloadToFile, resolveDownloadSource } from "./download-sources.mjs";
 import architecture from "./windows-architecture.cjs";
+import { archiveToolArgs } from "./archive-paths.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const desktopRoot = resolve(__dirname, "..");
@@ -120,7 +121,7 @@ async function extractNodeArchive(arch, destinationRoot) {
   const archivePath = await resolveArchive(archiveName);
 
   console.log(`[desktop] extracting ${archivePath}`);
-  runChecked("tar", ["-xf", archivePath, "-C", tmpDir]);
+  runChecked("tar", archiveToolArgs("-xf", archivePath, tmpDir));
   renameSync(join(tmpDir, name), destinationRoot);
 }
 
