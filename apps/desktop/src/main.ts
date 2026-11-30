@@ -1008,6 +1008,8 @@ async function killProcessTree(child: ChildProcess): Promise<void> {
   await stopProcessTree(child);
 }
 
+let updateController: ReturnType<typeof createUpdateController> | null = null;
+
 // EastYunDesk ships without auto-update: releases are distributed internally,
 // so the desktop client must never look for or install an upstream release.
 // Restore by flipping this flag; the whole update wiring below stays intact.
@@ -1018,8 +1020,14 @@ const UPDATES_ENABLED = false;
  * disabled. It keeps every IPC handler shape intact so the renderer can still
  * open the About page without an extra branch: checks report "no update
  * available" and every action is a no-op returning the idle state.
+ *
+ * It intentionally is not annotated as `ReturnType<typeof createUpdateController>`:
+ * "up to date, nothing available" (`latest: null`, `reason: null`) is outside the
+ * result union that function can produce, and typing it as one of those members
+ * would make the About page report the update check as unavailable instead of
+ * up to date.
  */
-const disabledUpdates: ReturnType<typeof createUpdateController> = {
+const disabledUpdates = {
   async check() {
     return {
       current: { version: app.getVersion() },
@@ -1030,11 +1038,11 @@ const disabledUpdates: ReturnType<typeof createUpdateController> = {
       reason: null,
     };
   },
-  status: () => ({ state: "idle", progress: 0 }),
-  start: () => ({ state: "idle", progress: 0 }),
-  cancel: () => ({ state: "idle", progress: 0 }),
-  pause: () => ({ state: "idle", progress: 0 }),
-  resume: () => ({ state: "idle", progress: 0 }),
+  status: () => ({ state: "idle" as const, progress: 0 }),
+  start: () => ({ state: "idle" as const, progress: 0 }),
+  cancel: () => ({ state: "idle" as const, progress: 0 }),
+  pause: () => ({ state: "idle" as const, progress: 0 }),
+  resume: () => ({ state: "idle" as const, progress: 0 }),
   wait: () => Promise.resolve(),
 };
 

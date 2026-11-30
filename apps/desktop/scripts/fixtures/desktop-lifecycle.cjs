@@ -236,8 +236,34 @@ if (process.argv.includes('--tray-second-instance')) {
       return;
     }
     if (scenario === 'update' || scenario === 'update-recovery') {
-      await window.webContents.executeJavaScript('window.eastyundeskDesktop.getUpdateStatus()');
-      assert.ok(updateOptions);
+      const status = await window.webContents.executeJavaScript('window.eastyundeskDesktop.getUpdateStatus()');
+      if (!updateOptions) {
+        // EastYunDesk ships with auto-update disabled: `getUpdateController()`
+        // never builds a controller, so no install/recovery hooks exist. Assert
+        // the whole update IPC surface is inert instead of exercising install.
+        assert.deepEqual(status, { state: 'idle', progress: 0 }, 'disabled updater reports idle');
+        const check = await window.webContents.executeJavaScript('window.eastyundeskDesktop.checkUpdates()');
+        assert.equal(check.hasUpdate, false, 'disabled updater never offers a release');
+        assert.equal(check.checkUnavailable, false, 'disabled updater reports up to date, not unavailable');
+        assert.equal(check.latest, null, 'disabled updater reports no release metadata');
+        for (const action of ['startUpdate', 'pauseUpdate', 'resumeUpdate']) {
+          const result = await window.webContents.executeJavaScript(`window.eastyundeskDesktop.${action}()`);
+          assert.deepEqual(result, { state: 'idle', progress: 0 }, `${action} is a no-op`);
+        }
+        assert.equal(alive(runtimePid), true, 'disabled updater cannot stop the runtime');
+        if (scenario === 'update-recovery') {
+          // The recovery hook also stays unreachable: the runtime keeps running
+          // and the UI is never reloaded behind the user's back.
+          assert.equal(await window.webContents.executeJavaScript('window.unsentDraft'), 'preserve this');
+        }
+        window.close();
+        await until(() => !window.isVisible(), 'close still hides the window without an updater');
+        menu.items[2].click();
+        await until(() => dialogs.length === 1, 'quit protection is unaffected by a disabled updater');
+        completedAssertions = true;
+        dialogs[0].resolve({ response: 1 });
+        return;
+      }
       await updateOptions.prepareToInstall();
       assert.equal(alive(runtimePid), false);
       if (scenario === 'update') {
