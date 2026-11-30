@@ -9,7 +9,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { archiveToolArgs } from "./archive-paths.mjs";
+import { archiveToolArgs, archiveToolCwd } from "./archive-paths.mjs";
 import { downloadToFile, isChinaMirrorPreset, joinUrl, trimUrlBase } from "./download-sources.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -219,6 +219,7 @@ function readMacMajorVersion() {
 function extractZip(archivePath, targetDir) {
   console.log(`[desktop] extracting ${archivePath}`);
   const extract = spawnSync("tar", archiveToolArgs("-xf", archivePath, targetDir), {
+    cwd: archiveToolCwd(archivePath),
     stdio: "inherit",
     windowsHide: process.platform === "win32",
     env: { ...process.env, LANG: "C", LC_ALL: "C" },
