@@ -34,31 +34,37 @@ for (const arch of ['x64', 'arm64']) {
   });
 }
 
-test('archiveToolArgs keeps colons out of tar arguments', async () => {
-  // GNU tar (first on PATH in Git-Bash on windows runners) treats any
-  // `host:path` argument as remote rsh syntax, so `-xf D:/a/r/x.zip` fails the
-  // same way `-xf D:\a\r\x.zip` does with "Cannot connect to D: resolve failed".
-  // The helper therefore runs tar from the archive's directory and passes only
-  // the file name; the destination travels as a --directory option value.
-  const { archiveToolArgs, archiveToolCwd } = await import('./archive-paths.mjs');
-  const archivePath = 'D:\\a\\PilotDeck\\resources\\.node-download\\node.zip';
-  const destination = 'D:\\a\\PilotDeck\\resources\\.node-download';
-  assert.deepEqual(archiveToolArgs('-xf', archivePath, destination), ['-xf', 'node.zip', '--directory', destination.replace(/\\/g, '/')]);
-  assert.equal(archiveToolCwd(archivePath), 'D:\\a\\PilotDeck\\resources\\.node-download');
-  // Only the operation and the archive operand are scanned for `host:path`;
-  // the destination is an option value and may keep its drive letter.
-  const [, archiveOperand] = archiveToolArgs('-xf', archivePath, destination);
-  assert.ok(!archiveOperand.includes(':'), `archive operand must not look remote: ${archiveOperand}`);
+test('archive extraction uses bsdtar on Windows and never inherits PATH tar', async () => {
+  // Git-Bash puts GNU tar first on PATH on the windows runners. That binary
+  // cannot read zip archives at all ("This does not look like a tar archive")
+  // and additionally parses `-xf D:\a\r\x.zip` as rsh syntax ("Cannot connect
+  // to D: resolve failed"). System32\tar.exe is bsdtar and handles both, so the
+  // helper must resolve the command instead of inheriting PATH.
+  const { archiveToolCommand, archiveToolArgs, windowsTarPath } = await import('./archive-paths.mjs');
+  const original = process.platform;
+  try {
+    assert.equal(windowsTarPath({ SystemRoot: 'D:\\Windows' }), 'D:\\Windows\\System32\\tar.exe');
+    assert.equal(windowsTarPath({ SYSTEMROOT: 'C:\\WinNT' }), 'C:\\WinNT\\System32\\tar.exe');
+    assert.equal(windowsTarPath({}), 'C:\\Windows\\System32\\tar.exe');
+    assert.equal(archiveToolCommand({}), 'tar');
+    Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
+    // A hosted runner always has System32\tar.exe, so the resolved command is
+    // the bsdtar path rather than the PATH lookup.
+    const hosted = archiveToolCommand({ SystemRoot: 'C:\\Windows' }, () => true);
+    assert.equal(hosted, 'C:\\Windows\\System32\\tar.exe');
+    assert.equal(archiveToolCommand({ SystemRoot: 'C:\\Windows' }, () => false), 'tar');
+  } finally {
+    Object.defineProperty(process, 'platform', { value: original, configurable: true });
+  }
+  assert.deepEqual(archiveToolArgs('-xf', '/tmp/x/node.tar.gz', '/tmp/x'), ['-xf', '/tmp/x/node.tar.gz', '-C', '/tmp/x']);
 
-  const posix = archiveToolArgs('-xf', '/tmp/x/node.tar.gz', '/tmp/x');
-  assert.deepEqual(posix, ['-xf', 'node.tar.gz', '--directory', '/tmp/x']);
-  assert.equal(archiveToolCwd('/tmp/x/node.tar.gz'), '/tmp/x');
-
-  const nodeSource = readFileSync(new URL('download-node.mjs', import.meta.url), 'utf8');
-  const playwrightSource = readFileSync(new URL('download-playwright-browsers.mjs', import.meta.url), 'utf8');
-  for (const [name, source] of [['download-node.mjs', nodeSource], ['download-playwright-browsers.mjs', playwrightSource]]) {
+  const sources = [
+    ['download-node.mjs', readFileSync(new URL('download-node.mjs', import.meta.url), 'utf8')],
+    ['download-playwright-browsers.mjs', readFileSync(new URL('download-playwright-browsers.mjs', import.meta.url), 'utf8')],
+  ];
+  for (const [name, source] of sources) {
+    assert.match(source, /archiveToolCommand\(\)/, `${name} must resolve the tar binary itself`);
     assert.ok(source.includes('archiveToolArgs("-xf"'), `${name} must extract through archiveToolArgs`);
-    assert.ok(source.includes('archiveToolCwd('), `${name} must run tar from the archive directory`);
-    assert.ok(!source.includes('"-C",'), `${name} must not pass the short -C switch to tar`);
+    assert.ok(!source.includes('spawnSync("tar"') && !source.includes('runChecked("tar"'), `${name} must not call bare tar`);
   }
 });
