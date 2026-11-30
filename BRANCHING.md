@@ -21,8 +21,33 @@
 ## 安装包
 
 `.github/workflows/build-installer.yml` 在 `push` 到 `main` / `release/**`，或手动 `workflow_dispatch` 时触发，
-matrix 覆盖 Windows / macOS / Linux（Node 22 + pnpm 10）。产物在对应 Actions run 的 **Artifacts**
-（`eastyun-desk-windows` / `eastyun-desk-macos` / `eastyun-desk-linux`）。
+matrix 覆盖 Windows / macOS / Linux（Node 22 + pnpm 10）。产物在对应 Actions run 的 **Artifacts**：
+
+| Artifact | 内容 |
+|---|---|
+| `eastyundesk-installer-windows-x64` | `*.exe` 安装包 + `.blockmap` + `latest.yml` |
+| `eastyundesk-installer-macos-arm64` | `*.dmg` / `*.zip` + `latest-mac.yml` |
+| `eastyundesk-installer-linux-x64` | `*.deb` + `latest-linux.yml` |
+
+Artifacts 默认保留 90 天，过期后重新触发（`workflow_dispatch` 也可）即可再出。
+
+## PR 与快进的特例
+
+`gh pr create --base release/eastyun-desk` 之后，如果随后又把 `release/eastyun-desk`
+快进到与 `feature/*` 相同的提交，GitHub 会判定「base 已包含 head 的全部提交」，
+**自动把该 PR 关掉并标记 merged**，不会留下待合并的 PR。因此：
+
+- 需要保留一个待审 PR 时，**不要**把 release 分支快进到 head；等 PR 走 merge 提交。
+- 只想让分支内容对齐时，直接 `PATCH /git/refs/heads/release/eastyun-desk` 快进即可，
+  不必开 PR。
+
+## Windows 打包的解包工具
+
+Windows runner 的 PATH 上 Git-Bash 的 GNU tar 优先，它既读不了 zip
+（`tar: This does not look like a tar archive`），又把 `-xf D:\a\...` 当 rsh 的
+`host:path`（`tar: Cannot connect to D: resolve failed`）。因此解包统一走
+`apps/desktop/scripts/archive-paths.mjs`：Windows 用 `%SystemRoot%\System32\tar.exe`
+（bsdtar），其余平台用 `tar`。新增下载/解包脚本时不要直接 `spawnSync("tar", ...)`。
 
 ## 验证基线
 
