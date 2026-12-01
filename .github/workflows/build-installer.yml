@@ -5,6 +5,12 @@ name: Build Installer
 # apps/desktop/package.json (`dist:win:x64`, `dist:mac:arm64`, `dist:linux:x64`)
 # and its electron-builder config (`artifactName:
 # ${productName}-${version}-${os}-${arch}.${ext}`, output `dist-electron`).
+#
+# Every run stamps a date+time version (`YYYY.MMDD.N-YYYYMMDD-HHmm`, Asia/Shanghai)
+# so the three installers always carry a unique, traceable name, and publishes
+# them as GitHub Release assets under a matching `v...-YYYYMMDD-HHmm` tag.
+# The b-1 naming keeps the version semver-compatible, so electron-updater still
+# orders prereleases by build time and `latest*.yml` keeps resolving normally.
 
 on:
   push:
@@ -13,24 +19,25 @@ on:
       - 'release/**'
   workflow_dispatch:
     inputs:
-      retention_days:
-        description: Artifact retention in days
+      release_tag_suffix:
+        description: Optional suffix appended after the automatic timestamp (e.g. rc1)
         required: false
-        default: '14'
+        default: ''
         type: string
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-installer-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   # Keep the update feed metadata pointing at this repository's releases.
   EASTYUNDESK_UPDATE_REPOSITORY: ${{ github.repository }}
   EASTYUNDESK_COMMIT_SHA: ${{ github.sha }}
+  EASTYUNDESK_RELEASE_TIME_ZONE: Asia/Shanghai
   # This fork has no signing certificates; never try to discover one.
   CSC_IDENTITY_AUTO_DISCOVERY: 'false'
   EASTYUNDESK_WINDOWS_SIGNING: 'off'
@@ -38,8 +45,37 @@ env:
   NODE_OPTIONS: --max-old-space-size=4096
 
 jobs:
+  metadata:
+    name: Resolve release identity
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release_tag: ${{ steps.version.outputs.release_tag }}
+      release_date: ${{ steps.version.outputs.release_date }}
+      build_time: ${{ steps.version.outputs.build_time }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.1
+
+      # One timestamp is shared by every matrix job, so all three installers of
+      # a single run carry the same version and land in the same release.
+      - name: Compute date+time release version
+        id: version
+        env:
+          EASTYUNDESK_RELEASE_TAG_SUFFIX: ${{ inputs.release_tag_suffix }}
+        run: node apps/desktop/scripts/resolve-release-identity.mjs
+
   build:
     name: ${{ matrix.name }}
+    needs: metadata
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
@@ -109,6 +145,11 @@ jobs:
         run: pnpm -C ui run build
 
       - name: Set desktop release metadata
+        env:
+          EASTYUNDESK_RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
+          EASTYUNDESK_RELEASE_TAG: ${{ needs.metadata.outputs.release_tag }}
+          EASTYUNDESK_RELEASE_DATE: ${{ needs.metadata.outputs.release_date }}
+          EASTYUNDESK_RELEASE_BUILD_TIME: ${{ needs.metadata.outputs.build_time }}
         run: node apps/desktop/scripts/set-ci-version.mjs
 
       # The packaging scripts run `build:runtime` (root build + desktop-flagged
@@ -117,6 +158,10 @@ jobs:
         shell: bash
         env:
           EASTYUNDESK_DESKTOP_NODE_ARCH: ${{ matrix.arch }}
+          EASTYUNDESK_RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
+          EASTYUNDESK_RELEASE_TAG: ${{ needs.metadata.outputs.release_tag }}
+          EASTYUNDESK_RELEASE_DATE: ${{ needs.metadata.outputs.release_date }}
+          EASTYUNDESK_RELEASE_BUILD_TIME: ${{ needs.metadata.outputs.build_time }}
         run: pnpm --filter eastyundesk-desktop run ${{ matrix.package_script }}
 
       - name: Upload installer
@@ -126,4 +171,57 @@ jobs:
           overwrite: true
           path: ${{ matrix.artifact_globs }}
           if-no-files-found: error
-          retention-days: ${{ inputs.retention_days || 14 }}
+          retention-days: 14
+
+  # Collect the three platform installers and publish them as release assets.
+  publish:
+    name: Publish release assets
+    needs: [metadata, build]
+    if: ${{ always() && needs.metadata.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ needs.metadata.outputs.release_tag }}
+      RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
+      RELEASE_DATE: ${{ needs.metadata.outputs.release_date }}
+      RELEASE_BUILD_TIME: ${{ needs.metadata.outputs.build_time }}
+      SOURCE_SHA: ${{ github.sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.1
+
+      - name: Download platform installers
+        uses: actions/download-artifact@v8
+        with:
+          pattern: eastyundesk-installer-*
+          path: release-assets
+          merge-multiple: true
+
+      # A build that produced only part of the matrix must not publish a
+      # release the updater would then treat as complete.
+      - name: Require the full cross-platform set
+        run: node apps/desktop/scripts/require-installer-assets.mjs release-assets
+
+      - name: Create release manifest and checksums
+        run: node apps/desktop/scripts/create-release-manifest.mjs release-assets
+
+      - name: Generate installer download links
+        run: node apps/desktop/scripts/create-release-notes.mjs release-assets > release-notes.md
+
+      - name: Publish GitHub Release
+        run: |
+          gh release create "$RELEASE_TAG" release-assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_SHA" \
+            --title "EastYunDesk $RELEASE_VERSION ($RELEASE_DATE $RELEASE_BUILD_TIME)" \
+            --latest \
+            --notes-file release-notes.md \
+            --generate-notes

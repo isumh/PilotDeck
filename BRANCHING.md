@@ -65,3 +65,57 @@ Windows runner 的 PATH 上 Git-Bash 的 GNU tar 优先，它既读不了 zip
    平台注入的 OAuth token 只有 repo scope，会报 `refusing to allow an OAuth App to create or update workflow`。
 2. 工作区检出目录的 `origin` 必须是官方地址 `https://github.com/isumh/PilotDeck.git`；
    指向镜像会让下游节点启动即失败：`检出目录 "PilotDeck" 已有其他来源的仓库`。
+
+## 从 GitHub 下载二进制时走镜像
+
+构建过程需要从 `github.com` 下载若干预编译产物（computer-use 驱动、
+Git for Windows、部分 playwright 浏览器包等）。本机到 `github.com` 的
+release 下载经常直接超时（实测 60 秒零字节），改走 GitHub 缓存镜像
+**`https://xget.isumh.site`** 可以稳定拉到。
+
+路径就是官方地址加上 `xget.isumh.site` 前缀、把 `github.com` 换成 `/gh`：
+
+```
+https://github.com/<owner>/<repo>/releases/download/<tag>/<file>
+  ↓
+https://xget.isumh.site/gh/<owner>/<repo>/releases/download/<tag>/<file>
+
+https://github.com/<owner>/<repo>/archive/refs/heads/<branch>.tar.gz
+  ↓
+https://xget.isumh.site/gh/<owner>/<repo>/archive/refs/heads/<branch>.tar.gz
+
+https://github.com/<owner>/<repo>/raw/refs/heads/<branch>/<path>
+  ↓
+https://xget.isumh.site/gh/<owner>/<repo>/raw/refs/heads/<branch>/<path>
+```
+
+实测（2026-12-01）：
+
+| 地址 | 结果 |
+|---|---|
+| `xget.isumh.site` 下载 cua-driver 38 MB | 42 秒，sha256 与 `cua-driver.json` 完全一致 |
+| `github.com` 下载同一个文件 | 60 秒超时，0 字节 |
+| 镜像返回不存在的 tag | 404 + 明确的 JSON 错误，1 秒返回 |
+
+注意域名是 **`xget.isumh.site`**（`isumh` 带 `h`）；`xget.isum.site` 解析失败。
+Git 的 fetch/push 仍走官方地址，镜像只用于文件下载——不要把 `origin` 改成镜像。
+
+下载脚本已经预留了覆盖用的环境变量，优先用它们而不是改代码：
+
+| 变量 | 作用 |
+|---|---|
+| `EASTYUNDESK_CUA_BASE_URL` | computer-use 驱动下载前缀 |
+| `EASTYUNDESK_DESKTOP_GIT_BASE_URL` | Git for Windows 下载前缀 |
+| `EASTYUNDESK_DESKTOP_NODE_BASE_URL` | Node 二进制下载前缀（默认已用 aliyun） |
+| `EASTYUNDESK_DESKTOP_PLAYWRIGHT_CHROME_BASE_URL` / `..._FFMPEG_BASE_URL` | playwright 浏览器包（默认已用 npmmirror） |
+
+现有脚本已内置国内公共镜像并会自动回退，只有 `cua-driver` 这类
+**只有 GitHub Release 单一来源**的产物需要手动指到 `xget.isumh.site`：
+
+```bash
+export EASTYUNDESK_CUA_BASE_URL=https://xget.isumh.site/gh/trycua/cua/releases/download/cua-driver-rs-v0.44.0
+pnpm --filter eastyundesk-desktop run download-cua-driver
+```
+
+下载完务必核对 `scripts/computer-use/cua-driver.json` 里的 sha256——镜像回源失败时
+可能返回错误页或旧版本，校验不过就当失败处理，不要跳过。
