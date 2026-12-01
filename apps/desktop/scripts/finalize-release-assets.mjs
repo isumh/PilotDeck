@@ -19,16 +19,12 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
 import { requireInstallerAssets } from "./require-installer-assets.mjs";
 import { normalizeLinuxX64Artifact } from "./normalize-linux-x64-artifact.mjs";
+import { parseUpdateFeed } from "./update-feed.mjs";
 import { validateReleaseIdentity } from "./validate-release-identity.mjs";
 
-// Parse feeds with electron-updater itself: a feed it cannot read is a feed the
-// desktop updater cannot install from. (Resolved through CJS: the package does
-// not publish ESM exports.)
-const { parseUpdateInfo } = createRequire(import.meta.url)("electron-updater/out/providers/Provider");
 
 /** Environment `create-release-manifest.mjs` needs, one key per contract. */
 export const REQUIRED_MANIFEST_ENV = [
@@ -137,10 +133,10 @@ export function verifyPayload(directory, env = process.env) {
   for (const [platform, { feed, suffix }] of Object.entries(FEED_PAYLOADS)) {
     const payload = manifest.assets.find((asset) => asset.name.endsWith(suffix));
     if (!payload) throw new Error(`Missing ${platform} payload (${suffix}) in the release payload`);
-    const text = readFileSync(join(directory, feed), "utf8");
-    // Parse with electron-updater itself: a feed it cannot read is a feed the
-    // desktop updater cannot install from.
-    const info = parseUpdateInfo(text, feed, new URL(`https://github.com/${manifest.repository}/releases/download/${tag}/`));
+    // The publish job has no `node_modules` (it only merges artifacts), so the
+    // feed is parsed by the local reader; `update-feed.test.mjs` pins it to
+    // electron-updater's own parser.
+    const info = parseUpdateFeed(readFileSync(join(directory, feed), "utf8"), feed);
     if (info.version !== version) throw new Error(`${feed} version is ${info.version}, expected ${version}`);
     const entry = info.files.find((file) => file.url === payload.name);
     if (!entry) throw new Error(`${feed} does not reference ${payload.name}`);
