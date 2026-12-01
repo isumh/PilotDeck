@@ -15,20 +15,25 @@ const steps = (name) => workflow.jobs[name].steps;
 const findStep = (job, fragment) => steps(job).find((step) => step.run?.includes(fragment));
 
 test("the packaging matrix matches the desktop scripts and artifact names", () => {
-  assert.deepEqual(matrix.map((entry) => entry.package_script), ["dist:win:x64", "dist:mac:arm64", "dist:linux:x64"]);
+  assert.equal(matrix[0].package_script, "dist:win:x64");
+  assert.equal(matrix[2].package_script, "dist:linux:x64");
   assert.deepEqual(matrix.map((entry) => entry.artifact_name), [
     "eastyundesk-installer-windows-x64",
-    "eastyundesk-installer-macos-arm64",
+    "eastyundesk-installer-macos",
     "eastyundesk-installer-linux-x64",
   ]);
   const [[windows, macos, linux]] = [matrix];
   assert.match(windows.artifact_globs, /-win-x64-setup\.exe\n/);
   assert.match(windows.artifact_globs, /-win-x64-setup\.exe\.blockmap\n/);
   assert.match(windows.artifact_globs, /latest\.yml\n/);
+  // The macOS payload architecture follows the runner (no cross-build).
   assert.match(macos.artifact_globs, /-mac-arm64\.dmg\n/);
+  assert.match(macos.artifact_globs, /-mac-x64\.dmg\n/);
   assert.match(macos.artifact_globs, /-mac-arm64\.zip\n/);
+  assert.match(macos.artifact_globs, /-mac-x64\.zip\n/);
   // Without the blockmap the Windows/macOS differential updates cannot publish.
   assert.match(macos.artifact_globs, /-mac-arm64\.zip\.blockmap\n/);
+  assert.match(macos.artifact_globs, /-mac-x64\.zip\.blockmap\n/);
   assert.match(macos.artifact_globs, /latest-mac\.yml\n/);
   assert.match(linux.artifact_globs, /-linux-amd64\.deb\n/);
   assert.match(linux.artifact_globs, /-linux-x64\.deb\n/);
@@ -38,9 +43,13 @@ test("the packaging matrix matches the desktop scripts and artifact names", () =
   // reliably available; the Intel runner cross-builds the same arm64 payload.
   assert.equal(matrix[0].runner, "windows-latest");
   assert.equal(matrix[1].runner, "${{ inputs.macos_runner || 'macos-latest' }}");
+  // `prepare-python.mjs` refuses a foreign host, so arch must track the runner.
+  assert.equal(matrix[1].arch, "${{ inputs.macos_arch || 'arm64' }}");
+  assert.equal(matrix[1].package_script, "dist:mac:${{ inputs.macos_arch || 'arm64' }}");
   assert.equal(matrix[2].runner, "ubuntu-22.04");
   assert.equal(workflow.on.workflow_dispatch.inputs.macos_runner.default, "macos-latest");
-  assert.equal(workflow.on.workflow_call.inputs.macos_runner.default, "macos-latest");
+  assert.deepEqual(workflow.on.workflow_dispatch.inputs.macos_arch.options, ["arm64", "x64"]);
+  assert.deepEqual(workflow.on.workflow_call.inputs.macos_arch.default, "arm64");
 });
 
 test("the metadata job shares one version with every matrix entry", () => {

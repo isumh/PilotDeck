@@ -23,7 +23,7 @@ function blockmap(size) {
 }
 
 /** Payload exactly as the three matrix jobs upload it. */
-function fixture({ version = VERSION, feeds = true } = {}) {
+function fixture({ version = VERSION, feeds = true, ...overrides } = {}) {
   const directory = mkdtempSync(join(tmpdir(), "eastyundesk-release-payload-"));
   const payload = {
     [`EastYunDesk-${version}-win-x64-setup.exe`]: Buffer.alloc(MB + 1, 1),
@@ -31,9 +31,13 @@ function fixture({ version = VERSION, feeds = true } = {}) {
     [`EastYunDesk-${version}-mac-arm64.dmg`]: Buffer.alloc(MB + 1, 3),
     [`EastYunDesk-${version}-mac-arm64.zip`]: Buffer.alloc(MB + 1, 4),
   };
-  for (const [name, body] of Object.entries(payload)) writeFileSync(join(directory, name), body);
-  for (const name of Object.keys(payload).filter((name) => /\.(exe|zip)$/.test(name))) {
-    writeFileSync(join(directory, `${name}.blockmap`), blockmap(payload[name].length));
+  for (const [name, body] of Object.entries({ ...payload, ...overrides })) {
+    if (body !== null) writeFileSync(join(directory, name), body);
+  }
+  for (const [name, body] of Object.entries(payload)) {
+    if (/\.(exe|zip)$/u.test(name) && overrides[name] !== null && !(`${name}.blockmap` in overrides)) {
+      writeFileSync(join(directory, `${name}.blockmap`), blockmap(body.length));
+    }
   }
   if (feeds) {
     writeFileSync(join(directory, "latest.yml"), `version: ${version}\n`);
@@ -62,7 +66,7 @@ test("refuses a payload that lost a platform", (t) => {
   const directory = fixture();
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   rmSync(join(directory, `EastYunDesk-${VERSION}-mac-arm64.dmg`));
-  assert.throws(() => finalizeReleaseAssets(directory, ENV), /macOS arm64 DMG/);
+  assert.throws(() => finalizeReleaseAssets(directory, ENV), /macOS DMG/);
 });
 
 test("refuses a payload whose builder feeds are missing", (t) => {
@@ -83,6 +87,24 @@ test("refuses to assemble without the release identity environment", (t) => {
     delete env[name];
     assert.throws(() => finalizeReleaseAssets(directory, env), new RegExp(name), `missing ${name} must fail`);
   }
+});
+
+test("follows the architecture of the macOS payload", (t) => {
+  // electron-builder cannot cross-build the bundled Python runtime, so the macOS
+  // runner decides whether the payload is arm64 or x64 and the feed name follows.
+  const directory = fixture({
+    "EastYunDesk-2026.1201.1722-mac-arm64.dmg": null,
+    "EastYunDesk-2026.1201.1722-mac-arm64.zip": null,
+    "EastYunDesk-2026.1201.1722-mac-arm64.zip.blockmap": null,
+    "EastYunDesk-2026.1201.1722-mac-x64.dmg": Buffer.alloc(MB + 1, 3),
+    "EastYunDesk-2026.1201.1722-mac-x64.zip": Buffer.alloc(MB + 1, 4),
+  });
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(join(directory, "EastYunDesk-2026.1201.1722-mac-x64.zip.blockmap"), blockmap(MB + 1));
+  const result = finalizeReleaseAssets(directory, ENV);
+  assert.ok(result.feeds.includes("latest-x64-mac.yml"));
+  assert.ok(!result.feeds.includes("latest-arm64-mac.yml"));
+  assert.ok(result.installers.includes("EastYunDesk-2026.1201.1722-mac-x64.zip"));
 });
 
 test("refuses an identity whose tag is not the inverse of the version", (t) => {

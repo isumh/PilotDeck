@@ -22,16 +22,21 @@ on:
     branches:
       - main
       - 'release/**'
-  # `macos_runner` is overridable because GitHub's `macos-latest` (arm64) pool
-  # regularly fails to hand out a machine at all — the job sits queued until it
-  # is cancelled — while the Intel pool is available. `macos-15-intel` builds the
-  # same arm64 payload through electron-builder's cross-arch support.
+  # `macos_runner`/`macos_arch` are overridable because GitHub's `macos-latest`
+  # (arm64) pool regularly fails to hand out a machine at all — the job sits
+  # queued until it is cancelled — while the Intel pool is available. The
+  # architecture cannot be cross-built: `prepare-python.mjs` refuses to bundle a
+  # runtime for a foreign host, so the runner decides the macOS payload.
   workflow_call:
     inputs:
       macos_runner:
-        description: Runner label for the macOS arm64 installer
+        description: Runner label for the macOS installer
         type: string
         default: macos-latest
+      macos_arch:
+        description: Architecture of the macOS installer (arm64 or x64, must match the runner)
+        type: string
+        default: arm64
   # Packaging must be provable on the branch that changes it: the three installers
   # and their `latest*.yml` feeds are expensive to discover broken after a merge.
   pull_request:
@@ -47,9 +52,14 @@ on:
   workflow_dispatch:
     inputs:
       macos_runner:
-        description: Runner label for the macOS arm64 installer (macos-latest or macos-15-intel)
+        description: Runner label for the macOS installer (macos-latest or macos-15-intel)
         type: string
         default: macos-latest
+      macos_arch:
+        description: macOS architecture, must match the runner (arm64 or x64)
+        type: choice
+        options: [arm64, x64]
+        default: arm64
 
 permissions:
   contents: write
@@ -122,16 +132,19 @@ jobs:
               apps/desktop/dist-electron/*-win-x64-setup.exe
               apps/desktop/dist-electron/*-win-x64-setup.exe.blockmap
               apps/desktop/dist-electron/latest.yml
-          - name: macOS arm64
+          - name: macOS
             os: macos
             runner: ${{ inputs.macos_runner || 'macos-latest' }}
-            arch: arm64
-            package_script: dist:mac:arm64
-            artifact_name: eastyundesk-installer-macos-arm64
+            arch: ${{ inputs.macos_arch || 'arm64' }}
+            package_script: dist:mac:${{ inputs.macos_arch || 'arm64' }}
+            artifact_name: eastyundesk-installer-macos
             artifact_globs: |
               apps/desktop/dist-electron/*-mac-arm64.dmg
+              apps/desktop/dist-electron/*-mac-x64.dmg
               apps/desktop/dist-electron/*-mac-arm64.zip
+              apps/desktop/dist-electron/*-mac-x64.zip
               apps/desktop/dist-electron/*-mac-arm64.zip.blockmap
+              apps/desktop/dist-electron/*-mac-x64.zip.blockmap
               apps/desktop/dist-electron/latest-mac.yml
           - name: Linux x64
             os: linux

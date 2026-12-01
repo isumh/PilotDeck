@@ -39,12 +39,15 @@ export const REQUIRED_MANIFEST_ENV = [
 /**
  * Payload each platform must contribute, and the architecture-specific feed name
  * the desktop updater reads (`apps/desktop/src/updates.ts` selectUpdateAssets).
+ * macOS follows the payload architecture, which the runner decides.
  */
-export const FEED_PAYLOADS = {
-  windows: { feed: "latest-x64.yml", suffix: "-win-x64-setup.exe" },
-  macos: { feed: "latest-arm64-mac.yml", suffix: "-mac-arm64.zip" },
-  linux: { feed: "latest-linux.yml", suffix: "-linux-x64.deb" },
-};
+export function feedPayloads(macArch) {
+  return {
+    windows: { feed: "latest-x64.yml", suffix: "-win-x64-setup.exe" },
+    macos: { feed: `latest-${macArch}-mac.yml`, suffix: `-mac-${macArch}.zip` },
+    linux: { feed: "latest-linux.yml", suffix: "-linux-x64.deb" },
+  };
+}
 
 /**
  * @param {string} directory merged `download-artifact` output
@@ -78,7 +81,7 @@ export function finalizeReleaseAssets(directory, env = process.env) {
     }
   }
   runScript("create-release-manifest.mjs", directory, env);
-  return verifyPayload(directory, env);
+  return verifyPayload(directory, env, required.macArch);
 }
 
 function runScript(name, directory, env) {
@@ -93,7 +96,7 @@ function runScript(name, directory, env) {
 }
 
 /** Verify checksums, filenames and the updater feeds against the manifest. */
-export function verifyPayload(directory, env = process.env) {
+export function verifyPayload(directory, env = process.env, macArch = "arm64") {
   const digest = (file, algorithm, encoding) => createHash(algorithm).update(readFileSync(file)).digest(encoding);
   const manifest = JSON.parse(readFileSync(join(directory, "release.json"), "utf8"));
   const version = env.EASTYUNDESK_RELEASE_VERSION.trim();
@@ -119,7 +122,7 @@ export function verifyPayload(directory, env = process.env) {
   }
 
   const feeds = [];
-  for (const [platform, { feed, suffix }] of Object.entries(FEED_PAYLOADS)) {
+  for (const [platform, { feed, suffix }] of Object.entries(feedPayloads(macArch))) {
     const payload = manifest.assets.find((asset) => asset.name.endsWith(suffix));
     if (!payload) throw new Error(`Missing ${platform} payload (${suffix}) in the release payload`);
     // The publish job has no `node_modules` (it only merges artifacts), so the

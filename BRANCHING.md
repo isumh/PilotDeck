@@ -27,7 +27,7 @@ matrix 覆盖 Windows / macOS / Linux（Node 22 + pnpm 10）。产物在对应 A
 | Artifact | 内容 |
 |---|---|
 | `eastyundesk-installer-windows-x64` | `*.exe` 安装包 + `.blockmap` + `latest.yml` |
-| `eastyundesk-installer-macos-arm64` | `*.dmg` / `*.zip` + `*.zip.blockmap` + `latest-mac.yml` |
+| `eastyundesk-installer-macos` | `*-mac-arm64.dmg` / `*-mac-x64.dmg`、对应 `*.zip` + `*.zip.blockmap` + `latest-mac.yml` |
 | `eastyundesk-installer-linux-x64` | `*-linux-amd64.deb`（组装阶段改名为 `-linux-x64.deb`）+ `latest-linux.yml` |
 
 Artifacts 默认保留 14 天，过期后重新触发（`workflow_dispatch` 也可）即可再出。
@@ -48,8 +48,12 @@ Windows 产物也静默丢掉 `latest.yml`；同时 semver 里预发布永远小
 `apps/desktop/scripts/validate-release-identity.mjs` 在 `metadata` 作业里提前拦截这类版本。
 
 `publish` 作业先用 `finalize-release-assets.mjs` 把 DEB 改名、丢掉 builder 生成的 feed、
-按 manifest 重建 `latest*.yml` 并用 electron-updater 解析校验，然后才 `gh release create`。
+按 manifest 重建 `latest*.yml` 并解析校验，然后才 `gh release create`。
 缺任一平台产物时该步直接失败，不会发出残缺 Release；`pull_request` 触发时只做校验、不发布。
+
+macOS 产物架构跟 runner 走：`prepare-python.mjs` 拒绝给异架构打 Python 运行时，不能交叉编译。
+GitHub 的 `macos-latest`（arm64）经常排队到被取消，此时用 `workflow_dispatch` 传
+`macos_runner=macos-15-intel` + `macos_arch=x64`，feed 会相应变成 `latest-x64-mac.yml`。
 
 ## PR 与快进的特例
 

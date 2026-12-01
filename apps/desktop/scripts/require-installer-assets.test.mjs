@@ -29,12 +29,33 @@ test("accepts a complete cross-platform set", () => {
   assert.match(result.deb, /-linux-x64\.deb$/);
   assert.match(result.dmg, /-mac-arm64\.dmg$/);
   assert.match(result.exe, /-win-x64-setup\.exe$/);
+  assert.equal(result.macArch, "arm64");
+});
+
+test("accepts either architecture as the complete macOS payload", () => {
+  // electron-builder cannot cross-build the bundled Python runtime, so the
+  // architecture follows whichever runner could build natively.
+  const result = requireInstallerAssets(fixture({
+    "EastYunDesk-2026.1201.1722-mac-arm64.dmg": null,
+    "EastYunDesk-2026.1201.1722-mac-x64.dmg": Buffer.alloc(MB + 1),
+    "latest-mac.yml": null,
+    "latest-x64-mac.yml": Buffer.from("version: 2026.1201.1722\n"),
+  }));
+  assert.match(result.dmg, /-mac-x64\.dmg$/);
+  assert.equal(result.macArch, "x64");
+});
+
+test("rejects two macOS payloads at once", () => {
+  assert.throws(
+    () => requireInstallerAssets(fixture({ "EastYunDesk-2026.1201.1722-mac-x64.dmg": Buffer.alloc(MB + 1) })),
+    /Expected exactly one macOS DMG, found 2/,
+  );
 });
 
 test("rejects a run that lost one platform", () => {
   assert.throws(
     () => requireInstallerAssets(fixture({ "EastYunDesk-2026.1201.1722-mac-arm64.dmg": null })),
-    /macOS arm64 DMG/,
+    /macOS DMG/,
   );
 });
 
