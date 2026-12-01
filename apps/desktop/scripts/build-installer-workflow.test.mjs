@@ -42,14 +42,16 @@ test("the packaging matrix matches the desktop scripts and artifact names", () =
   // runner image. macOS is overridable because GitHub's arm64 pool is not
   // reliably available; the Intel runner cross-builds the same arm64 payload.
   assert.equal(matrix[0].runner, "windows-latest");
-  assert.equal(matrix[1].runner, "${{ inputs.macos_runner || 'macos-latest' }}");
+  assert.equal(matrix[1].runner, "${{ inputs.macos_runner || 'macos-15-intel' }}");
   // `prepare-python.mjs` refuses a foreign host, so arch must track the runner.
-  assert.equal(matrix[1].arch, "${{ inputs.macos_arch || 'arm64' }}");
-  assert.equal(matrix[1].package_script, "dist:mac:${{ inputs.macos_arch || 'arm64' }}");
+  assert.equal(matrix[1].arch, "${{ inputs.macos_arch || 'x64' }}");
+  assert.equal(matrix[1].package_script, "dist:mac:${{ inputs.macos_arch || 'x64' }}");
   assert.equal(matrix[2].runner, "ubuntu-22.04");
-  assert.equal(workflow.on.workflow_dispatch.inputs.macos_runner.default, "macos-latest");
-  assert.deepEqual(workflow.on.workflow_dispatch.inputs.macos_arch.options, ["arm64", "x64"]);
-  assert.deepEqual(workflow.on.workflow_call.inputs.macos_arch.default, "arm64");
+  // The arm64 hosted pool does not hand out machines, so the buildable default
+  // is the Intel runner; arm64 stays selectable for when that pool recovers.
+  assert.equal(workflow.on.workflow_dispatch.inputs.macos_runner.default, "macos-15-intel");
+  assert.deepEqual(workflow.on.workflow_dispatch.inputs.macos_arch.options, ["x64", "arm64"]);
+  assert.equal(workflow.on.workflow_call.inputs.macos_arch.default, "x64");
 });
 
 test("the metadata job shares one version with every matrix entry", () => {

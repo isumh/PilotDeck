@@ -22,21 +22,23 @@ on:
     branches:
       - main
       - 'release/**'
-  # `macos_runner`/`macos_arch` are overridable because GitHub's `macos-latest`
-  # (arm64) pool regularly fails to hand out a machine at all — the job sits
-  # queued until it is cancelled — while the Intel pool is available. The
-  # architecture cannot be cross-built: `prepare-python.mjs` refuses to bundle a
-  # runtime for a foreign host, so the runner decides the macOS payload.
+  # The macOS payload cannot be cross-built: `prepare-python.mjs` refuses to
+  # bundle a runtime for a foreign host, so the runner decides the architecture
+  # and the update feed name follows (`latest-arm64-mac.yml` vs
+  # `latest-x64-mac.yml`, both of which `updates.ts` selects by client arch).
+  # The default is the Intel runner because GitHub's arm64 pool does not hand
+  # out machines at all — the job queues and is then cancelled — while the Intel
+  # pool is available. Pass `macos-latest` + `arm64` once that pool recovers.
   workflow_call:
     inputs:
       macos_runner:
         description: Runner label for the macOS installer
         type: string
-        default: macos-latest
+        default: macos-15-intel
       macos_arch:
-        description: Architecture of the macOS installer (arm64 or x64, must match the runner)
+        description: Architecture of the macOS installer (x64 or arm64, must match the runner)
         type: string
-        default: arm64
+        default: x64
   # Packaging must be provable on the branch that changes it: the three installers
   # and their `latest*.yml` feeds are expensive to discover broken after a merge.
   pull_request:
@@ -52,14 +54,14 @@ on:
   workflow_dispatch:
     inputs:
       macos_runner:
-        description: Runner label for the macOS installer (macos-latest or macos-15-intel)
+        description: Runner label for the macOS installer (macos-15-intel or macos-latest)
         type: string
-        default: macos-latest
+        default: macos-15-intel
       macos_arch:
-        description: macOS architecture, must match the runner (arm64 or x64)
+        description: macOS architecture, must match the runner (x64 or arm64)
         type: choice
-        options: [arm64, x64]
-        default: arm64
+        options: [x64, arm64]
+        default: x64
 
 permissions:
   contents: write
@@ -134,9 +136,9 @@ jobs:
               apps/desktop/dist-electron/latest.yml
           - name: macOS
             os: macos
-            runner: ${{ inputs.macos_runner || 'macos-latest' }}
-            arch: ${{ inputs.macos_arch || 'arm64' }}
-            package_script: dist:mac:${{ inputs.macos_arch || 'arm64' }}
+            runner: ${{ inputs.macos_runner || 'macos-15-intel' }}
+            arch: ${{ inputs.macos_arch || 'x64' }}
+            package_script: dist:mac:${{ inputs.macos_arch || 'x64' }}
             artifact_name: eastyundesk-installer-macos
             artifact_globs: |
               apps/desktop/dist-electron/*-mac-arm64.dmg
