@@ -34,8 +34,13 @@ test("the packaging matrix matches the desktop scripts and artifact names", () =
   assert.match(linux.artifact_globs, /-linux-x64\.deb\n/);
   assert.match(linux.artifact_globs, /latest-linux\.yml\n/);
   // Linux is pinned: electron-builder's glibc baseline must not drift with the
-  // runner image, while Windows/macOS track the hosted latest images.
-  assert.deepEqual(matrix.map((entry) => entry.runner), ["windows-latest", "macos-latest", "ubuntu-22.04"]);
+  // runner image. macOS is overridable because GitHub's arm64 pool is not
+  // reliably available; the Intel runner cross-builds the same arm64 payload.
+  assert.equal(matrix[0].runner, "windows-latest");
+  assert.equal(matrix[1].runner, "${{ inputs.macos_runner || 'macos-latest' }}");
+  assert.equal(matrix[2].runner, "ubuntu-22.04");
+  assert.equal(workflow.on.workflow_dispatch.inputs.macos_runner.default, "macos-latest");
+  assert.equal(workflow.on.workflow_call.inputs.macos_runner.default, "macos-latest");
 });
 
 test("the metadata job shares one version with every matrix entry", () => {

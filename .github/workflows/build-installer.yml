@@ -22,6 +22,16 @@ on:
     branches:
       - main
       - 'release/**'
+  # `macos_runner` is overridable because GitHub's `macos-latest` (arm64) pool
+  # regularly fails to hand out a machine at all — the job sits queued until it
+  # is cancelled — while the Intel pool is available. `macos-15-intel` builds the
+  # same arm64 payload through electron-builder's cross-arch support.
+  workflow_call:
+    inputs:
+      macos_runner:
+        description: Runner label for the macOS arm64 installer
+        type: string
+        default: macos-latest
   # Packaging must be provable on the branch that changes it: the three installers
   # and their `latest*.yml` feeds are expensive to discover broken after a merge.
   pull_request:
@@ -35,6 +45,11 @@ on:
       - 'package.json'
       - '.github/workflows/build-installer.yml'
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: Runner label for the macOS arm64 installer (macos-latest or macos-15-intel)
+        type: string
+        default: macos-latest
 
 permissions:
   contents: write
@@ -109,7 +124,7 @@ jobs:
               apps/desktop/dist-electron/latest.yml
           - name: macOS arm64
             os: macos
-            runner: macos-latest
+            runner: ${{ inputs.macos_runner || 'macos-latest' }}
             arch: arm64
             package_script: dist:mac:arm64
             artifact_name: eastyundesk-installer-macos-arm64
