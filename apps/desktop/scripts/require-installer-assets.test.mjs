@@ -10,12 +10,12 @@ const MB = 1024 * 1024;
 function fixture(overrides = {}) {
   const dir = mkdtempSync(join(tmpdir(), "installer-assets-"));
   const files = {
-    "EastYunDesk-2026.1201.0-20261201-1340-linux-x64.deb": Buffer.alloc(MB + 1),
-    "EastYunDesk-2026.1201.0-20261201-1340-mac-arm64.dmg": Buffer.alloc(MB + 1),
-    "EastYunDesk-2026.1201.0-20261201-1340-win-x64-setup.exe": Buffer.alloc(MB + 1),
-    "latest.yml": Buffer.from("version: 2026.1201.0-20261201-1340\n"),
-    "latest-mac.yml": Buffer.from("version: 2026.1201.0-20261201-1340\n"),
-    "latest-linux.yml": Buffer.from("version: 2026.1201.0-20261201-1340\n"),
+    "EastYunDesk-2026.1201.1722-linux-x64.deb": Buffer.alloc(MB + 1),
+    "EastYunDesk-2026.1201.1722-mac-arm64.dmg": Buffer.alloc(MB + 1),
+    "EastYunDesk-2026.1201.1722-win-x64-setup.exe": Buffer.alloc(MB + 1),
+    "latest.yml": Buffer.from("version: 2026.1201.1722\n"),
+    "latest-mac.yml": Buffer.from("version: 2026.1201.1722\n"),
+    "latest-linux.yml": Buffer.from("version: 2026.1201.1722\n"),
     ...overrides,
   };
   for (const [name, body] of Object.entries(files)) {
@@ -33,14 +33,14 @@ test("accepts a complete cross-platform set", () => {
 
 test("rejects a run that lost one platform", () => {
   assert.throws(
-    () => requireInstallerAssets(fixture({ "EastYunDesk-2026.1201.0-20261201-1340-mac-arm64.dmg": null })),
+    () => requireInstallerAssets(fixture({ "EastYunDesk-2026.1201.1722-mac-arm64.dmg": null })),
     /macOS arm64 DMG/,
   );
 });
 
 test("rejects a truncated installer", () => {
   assert.throws(
-    () => requireInstallerAssets(fixture({ "EastYunDesk-2026.1201.0-20261201-1340-win-x64-setup.exe": Buffer.alloc(1024) })),
+    () => requireInstallerAssets(fixture({ "EastYunDesk-2026.1201.1722-win-x64-setup.exe": Buffer.alloc(1024) })),
     /truncated/,
   );
 });
