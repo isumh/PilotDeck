@@ -69,8 +69,8 @@ test("refuses a payload whose builder feeds are missing", (t) => {
   const directory = fixture({ feeds: false });
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   // No latest*.yml means electron-builder renamed the feed, which is exactly
-  // what a prerelease version does.
-  assert.throws(() => finalizeReleaseAssets(directory, ENV), /Missing .* update feed/);
+  // what a prerelease version does; the guard must name the platform.
+  assert.throws(() => finalizeReleaseAssets(directory, ENV), /Missing Linux update feed/);
 });
 
 test("refuses to assemble without the release identity environment", (t) => {

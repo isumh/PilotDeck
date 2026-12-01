@@ -20,7 +20,7 @@ import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
-import { requireInstallerAssets } from "./require-installer-assets.mjs";
+import { requireInstallerAssets, requireUpdateFeeds } from "./require-installer-assets.mjs";
 import { normalizeLinuxX64Artifact } from "./normalize-linux-x64-artifact.mjs";
 import { parseUpdateFeed } from "./update-feed.mjs";
 import { validateReleaseIdentity } from "./validate-release-identity.mjs";
@@ -63,14 +63,14 @@ export function finalizeReleaseAssets(directory, env = process.env) {
   // job's outputs (re-run of a single job), and a tag that is not the inverse
   // of the version would strand differential updates.
   validateReleaseIdentity(env.EASTYUNDESK_RELEASE_VERSION.trim(), env.EASTYUNDESK_RELEASE_TAG.trim());
-  // Gate on the builder's own feeds first: they are the evidence that
-  // electron-builder actually ran for every platform. A version scheme that
-  // makes electron-builder derive an update channel renames these files, so a
-  // missing feed is reported before anything is normalized or rebuilt.
-  requireBuilderFeeds(directory);
+  // Check the builder feeds first, before anything reads them: a version with a
+  // semver prerelease part makes electron-builder derive an update channel and
+  // write `<channel>-linux.yml` instead of `latest-linux.yml`.
+  requireUpdateFeeds(directory);
   if (readdirSync(directory).some((name) => name.endsWith("-linux-amd64.deb"))) {
     normalizeLinuxX64Artifact(directory);
   }
+  // Then the installers themselves: one per platform, none truncated.
   const required = requireInstallerAssets(directory);
   for (const name of readdirSync(directory)) {
     if (/^latest.*\.yml$/u.test(name) || /^(?:release\.json|SHA256SUMS\.txt)$/u.test(name)) {
@@ -79,17 +79,6 @@ export function finalizeReleaseAssets(directory, env = process.env) {
   }
   runScript("create-release-manifest.mjs", directory, env);
   return verifyPayload(directory, env);
-}
-
-function requireBuilderFeeds(directory) {
-  const feeds = readdirSync(directory).filter((name) => /^latest.*\.yml$/u.test(name));
-  for (const [label, pattern] of [["Windows", /^latest(?:-(?:x64|arm64))?\.yml$/u], ["macOS", /^latest-[\w.-]*mac\.yml$/u],
-    ["Linux", /^latest-[\w.-]*linux\.yml$/u]]) {
-    if (!feeds.some((name) => pattern.test(name))) {
-      throw new Error(`Missing ${label} update feed (latest*.yml) in ${directory}; `
-        + `electron-builder renames the feed when the version carries a prerelease channel`);
-    }
-  }
 }
 
 function runScript(name, directory, env) {
