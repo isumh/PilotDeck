@@ -20,16 +20,41 @@
 
 ## 安装包
 
-`.github/workflows/build-installer.yml` 在 `push` 到 `main` / `release/**`，或手动 `workflow_dispatch` 时触发，
+`.github/workflows/build-installer.yml` 在 `push` 到 `main` / `release/**`、相关路径的 `pull_request`
+（只校验产物、不发 Release），或手动 `workflow_dispatch` 时触发，
 matrix 覆盖 Windows / macOS / Linux（Node 22 + pnpm 10）。产物在对应 Actions run 的 **Artifacts**：
 
 | Artifact | 内容 |
 |---|---|
 | `eastyundesk-installer-windows-x64` | `*.exe` 安装包 + `.blockmap` + `latest.yml` |
-| `eastyundesk-installer-macos-arm64` | `*.dmg` / `*.zip` + `latest-mac.yml` |
-| `eastyundesk-installer-linux-x64` | `*.deb` + `latest-linux.yml` |
+| `eastyundesk-installer-macos` | `*-mac-arm64.dmg` / `*-mac-x64.dmg`、对应 `*.zip` + `*.zip.blockmap` + `latest-mac.yml` |
+| `eastyundesk-installer-linux-x64` | `*-linux-amd64.deb`（组装阶段改名为 `-linux-x64.deb`）+ `latest-linux.yml` |
 
-Artifacts 默认保留 90 天，过期后重新触发（`workflow_dispatch` 也可）即可再出。
+Artifacts 默认保留 14 天，过期后重新触发（`workflow_dispatch` 也可）即可再出。
+
+### 版本号与 Release 资产
+
+每次打包由 `apps/desktop/scripts/resolve-release-identity.mjs` 生成一次时间戳版本，三平台共用：
+
+```
+version = 2026.1201.1722        # YYYY.MMDD.HHmm，Asia/Shanghai，HHmm 是构建时刻
+release tag = v2026.12.01-r1723 # 由 version 反推，满足 releaseService.RELEASE_TAG
+```
+
+**不要**把时间戳放进 semver 预发布段（如 `2026.1201.0-20261201-1722`）。electron-builder 的
+`AppInfo.channel` 会把预发布段的第一段当作更新通道，于是 `latest*.yml` 被改名成
+`20261201-1722-linux.yml`：Linux 打包在归一化 DEB 时因为找不到 `latest-linux.yml` 直接失败，
+Windows 产物也静默丢掉 `latest.yml`；同时 semver 里预发布永远小于正式版，同族更新永远检测不到。
+`apps/desktop/scripts/validate-release-identity.mjs` 在 `metadata` 作业里提前拦截这类版本。
+
+`publish` 作业先用 `finalize-release-assets.mjs` 把 DEB 改名、丢掉 builder 生成的 feed、
+按 manifest 重建 `latest*.yml` 并解析校验，然后才 `gh release create`。
+缺任一平台产物时该步直接失败，不会发出残缺 Release；`pull_request` 触发时只做校验、不发布。
+
+macOS 产物架构跟 runner 走：`prepare-python.mjs` 拒绝给异架构打 Python 运行时，不能交叉编译，
+所以 feed 也随之变化（`latest-arm64-mac.yml` / `latest-x64-mac.yml`，客户端按自身架构选取）。
+GitHub 的 `macos-latest`（arm64）目前拿不到机器，默认改用 `macos-15-intel` + `x64`；
+arm64 池恢复后传 `macos_runner=macos-latest` + `macos_arch=arm64` 即可切回。
 
 ## PR 与快进的特例
 

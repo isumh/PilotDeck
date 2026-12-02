@@ -6,24 +6,62 @@ name: Build Installer
 # and its electron-builder config (`artifactName:
 # ${productName}-${version}-${os}-${arch}.${ext}`, output `dist-electron`).
 #
-# Every run stamps a date+time version (`YYYY.MMDD.N-YYYYMMDD-HHmm`, Asia/Shanghai)
-# so the three installers always carry a unique, traceable name, and publishes
-# them as GitHub Release assets under a matching `v...-YYYYMMDD-HHmm` tag.
-# The b-1 naming keeps the version semver-compatible, so electron-updater still
-# orders prereleases by build time and `latest*.yml` keeps resolving normally.
+# Every run stamps a date+time version `YYYY.MMDD.HHmm` (Asia/Shanghai, see
+# apps/desktop/scripts/resolve-release-identity.mjs) so the three installers
+# always carry a unique, traceable name, and publishes them as GitHub Release
+# assets under a matching tag (`2026.1201.1722` -> `v2026.12.01-r1723`).
+#
+# The version is deliberately plain semver: a prerelease component such as
+# `-20261201-1722` would make electron-builder derive the update channel from
+# the prerelease tag, renaming `latest*.yml` to `20261201-1722-linux.yml`
+# (Linux packaging fails on the missing feed) and ordering the build below the
+# previous plain release, so updates would never be offered.
 
 on:
   push:
     branches:
       - main
       - 'release/**'
+  # The macOS payload cannot be cross-built: `prepare-python.mjs` refuses to
+  # bundle a runtime for a foreign host, so the runner decides the architecture
+  # and the update feed name follows (`latest-arm64-mac.yml` vs
+  # `latest-x64-mac.yml`, both of which `updates.ts` selects by client arch).
+  # The default is the Intel runner because GitHub's arm64 pool does not hand
+  # out machines at all — the job queues and is then cancelled — while the Intel
+  # pool is available. Pass `macos-latest` + `arm64` once that pool recovers.
+  workflow_call:
+    inputs:
+      macos_runner:
+        description: Runner label for the macOS installer
+        type: string
+        default: macos-15-intel
+      macos_arch:
+        description: Architecture of the macOS installer (x64 or arm64, must match the runner)
+        type: string
+        default: x64
+  # Packaging must be provable on the branch that changes it: the three installers
+  # and their `latest*.yml` feeds are expensive to discover broken after a merge.
+  pull_request:
+    paths:
+      - 'apps/desktop/**'
+      - 'ui/**'
+      - 'src/**'
+      - 'packages/**'
+      - 'scripts/**'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
+      - '.github/workflows/build-installer.yml'
   workflow_dispatch:
     inputs:
-      release_tag_suffix:
-        description: Optional suffix appended after the automatic timestamp (e.g. rc1)
-        required: false
-        default: ''
+      macos_runner:
+        description: Runner label for the macOS installer (macos-15-intel or macos-latest)
         type: string
+        default: macos-15-intel
+      macos_arch:
+        description: macOS architecture, must match the runner (x64 or arm64)
+        type: choice
+        options: [x64, arm64]
+        default: x64
 
 permissions:
   contents: write
@@ -59,6 +97,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -69,9 +108,12 @@ jobs:
       # a single run carry the same version and land in the same release.
       - name: Compute date+time release version
         id: version
-        env:
-          EASTYUNDESK_RELEASE_TAG_SUFFIX: ${{ inputs.release_tag_suffix }}
         run: node apps/desktop/scripts/resolve-release-identity.mjs
+
+      # Fail here, on the cheapest runner, if the identity cannot satisfy every
+      # published contract (tag regexes, feed names, updater ordering).
+      - name: Validate the release identity
+        run: node apps/desktop/scripts/validate-release-identity.mjs "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.release_tag }}"
 
   build:
     name: ${{ matrix.name }}
@@ -92,15 +134,19 @@ jobs:
               apps/desktop/dist-electron/*-win-x64-setup.exe
               apps/desktop/dist-electron/*-win-x64-setup.exe.blockmap
               apps/desktop/dist-electron/latest.yml
-          - name: macOS arm64
+          - name: macOS
             os: macos
-            runner: macos-latest
-            arch: arm64
-            package_script: dist:mac:arm64
-            artifact_name: eastyundesk-installer-macos-arm64
+            runner: ${{ inputs.macos_runner || 'macos-15-intel' }}
+            arch: ${{ inputs.macos_arch || 'x64' }}
+            package_script: dist:mac:${{ inputs.macos_arch || 'x64' }}
+            artifact_name: eastyundesk-installer-macos
             artifact_globs: |
               apps/desktop/dist-electron/*-mac-arm64.dmg
+              apps/desktop/dist-electron/*-mac-x64.dmg
               apps/desktop/dist-electron/*-mac-arm64.zip
+              apps/desktop/dist-electron/*-mac-x64.zip
+              apps/desktop/dist-electron/*-mac-arm64.zip.blockmap
+              apps/desktop/dist-electron/*-mac-x64.zip.blockmap
               apps/desktop/dist-electron/latest-mac.yml
           - name: Linux x64
             os: linux
@@ -109,6 +155,7 @@ jobs:
             package_script: dist:linux:x64
             artifact_name: eastyundesk-installer-linux-x64
             artifact_globs: |
+              apps/desktop/dist-electron/*-linux-amd64.deb
               apps/desktop/dist-electron/*-linux-x64.deb
               apps/desktop/dist-electron/latest-linux.yml
 
@@ -177,15 +224,20 @@ jobs:
   publish:
     name: Publish release assets
     needs: [metadata, build]
+    # `always()` keeps this job running when a platform failed, so the guard
+    # below reports *which* installer is missing instead of silently skipping.
     if: ${{ always() && needs.metadata.result == 'success' }}
     runs-on: ubuntu-latest
+    # The scripts and the manifest read EASTYUNDESK_*; the previous RELEASE_*
+    # names silently produced "Missing required release environment variable".
     env:
       GH_TOKEN: ${{ github.token }}
-      RELEASE_TAG: ${{ needs.metadata.outputs.release_tag }}
-      RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
-      RELEASE_DATE: ${{ needs.metadata.outputs.release_date }}
-      RELEASE_BUILD_TIME: ${{ needs.metadata.outputs.build_time }}
-      SOURCE_SHA: ${{ github.sha }}
+      EASTYUNDESK_RELEASE_TAG: ${{ needs.metadata.outputs.release_tag }}
+      EASTYUNDESK_RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
+      EASTYUNDESK_RELEASE_DATE: ${{ needs.metadata.outputs.release_date }}
+      EASTYUNDESK_RELEASE_BUILD_TIME: ${{ needs.metadata.outputs.build_time }}
+      EASTYUNDESK_UPDATE_REPOSITORY: ${{ github.repository }}
+      EASTYUNDESK_COMMIT_SHA: ${{ github.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -198,6 +250,8 @@ jobs:
         with:
           node-version: 22.23.1
 
+      # `if-no-files-found: error` already failed the platform job, so a
+      # missing artifact must fail here as well rather than 404 the download.
       - name: Download platform installers
         uses: actions/download-artifact@v8
         with:
@@ -206,22 +260,23 @@ jobs:
           merge-multiple: true
 
       # A build that produced only part of the matrix must not publish a
-      # release the updater would then treat as complete.
-      - name: Require the full cross-platform set
-        run: node apps/desktop/scripts/require-installer-assets.mjs release-assets
-
-      - name: Create release manifest and checksums
-        run: node apps/desktop/scripts/create-release-manifest.mjs release-assets
+      # release the updater would then treat as complete. This step also
+      # rebuilds the manifest and the canonical `latest*.yml` feeds, so a bad
+      # version scheme or a missing feed fails here on purpose, for PRs too.
+      - name: Assemble and verify the release payload
+        run: node apps/desktop/scripts/finalize-release-assets.mjs release-assets
 
       - name: Generate installer download links
         run: node apps/desktop/scripts/create-release-notes.mjs release-assets > release-notes.md
 
+      # Publishing is limited to branch builds: a pull request validates the
+      # payload (previous step) but never creates a release.
       - name: Publish GitHub Release
+        if: ${{ github.event_name != 'pull_request' }}
         run: |
-          gh release create "$RELEASE_TAG" release-assets/* \
+          gh release create "$EASTYUNDESK_RELEASE_TAG" release-assets/* \
             --repo "$GITHUB_REPOSITORY" \
-            --target "$SOURCE_SHA" \
-            --title "EastYunDesk $RELEASE_VERSION ($RELEASE_DATE $RELEASE_BUILD_TIME)" \
+            --target "$EASTYUNDESK_COMMIT_SHA" \
+            --title "EastYunDesk $EASTYUNDESK_RELEASE_VERSION ($EASTYUNDESK_RELEASE_DATE $EASTYUNDESK_RELEASE_BUILD_TIME)" \
             --latest \
-            --notes-file release-notes.md \
-            --generate-notes
+            --notes-file release-notes.md
