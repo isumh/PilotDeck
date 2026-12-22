@@ -128,7 +128,7 @@ test('first-run setup follows system appearance through model testing and worksp
   await expect(page.locator('.connection-form')).toHaveCSS('background-color', elevated);
   await checkText('.select-control', '.model-id-section-label', '.selected-model-name', '.selected-model-test-button');
   await page.locator('#llm-api-key').fill('sk-fixture');
-  await expect(page.locator('#llm-api-key')).toHaveCSS('background-color', surface);
+  await expect(page.locator('#llm-api-key').locator('..')).toHaveCSS('background-color', surface);
   // The builtin model qwen3.8-27b is pre-selected; test its connection.
   await page.locator('.selected-model-test-button').click();
   await expect(page.getByRole('dialog')).toHaveCSS('background-color', elevated);
