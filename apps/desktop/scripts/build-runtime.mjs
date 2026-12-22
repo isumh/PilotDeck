@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import fileCopy from './copy-files.cjs';
-import { dirname, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
@@ -263,8 +263,18 @@ function prepareRuntimeTree(installEnv = process.env) {
   renameSync(installRoot, runtimeRoot);
   rmSync(resolve(runtimeRoot, "pnpm-lock.yaml"), { force: true });
   copyFiltered(resolve(repoRoot, "dist"), resolve(runtimeRoot, "dist"), skipBuildArtifact);
-  run(process.execPath, [resolve(repoRoot, "scripts/build-remote-worker.mjs"), "--verify"], repoRoot);
-  cpSync(resolve(repoRoot, "resources/remote-worker"), resolve(runtimeRoot, "resources/remote-worker"), { recursive: true });
+  // The remote-worker Rust binary (SSH workspaces) is built separately and
+  // staged into resources/remote-worker/. When the binary is not available
+  // (e.g. local builds, build-installer.yml), it is absent; SSH workspaces stay
+  // disabled but packaging must not fail. Only verify and copy when the
+  // manifest already exists.
+  const remoteWorkerDir = resolve(repoRoot, "resources/remote-worker");
+  if (existsSync(join(remoteWorkerDir, "manifest.json"))) {
+    run(process.execPath, [resolve(repoRoot, "scripts/build-remote-worker.mjs"), "--verify"], repoRoot);
+    cpSync(remoteWorkerDir, resolve(runtimeRoot, "resources/remote-worker"), { recursive: true });
+  } else {
+    console.warn("[build-runtime] resources/remote-worker/manifest.json not found; skipping SSH worker (SSH workspaces will be unavailable).");
+  }
   copyFiltered(resolve(repoRoot, "skills"), resolve(runtimeRoot, "skills"), skipBuildArtifact);
   copyFiltered(
     resolve(repoRoot, "src", "context", "memory", "edgeclaw-memory-core"),

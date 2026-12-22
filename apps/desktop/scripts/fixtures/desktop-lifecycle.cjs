@@ -259,7 +259,7 @@ if (process.argv.includes('--tray-second-instance')) {
         }
         window.close();
         await until(() => !window.isVisible(), 'close still hides the window without an updater');
-        menu.items[2].click();
+        menu.getMenuItemById('quit').click();
         await until(() => dialogs.length === 1, 'quit protection is unaffected by a disabled updater');
         completedAssertions = true;
         dialogs[0].resolve({ response: 1 });

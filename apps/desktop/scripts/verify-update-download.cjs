@@ -83,13 +83,13 @@ const timeout = setTimeout(() => { console.error('Download integration test time
   }
   const { createDesktopReleaseService } = await import(pathToFileURL(path.resolve(__dirname, '../../../ui/server/services/desktopReleaseService.js')).href);
   const slowService = createDesktopReleaseService({
-    checkDownload: (url, signal, size) => network.checkDownload(`${base}/slow-${url.startsWith('https://github.com/') ? 'github' : 'obs'}`, signal, size),
+    checkDownload: (url, signal, size) => network.checkDownload(`${base}/slow-github`, signal, size),
     probe: () => { throw new Error('Availability must not invoke speed sampling'); },
   });
   assert.equal(await slowService.downloadAvailable({ tagName: 'v2026.10.02' }, { name: 'installer.exe', size: body.length }), true);
-  assert.deepEqual([...slowSources].sort(), ['/slow-github', '/slow-obs']);
-  await Promise.all(['/slow-obs', '/slow-github'].map(route => assert.rejects(network.probe(`${base}${route}`, undefined, body.length), /probeTimeout/)));
-  console.log('Real Electron: both 32 KiB/s mirrors are available even though their 256 KiB speed samples time out.');
+  assert.deepEqual([...slowSources].sort(), ['/slow-github']);
+  await assert.rejects(network.probe(`${base}/slow-github`, undefined, body.length), /probeTimeout/);
+  console.log('Real Electron: the 32 KiB/s GitHub mirror is available even though its 256 KiB speed sample times out.');
   await until(() => openPayloads === 0);
   const abortProbe = new AbortController();
   const probing = network.probe(`${base}/redirect`, abortProbe.signal);

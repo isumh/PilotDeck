@@ -16,11 +16,9 @@ test('chat UI keeps full Web and browser regression without unrelated native or 
     { packaging: false, linux: false, macos: false, windows: false, python_runtime: false, checks: false, checkpoints: false, web: true, browser: true, docker: false });
 });
 
-test('maintained documentation and OBS-only changes do not select application builds', () => {
-  for (const files of [['docs/testing.md', 'README_CN.md', 'ui/README.md'], ['.github/scripts/release_to_obs.py', '.github/workflows/obs-release-retention.yml', '.github/workflows/release-to-obs.yml']]) {
-    // The OBS workflow owns its credential-free tests; it does not need Web or native builds.
-    assert.deepEqual(classifyCiChanges(files), { packaging: false, linux: false, macos: false, windows: false, python_runtime: false, checks: false, checkpoints: false, web: false, browser: false, docker: false });
-  }
+test('maintained documentation changes do not select application builds', () => {
+  assert.deepEqual(classifyCiChanges(['docs/testing.md', 'README_CN.md', 'ui/README.md']),
+    { packaging: false, linux: false, macos: false, windows: false, python_runtime: false, checks: false, checkpoints: false, web: false, browser: false, docker: false });
 });
 
 test('backend and Windows path boundaries retain cross-platform regression', () => {
@@ -112,13 +110,11 @@ test('native packaging follows the union of affected platforms and retains share
   assert.deepEqual(targets(['apps/desktop/scripts/release-version.test.mjs', 'scripts/benchmark-startup.mjs']), []);
   for (const file of ['apps/desktop/scripts/new-helper.mjs', 'apps/desktop/scripts/computer-use.test.mjs',
     'apps/desktop/src/updates.ts', 'apps/desktop/scripts/build-runtime.mjs', 'skills/example/SKILL.md',
-    '.github/workflows/desktop-assets.yml', 'pnpm-lock.yaml']) {
+    '.github/workflows/build-installer.yml', 'pnpm-lock.yaml']) {
     assert.deepEqual(targets([windows, file]), ['linux', 'macos', 'windows'], file);
   }
   for (const platform of ['linux', 'macos', 'windows']) {
-    for (const prefix of ['desktop-', 'desktop-package-']) {
-      assert.deepEqual(targets(['.github/workflows/' + prefix + platform + '.yml']), [platform]);
-    }
+    assert.deepEqual(targets(['.github/workflows/desktop-' + platform + '.yml']), [platform]);
   }
 });
 
