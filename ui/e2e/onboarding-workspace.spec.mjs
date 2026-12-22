@@ -81,17 +81,32 @@ test('first-run setup follows system appearance through model testing and worksp
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await context.routeWebSocket('**/ws**', socket => socket.onMessage(() => {}));
   await context.addInitScript(() => localStorage.setItem('userLanguage', 'en'));
+  // EastYunDesk pins the wizard to the builtin provider (yna-llm); the provider
+  // picker is gone, so the catalog is empty and the connection step shows the
+  // fixed provider directly. The first model test returns manual_input_required
+  // (image-capability dialog); the retest returns passed so the wizard can
+  // advance past the §6 requirePassedTest gate.
+  let testConnectionsCalls = 0;
   const responses = {
     '/api/auth/status': { authDisabled: true },
     '/api/user/onboarding-status': { hasCompletedOnboarding: false },
     '/api/projects': [],
-    '/api/v1/providers': { providers: [{ id: 'ollama', displayName: 'Ollama', requiresApiKey: false }] },
-    '/api/config/provider': { exists: false, provider: null },
-    '/api/config/models': { models: [{ id: 'fixture-model' }] },
-    '/api/config/test-connections': { status: 'manual_input_required', testId: 'fixture' },
+    '/api/v1/providers': { providers: [] },
+    '/api/config/provider': { exists: false, provider: null, environmentCredentialProviderIds: [] },
+    '/api/config/models': { models: [{ id: 'qwen3.8-27b' }] },
     '/api/config': { config: {}, raw: '', exists: false, success: true },
   };
-  await context.route('**/api/**', route => route.fulfill({ json: responses[new URL(route.request().url()).pathname] ?? {} }));
+  await context.route('**/api/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/api/config/test-connections') {
+      testConnectionsCalls += 1;
+      const body = testConnectionsCalls === 1
+        ? { status: 'manual_input_required', testId: 'fixture' }
+        : { status: 'passed', testId: 'fixture', models: [{ modelId: 'qwen3.8-27b', imageInput: 'supported' }] };
+      return route.fulfill({ json: body });
+    }
+    return route.fulfill({ json: responses[pathname] ?? {} });
+  });
   await page.goto('/');
   const content = page.locator('.setup-content');
   const next = page.getByRole('button', { name: 'Continue', exact: true });
@@ -107,24 +122,22 @@ test('first-run setup follows system appearance through model testing and worksp
   await expect(page.locator('.setup-sidebar h2')).toHaveCSS('color', await token(page, '--pd-sidebar-ink'));
   await checkText('.page-intro h1', '.intro-copy', '.language-fieldset legend', '.language-option:not(.selected) strong', '.language-option.selected small');
 
+  // §6: the wizard goes language → connection → workspace (no provider picker).
+  // The builtin provider requires an API key, so fill it before testing.
   await page.getByRole('button', { name: 'Start setup' }).click();
-  await checkText('.provider-card.selected strong', '.provider-card:not(.selected) strong');
-  await next.click();
-  await page.locator('#custom-provider-id').fill('openai');
-  await expect(page.locator('#custom-provider-id')).toHaveCSS('background-color', surface);
-  await checkText('.field-error', '#custom-protocol', '#custom-provider-id');
-  await page.locator('.button.secondary').click();
-  await page.getByRole('button', { name: 'Ollama' }).click();
-  await next.click();
   await expect(page.locator('.connection-form')).toHaveCSS('background-color', elevated);
-  await checkText('.select-control', '.model-id-section-label', '.model-chip-label');
-  await page.getByRole('button', { name: 'fixture-model', exact: true }).click();
-  await checkText('.selected-model-name', '.selected-model-test-button');
+  await checkText('.select-control', '.model-id-section-label', '.selected-model-name', '.selected-model-test-button');
+  await page.locator('#llm-api-key').fill('sk-fixture');
+  await expect(page.locator('#llm-api-key')).toHaveCSS('background-color', surface);
+  // The builtin model qwen3.8-27b is pre-selected; test its connection.
   await page.locator('.selected-model-test-button').click();
   await expect(page.getByRole('dialog')).toHaveCSS('background-color', elevated);
   await checkText('.image-capability-model', '.image-capability-choice');
   await page.locator('.image-capability-cancel').click();
   await checkText('.selected-model-status.error', '.connection-failure-reason span');
+  // §6: requirePassedTest blocks advancement after a failed test; retest passes.
+  await page.locator('.selected-model-test-button').click();
+  await checkText('.selected-model-status.success');
   await next.click();
 
   const path = page.locator('.workspace-path-control input');
@@ -133,10 +146,7 @@ test('first-run setup follows system appearance through model testing and worksp
   await page.getByRole('button', { name: 'Create workspace' }).click();
   await expect(path).toHaveAttribute('aria-invalid', 'true');
   await checkText('.invalid .workspace-name-help');
-  await page.getByRole('textbox', { name: /^GitHub URL / }).fill('https://github.com/example/demo.git');
-  const credential = page.locator('.workspace-simple-form input[type=password]');
-  await expect(credential).toHaveCSS('background-color', surface);
-  await readable(credential, 'GitHub token placeholder', '::placeholder');
+  // §5: the GitHub URL field was removed from the workspace step.
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(content).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(path).toHaveCSS('background-color', 'rgb(255, 255, 255)');
