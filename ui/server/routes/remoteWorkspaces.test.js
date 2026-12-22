@@ -95,7 +95,7 @@ describe('remote folder picker API', () => {
 
 it('switches a shared watch immediately after reconnect even with a pending long poll', async () => {
   const { observeRemoteProject } = await import('../services/remoteWorkspaceEvents.js');
-  const { resolvePilotHome } = await import('../utils/pilotPaths.js');
+  const { resolveEastYunHome } = await import('../utils/eastyunPaths.js');
   const base = new URL('/projects/demo/', await fixture());
   const location = { connectionId: 'host', rootPath: '/srv/project' };
   mocks.project.mockReturnValue({ location });
@@ -113,7 +113,7 @@ it('switches a shared watch immediately after reconnect even with a pending long
   let current = old;
   mocks.reconnect.mockImplementationOnce(async () => { current = next; });
   const first = [], second = [];
-  const observe = events => observeRemoteProject('/registered', resolvePilotHome(process.env), e => events.push(e), () => current);
+  const observe = events => observeRemoteProject('/registered', resolveEastYunHome(process.env), e => events.push(e), () => current);
   const stop = observe(first), stopSecond = observe(second);
   try {
     await vi.waitFor(() => expect(old.call).toHaveBeenCalledOnce());

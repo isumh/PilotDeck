@@ -595,7 +595,7 @@
       "sshKey": "SSH 密钥",
       "existingInfo": "工作区将添加到您的项目列表，可用于 东云智台 会话。",
       "newWithClone": "仓库将从此文件夹克隆。",
-      "newEmpty": "工作区将添加到您的项目列表，可用于 东云智台。",
+      "newEmpty": "工作区将添加到您的项目列表，可用于 东云智台 会话。",
       "cloningRepository": "正在克隆仓库..."
     },
     "buttons": {
@@ -773,7 +773,7 @@
   },
   "uiText": {
     "loading": "加载中…",
-    "openSource": "东云智台 是AI智能体软件",
+    "openSource": "东云智台 是开源软件",
     "retry": "重试",
     "retryGateway": "重试启动 Gateway",
     "modelUnavailable": "模型配置不可用",
@@ -913,7 +913,7 @@
     "open": "打开",
     "deleteProjectTitle": "删除项目？",
     "deleteProject": "删除项目",
-    "deleteProjectBody": "这将从 东云智台 中移除项目及其会话元数据。",
+    "deleteProjectBody": "这将从 东云智台 移除项目及其会话元数据。",
     "deleteSessions_one": "同时移除 {{count}} 个对话。",
     "deleteSessions_other": "同时移除 {{count}} 个对话。",
     "deleteSessions": "同时移除 {{count}} 个对话。",

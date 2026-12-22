@@ -168,11 +168,11 @@ export async function* streamModel(
       metadata: currentRequest.metadata,
     };
     const body = buildModelRequest(currentRequest, config);
-    if (process.env.PILOTDECK_DUMP_REQUEST === "1") {
+    if (process.env.EASTYUNDESK_DUMP_REQUEST === "1") {
       const fs = await import("node:fs");
       const os = await import("node:os");
       const path = await import("node:path");
-      const dumpPath = path.join(os.tmpdir(), `pilotdeck_request_${Date.now()}.json`);
+      const dumpPath = path.join(os.tmpdir(), `eastyundesk_request_${Date.now()}.json`);
       fs.writeFileSync(dumpPath, JSON.stringify(body, null, 2));
       console.log(`[model-debug] Request dumped to ${dumpPath} (model=${currentRequest.model})`);
     }
@@ -393,11 +393,11 @@ async function* streamGoogleProviderRequest(params: {
       const body = withGoogleAbortSignal(buildModelRequest(currentRequest, {
         providers: { [params.provider.id]: params.provider },
       }) as Record<string, unknown>, streamAbort.signal);
-      if (process.env.PILOTDECK_DUMP_REQUEST === "1") {
+      if (process.env.EASTYUNDESK_DUMP_REQUEST === "1") {
         const fs = await import("node:fs");
         const os = await import("node:os");
         const path = await import("node:path");
-        const dumpPath = path.join(os.tmpdir(), `pilotdeck_request_${Date.now()}.json`);
+        const dumpPath = path.join(os.tmpdir(), `eastyundesk_request_${Date.now()}.json`);
         fs.writeFileSync(dumpPath, JSON.stringify(body, null, 2));
         console.log(`[model-debug] Request dumped to ${dumpPath} (model=${currentRequest.model})`);
       }

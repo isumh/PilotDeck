@@ -2,9 +2,9 @@ import { posix } from 'node:path';
 import { remoteWorkspaceFor } from '../../../src/runtime/workspace/SshWorkspace.js';
 import { remoteGit, remoteFileFingerprint } from '../../../src/runtime/workspace/remoteGit.js';
 import { resolveRegisteredProject } from './projectRegistration.js';
-import { resolvePilotHome } from '../utils/pilotPaths.js';
+import { resolveEastYunHome } from '../utils/eastyunPaths.js';
 import { parseGitStatus, gitStatusError } from '../utils/gitStatus.js';
-import { getPilotDeckGateway } from '../pilotdeck-bridge.js';
+import { getEastYunDeskGateway } from '../eastyundesk-bridge.js';
 
 /** Remote requests terminate here; no local Git/filesystem fallback is possible. */
 export async function remoteGitRoutes(req, res, next, { generateCommitMessage } = {}) {
@@ -12,8 +12,8 @@ export async function remoteGitRoutes(req, res, next, { generateCommitMessage } 
   if (typeof project !== 'string') return next();
   let release;
   try {
-    const projectKey = await resolveRegisteredProject(project, resolvePilotHome(process.env));
-    const workspace = remoteWorkspaceFor(projectKey, resolvePilotHome(process.env));
+    const projectKey = await resolveRegisteredProject(project, resolveEastYunHome(process.env));
+    const workspace = remoteWorkspaceFor(projectKey, resolveEastYunHome(process.env));
     if (!workspace) return next();
     release = workspace.connection.retain();
     const git = args => remoteGit(workspace, args);
@@ -23,8 +23,8 @@ export async function remoteGitRoutes(req, res, next, { generateCommitMessage } 
       return input;
     };
     if (req.method === 'POST' && req.path === '/generate-commit-message') {
-      const { files, provider = 'pilotdeck' } = req.body;
-      if (!generateCommitMessage || !Array.isArray(files) || !files.length || files.length > 100 || !['pilotdeck', 'claude', 'cursor'].includes(provider)) throw new Error('Invalid commit message request.');
+      const { files, provider = 'eastyundesk' } = req.body;
+      if (!generateCommitMessage || !Array.isArray(files) || !files.length || files.length > 100 || !['eastyundesk', 'claude', 'cursor'].includes(provider)) throw new Error('Invalid commit message request.');
       let diff = '';
       for (const path of files) {
         if (typeof path !== 'string' || path.includes('\0') || posix.isAbsolute(path) || path.split('/').includes('..')) throw new Error('Invalid repository path.');
@@ -37,7 +37,7 @@ export async function remoteGitRoutes(req, res, next, { generateCommitMessage } 
     if (req.method === 'POST') {
       const { project: _project, sessionId, ...input } = req.body;
       const operation = req.path === '/operation' ? input : { operation: 'legacy', legacyAction: req.path.slice(1), ...input, files: input.files ?? (input.file ? [input.file] : undefined) };
-      return res.json(await (await getPilotDeckGateway()).manageCheckpoints({ projectKey, sessionKey: sessionId || 'git:management', action: 'git', repositoryOperation: operation }));
+      return res.json(await (await getEastYunDeskGateway()).manageCheckpoints({ projectKey, sessionKey: sessionId || 'git:management', action: 'git', repositoryOperation: operation }));
     }
     if (req.path === '/status') {
       try {

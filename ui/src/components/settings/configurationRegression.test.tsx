@@ -26,11 +26,11 @@ it('does not persist a cancelled new MCP server when saving an existing server',
   expect(Object.keys(JSON.parse(JSON.parse(put[1].body).raw).mcpServers)).toEqual(['existing']);
 });
 it('preserves retry settings saved while the service form was open', async () => {
-  const config: import('./view/modelPool/types').PilotDeckConfig = { agent: { model: 'custom/model' }, model: { providers: { custom: { retry: { requestMaxRetries: 2 }, models: { model: {} } } } }, webui: { runtime: { serverPort: 3001 } } };
+  const config: import('./view/modelPool/types').EastYunDeskConfig = { agent: { model: 'custom/model' }, model: { providers: { custom: { retry: { requestMaxRetries: 2 }, models: { model: {} } } } }, webui: { runtime: { serverPort: 3001 } } };
   const save = vi.fn().mockResolvedValue(true);
   const view = render(<ServiceSection config={config} onSave={save} saving={false} />);
   fireEvent.click(screen.getByRole('button', { name: 'settingsPage.actions.edit' }));
-  fireEvent.change(screen.getByLabelText(/pilotDeckConfig.panels.runtime.fields.serverPort.label/), { target: { value: '3002' } });
+  fireEvent.change(screen.getByLabelText(/eastyunDeskConfig.panels.runtime.fields.serverPort.label/), { target: { value: '3002' } });
   const newer = structuredClone(config); newer.model!.providers!.custom.retry!.requestMaxRetries = 8;
   view.rerender(<ServiceSection config={newer} onSave={save} saving={false} />);
   fireEvent.click(screen.getByRole('button', { name: 'actions.saveChanges' }));
@@ -71,7 +71,7 @@ it('keeps the official DeepSeek model-list URL when using the official endpoint'
 it('does not offer unimplemented resident notification destinations or create one while saving', () => {
   const onChange = vi.fn();
   render(<AlwaysOnSection config={{ alwaysOn: { trigger: {} } }} projects={[]} onChange={onChange} />);
-  expect(screen.queryByLabelText('pilotDeckConfig.panels.alwaysOn.trigger.preferChannel.label')).toBeNull();
+  expect(screen.queryByLabelText('eastyunDeskConfig.panels.alwaysOn.trigger.preferChannel.label')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'settingsPage.actions.edit' }));
   fireEvent.click(screen.getByRole('button', { name: 'settingsPage.actions.save' }));
   expect(onChange.mock.calls[0][0].alwaysOn.trigger).not.toHaveProperty('preferChannel');

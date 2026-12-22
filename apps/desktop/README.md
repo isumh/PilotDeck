@@ -1,4 +1,4 @@
-# PilotDeck Desktop
+# EastYunDesk Desktop
 
 Electron shell for the shared Web UI and local Gateway. It owns native windows, menus, notifications, runtime supervision and updates; agent execution stays in [the core](../../src/README.md).
 
@@ -8,9 +8,9 @@ Use the Node.js and pnpm versions declared at the repository root. From that roo
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter pilotdeck-desktop dev
-pnpm --filter pilotdeck-desktop compile
-pnpm --filter pilotdeck-desktop test
+pnpm --filter eastyundesk-desktop dev
+pnpm --filter eastyundesk-desktop compile
+pnpm --filter eastyundesk-desktop test
 ```
 
 Build both Linux Worker targets before manual packaging, as described in [Remote workspaces](../../docs/remote-workspaces.md#requirements-and-deployment). CI supplies these assets automatically.
@@ -19,7 +19,7 @@ Development and packaging prepare an architecture-matched runtime and pinned nat
 
 The desktop runtime installs its own production dependencies outside the workspace. macOS packaging repairs the `node-pty` spawn helper's execute permissions before signing. Both macOS and Linux launch a terminal with the bundled Node executable during staging and again after copying the runtime into the app.
 
-Desktop includes Python 3.12, uv/uvx and a curated set of agent, data, statistics, plotting and document libraries on all six Windows/macOS/Linux x64/ARM64 targets. Settings > Advanced > Python environment enables it by default. The Gateway creates an offline, writable virtual environment under `PILOT_HOME/runtimes/python`, sharing the immutable bundled base libraries. Preference changes apply to subsequent turns and retain running tasks and MCP connections. See [bundled Python release inputs](../../docs/release.md#bundled-python).
+Desktop includes Python 3.12, uv/uvx and a curated set of agent, data, statistics, plotting and document libraries on all six Windows/macOS/Linux x64/ARM64 targets. Settings > Advanced > Python environment enables it by default. The Gateway creates an offline, writable virtual environment under `EASTYUN_HOME/runtimes/python`, sharing the immutable bundled base libraries. Preference changes apply to subsequent turns and retain running tasks and MCP connections. See [bundled Python release inputs](../../docs/release.md#bundled-python).
 
 Settings > Advanced shows Git beside Python, including the executing host's source, version and path. Windows desktop already bundles Portable Git/Git Bash and puts it on the runtime PATH; other hosts use their configured/system Git. Opening settings reads Python installation metadata without preparing an environment. Status reads time out after 20 seconds; explicit full Python checks allow 90 seconds for environment creation and library imports. Both can be retried and are cancelled when the page closes.
 
@@ -35,7 +35,7 @@ Settings > Advanced shows Git beside Python, including the executing host's sour
 - The running macOS app sets its Dock image from `icon-mac.png` once at startup. It matches the 1024px entry of the packaged `icon.icns`, including the 824px tile and shadow. macOS manages notification icons separately.
 - Windows uses the full-size `icon.png` for Start tiles. Packaging copies it to a content-hashed filename for the notification `IconUri`. NSIS notifies Explorer about the executable and existing shortcuts while keeping the application ID stable.
 - The Linux window and hicolor launcher use the same artwork, with 2px transparent margins at 48px scaled to whole pixels at other sizes. Keep both tray states at full size for readability.
-- [computerUse.ts](src/computerUse.ts): built-in native Driver lifecycle. Settings > External integrations > Computer Use controls it; macOS permissions belong to PilotDeck Computer Use, not the main app. See [MCP](../../src/mcp/README.md).
+- [computerUse.ts](src/computerUse.ts): built-in native Driver lifecycle. Settings > External integrations > Computer Use controls it; macOS permissions belong to EastYunDesk Computer Use, not the main app. See [MCP](../../src/mcp/README.md).
 
 Closing the window keeps background work running when a supported tray is available. Explicit Quit stops owned processes. Do not terminate unrelated user processes. Native update errors trigger one recovery attempt after runtime shutdown settles. A failed Linux uninstall restores the running client if the package is still installed. The standalone Linux uninstaller exits without launching services. After successful removal the client exits even if personal data cleanup fails.
 
@@ -54,13 +54,13 @@ Scheduled reminders use [notifications.ts](src/notifications.ts) and the OS noti
 
 Notifications follow application preferences and OS policy. Changing accounts or disabling notifications cancels pending native deliveries. Late callbacks cannot mark those reminders as delivered. Focus synchronization writes receipts only after a change or a failed write. Windows uses native Toasts without numeric app badges. Supported app badges count background tasks and clear when the main window gains focus. Conversation unread state is independent.
 
-General uses a registered PilotDeckGeneral workspace (Documents on Windows, home on macOS/Linux). Configuration may select another location; selection and migration must preserve existing files, validate directory identity and reject overlap with installation or state directories. See [configuration and paths](../../src/pilot/README.md).
+General uses a registered EastYunDeskGeneral workspace (Documents on Windows, home on macOS/Linux). Configuration may select another location; selection and migration must preserve existing files, validate directory identity and reject overlap with installation or state directories. See [configuration and paths](../../src/eastyun/README.md).
 
-Runtime logs are managed under userData/logs, or PILOT_HOME/logs for standalone services. The retention setting defaults to seven days. Desktop decodes stdout and stderr independently, redacting complete UTF-8 lines before clipping diagnostic excerpts. Lines longer than 1,048,576 UTF-16 code units are replaced with an omission marker to bound memory. Download runtime logs exports redacted diagnostics. Invalid configuration remains available for repair.
+Runtime logs are managed under userData/logs, or EASTYUN_HOME/logs for standalone services. The retention setting defaults to seven days. Desktop decodes stdout and stderr independently, redacting complete UTF-8 lines before clipping diagnostic excerpts. Lines longer than 1,048,576 UTF-16 code units are replaced with an omission marker to bound memory. Download runtime logs exports redacted diagnostics. Invalid configuration remains available for repair.
 
 ## Preference persistence
 
-Ordinary updates retain the user profile. Model, tool and skill preferences live under `PILOT_HOME` (normally `~/.pilotdeck`). Electron stores device preferences under `userData`, outside the installation directory.
+Ordinary updates retain the user profile. Model, tool and skill preferences live under `EASTYUN_HOME` (normally `~/.eastyundesk`). Electron stores device preferences under `userData`, outside the installation directory.
 
 - `appearance.json` stores language, theme mode, palette, custom colors, wallpaper parameters and interface performance preferences. Managed images live in `appearance-images/`. Language and theme changes merge into the saved appearance. A failed write restores the last saved selection.
 - `window-state.json` stores the normal window bounds, display work area, maximized state and zoom. Restoration fits the current work area in logical pixels. Wayland controls placement. Minimizing or entering full screen does not replace the normal bounds.

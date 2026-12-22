@@ -6,10 +6,10 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 afterEach(cleanup);
 
 const scheduler = (checked: boolean) => screen.getByRole('switch', {
-  name: 'pilotDeckConfig.panels.cron.enableLabel', checked,
+  name: 'eastyunDeskConfig.panels.cron.enableLabel', checked,
 });
 const timezone = () => screen.getByRole<HTMLSelectElement>('combobox', {
-  name: 'pilotDeckConfig.panels.cron.timezone.label',
+  name: 'eastyunDeskConfig.panels.cron.timezone.label',
 });
 
 it.each([undefined, null, {}])('shows runtime defaults and allows disabling scheduling for cron %j', cron => {
@@ -17,7 +17,7 @@ it.each([undefined, null, {}])('shows runtime defaults and allows disabling sche
   render(<CronSection config={{ cron }} onChange={onChange} />);
   expect(timezone().value).toBe('UTC');
   expect(screen.getByRole<HTMLInputElement>('spinbutton', {
-    name: 'pilotDeckConfig.panels.cron.maxConcurrentRuns.label',
+    name: 'eastyunDeskConfig.panels.cron.maxConcurrentRuns.label',
   }).valueAsNumber).toBe(1);
   fireEvent.click(scheduler(true));
   expect(onChange).toHaveBeenCalledOnce();

@@ -33,7 +33,7 @@ function fixture({ initialize, port, cleanup, pipes = false } = {}) {
     app: { isPackaged: true, getPath: name => `/synthetic/${name}`, setAppLogsPath() {}, getVersion: () => '0.0.0' },
     APP_ID: 'synthetic.desktop', DEFAULT_UPDATE_REPOSITORY: 'synthetic/repository', PROCESS_LAUNCH_CWD: '/synthetic',
     setRuntimeLogRetention() {}, createRuntimeLogWriter: () => ({ write: line => log.lines.push(line), close() {} }), rendererLog: undefined,
-    publishRuntimeStatus: status => log.statuses.push(status), redactDiagnostic: require('@pilotdeck/config').redactDiagnostic,
+    publishRuntimeStatus: status => log.statuses.push(status), redactDiagnostic: require('@eastyundesk/config').redactDiagnostic,
     RuntimeProcessDiagnostics: diagnostics.exports.RuntimeProcessDiagnostics,
     require(file) {
       assert.equal(path.basename(file), 'processTree.js');
@@ -41,7 +41,7 @@ function fixture({ initialize, port, cleanup, pipes = false } = {}) {
         name: 'server', stdout: new PassThrough(), stderr: new PassThrough(), exitCode: null, signalCode: null, connected: false,
       }) };
     },
-    ensurePilotHome: () => ({ pilotHome: '/synthetic/profile' }),
+    ensureEastYunHome: () => ({ eastyunHome: '/synthetic/profile' }),
     resolveBundledGitPaths: () => undefined, resolvePlaywrightBrowsersPath: () => '/synthetic/browsers', readBuildMetadata: () => ({}),
     runtimeReportArguments: () => [],
     desktopInstallationRoot: () => '/synthetic/install', withRuntimeCommandPath: env => env,
@@ -136,7 +136,7 @@ test('a Gateway started before Web readiness is canceled by the same stop', asyn
   const f = fixture();
   const startup = f.start();
   await tick();
-  f.manager.handleServerMessage({ type: 'pilotdeck:configuration-state', configuration: { state: 'ready' } });
+  f.manager.handleServerMessage({ type: 'eastyundesk:configuration-state', configuration: { state: 'ready' } });
   await tick();
   assert.deepEqual(f.log.readiness.map(item => item.name), ['server', 'gateway']);
   await f.scope.stopRuntime();
@@ -148,7 +148,7 @@ test('a Gateway started before Web readiness is canceled by the same stop', asyn
 
 for (const reason of ['retry', 'configuration']) test(`Gateway ${reason} cancels pending readiness without waiting for the old exit event`, async () => {
   const f = fixture();
-  const configure = state => f.manager.handleServerMessage({ type: 'pilotdeck:configuration-state', configuration: { state } });
+  const configure = state => f.manager.handleServerMessage({ type: 'eastyundesk:configuration-state', configuration: { state } });
   const startup = f.start();
   await tick();
   f.log.readiness[0].release();
@@ -156,7 +156,7 @@ for (const reason of ['retry', 'configuration']) test(`Gateway ${reason} cancels
   try {
     configure('ready');
     const old = f.log.readiness[1];
-    if (reason === 'retry') f.manager.handleServerMessage({ type: 'pilotdeck:retry-gateway' });
+    if (reason === 'retry') f.manager.handleServerMessage({ type: 'eastyundesk:retry-gateway' });
     else { configure('invalid'); configure('ready'); }
     await tick();
     assert.equal(old.signal.aborted, true);
@@ -179,10 +179,10 @@ test('invalidating configuration during failed Gateway cleanup preserves the new
   await tick();
   f.log.readiness[0].release();
   const info = await startup;
-  f.manager.handleServerMessage({ type: 'pilotdeck:configuration-state', configuration: { state: 'ready' } });
+  f.manager.handleServerMessage({ type: 'eastyundesk:configuration-state', configuration: { state: 'ready' } });
   f.log.readiness[1].reject(new Error('old gateway failed'));
   await tick();
-  f.manager.handleServerMessage({ type: 'pilotdeck:configuration-state', configuration: { state: 'invalid' } });
+  f.manager.handleServerMessage({ type: 'eastyundesk:configuration-state', configuration: { state: 'invalid' } });
   gate.resolve();
   await tick();
   try {
@@ -198,7 +198,7 @@ test('a stopped Web service cannot change the replacement runtime startup screen
   f.log.readiness[0].release();
   await startup;
   await f.scope.stopRuntime();
-  f.log.spawns[0].emit('message', { type: 'pilotdeck:configuration-state', configuration: { state: 'empty' } });
+  f.log.spawns[0].emit('message', { type: 'eastyundesk:configuration-state', configuration: { state: 'empty' } });
   assert.equal(f.log.statuses.at(-1).phase, 'stopped');
 });
 
@@ -207,7 +207,7 @@ test('Gateway startup failure cleanup cannot publish an error after shutdown beg
   const f = fixture({ cleanup: () => gate.promise });
   const startup = f.start();
   await tick();
-  f.manager.handleServerMessage({ type: 'pilotdeck:configuration-state', configuration: { state: 'ready' } });
+  f.manager.handleServerMessage({ type: 'eastyundesk:configuration-state', configuration: { state: 'ready' } });
   await tick();
   f.log.readiness.find(item => item.name === 'gateway').reject(new Error('synthetic failed startup'));
   await tick();
@@ -224,7 +224,7 @@ test('Web startup failure becomes cancellation if replacement starts during Gate
   const f = fixture({ cleanup: () => gate.promise });
   const startup = f.start();
   await tick();
-  f.manager.handleServerMessage({ type: 'pilotdeck:configuration-state', configuration: { state: 'ready' } });
+  f.manager.handleServerMessage({ type: 'eastyundesk:configuration-state', configuration: { state: 'ready' } });
   await tick();
   f.log.readiness.find(item => item.name === 'server').reject(new Error('synthetic failed startup'));
   await tick();
@@ -239,7 +239,7 @@ test('readiness fulfilled immediately before stop cannot publish a ready runtime
   const f = fixture();
   const startup = f.start();
   await tick();
-  f.manager.handleServerMessage({ type: 'pilotdeck:configuration-state', configuration: { state: 'ready' } });
+  f.manager.handleServerMessage({ type: 'eastyundesk:configuration-state', configuration: { state: 'ready' } });
   await tick();
   for (const pending of f.log.readiness) pending.release();
   await f.scope.stopRuntime();

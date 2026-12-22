@@ -27,14 +27,14 @@ async function openGeneral() {
 
 it('normalizes invalid editor values without rewriting untouched preferences or permission settings', async () => {
   localStorage.setItem('codeEditorFontSize', 'NaN');
-  localStorage.setItem('pilotdeck-settings', JSON.stringify({ allowedTools: ['fixture'] }));
+  localStorage.setItem('eastyundesk-settings', JSON.stringify({ allowedTools: ['fixture'] }));
   const write = vi.spyOn(Storage.prototype, 'setItem');
   await openGeneral();
   expect(write).not.toHaveBeenCalled();
   const size = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Font Size' });
   expect(size.value).toBe('14');
   fireEvent.change(screen.getByRole('combobox', { name: 'Project Sorting' }), { target: { value: 'name' } });
-  expect(JSON.parse(localStorage.getItem('pilotdeck-settings')!)).toMatchObject({
+  expect(JSON.parse(localStorage.getItem('eastyundesk-settings')!)).toMatchObject({
     allowedTools: ['fixture'], projectSortOrder: 'name',
   });
   fireEvent.click(screen.getByRole('switch', { name: 'Word Wrap' }));
@@ -45,7 +45,7 @@ it('normalizes invalid editor values without rewriting untouched preferences or 
 
 it('keeps the last stored controls and reports failed updates instead of showing a success toast', async () => {
   const success = vi.fn();
-  window.addEventListener('pilotdeck:settings-success', success);
+  window.addEventListener('eastyundesk:settings-success', success);
   try {
     await openGeneral();
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('read only'); });
@@ -59,7 +59,7 @@ it('keeps the last stored controls and reports failed updates instead of showing
     await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
     expect(success).not.toHaveBeenCalled();
   } finally {
-    window.removeEventListener('pilotdeck:settings-success', success);
+    window.removeEventListener('eastyundesk:settings-success', success);
   }
 });
 
@@ -67,9 +67,9 @@ it('reports rejected desktop writes without publishing unsaved settings or langu
   const success = vi.fn();
   const toast = vi.fn();
   const fail = vi.fn().mockRejectedValue(new Error('write failed'));
-  vi.stubGlobal('pilotdeckDesktop', { setLayout: fail, setAppearance: fail });
-  window.addEventListener('pilotdeck:settings-success', success);
-  window.addEventListener('pilotdeck:toast', toast);
+  vi.stubGlobal('eastyundeskDesktop', { setLayout: fail, setAppearance: fail });
+  window.addEventListener('eastyundesk:settings-success', success);
+  window.addEventListener('eastyundesk:toast', toast);
   try {
     await openGeneral();
     const size = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Font Size' });
@@ -84,9 +84,9 @@ it('reports rejected desktop writes without publishing unsaved settings or langu
     expect(size.value).toBe('14');
     expect(sort.value).toBe('date');
     expect(language.value).toBe('en');
-    expect(localStorage.getItem('pilotdeck-settings')).toBeNull();
+    expect(localStorage.getItem('eastyundesk-settings')).toBeNull();
   } finally {
-    window.removeEventListener('pilotdeck:settings-success', success);
-    window.removeEventListener('pilotdeck:toast', toast);
+    window.removeEventListener('eastyundesk:settings-success', success);
+    window.removeEventListener('eastyundesk:toast', toast);
   }
 });

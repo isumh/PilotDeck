@@ -62,39 +62,29 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  PILOTDECK_UPDATE_REPOSITORY: ${{ github.repository }}
+  EASTYUNDESK_UPDATE_REPOSITORY: ${{ github.repository }}
 
 jobs:
-  assets:
-    name: Desktop assets
-    uses: ./.github/workflows/desktop-assets.yml
+  linux:
+    name: Linux
+    uses: ./.github/workflows/desktop-linux.yml
     with:
       release_date: ${{ inputs.release_date }}
       revision: ${{ inputs.revision || '0' }}
 
-  linux:
-    name: Linux
-    needs: assets
-    uses: ./.github/workflows/desktop-package-linux.yml
-    with:
-      release_date: ${{ needs.assets.outputs.release_date }}
-      revision: ${{ inputs.revision || '0' }}
-
   macos:
     name: macOS
-    needs: assets
-    uses: ./.github/workflows/desktop-package-macos.yml
+    uses: ./.github/workflows/desktop-macos.yml
     with:
-      release_date: ${{ needs.assets.outputs.release_date }}
+      release_date: ${{ inputs.release_date }}
       revision: ${{ inputs.revision || '0' }}
       require_macos_signing: ${{ inputs.require_macos_signing }}
     secrets: inherit
 
   windows:
     name: Windows
-    needs: assets
-    uses: ./.github/workflows/desktop-package-windows.yml
+    uses: ./.github/workflows/desktop-windows.yml
     with:
-      release_date: ${{ needs.assets.outputs.release_date }}
+      release_date: ${{ inputs.release_date }}
       revision: ${{ inputs.revision || '0' }}
       require_windows_signing: ${{ inputs.require_windows_signing }}

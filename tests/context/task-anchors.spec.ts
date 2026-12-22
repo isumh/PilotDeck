@@ -25,7 +25,7 @@ const history: CanonicalMessage[] = [
 
 for (const mode of ["valid", "invalid", "missing", "truncated", "not-durable", "incomplete", "oversized"] as const) {
   test(`huge request anchors: ${mode}`, async () => {
-    const root = await mkdtemp(join(tmpdir(), "pilotdeck-anchors-"));
+    const root = await mkdtemp(join(tmpdir(), "eastyundesk-anchors-"));
     try {
       const path = join(root, "transcript.jsonl");
       await writeFile(path, JSON.stringify({ type: "accepted_input", messages: [huge] }) + "\n");

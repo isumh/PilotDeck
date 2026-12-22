@@ -4,14 +4,14 @@ import { PersistentTerminalRuntime } from "../../../src/runtime/terminal/Persist
 import { createTerminalTool } from "../../../src/tool/builtin/terminal.js";
 import { createBuiltinRegistry } from "../../../src/tool/registry/createBuiltinRegistry.js";
 import { preloadBashParser } from "../../../src/tool/builtin/bash/parser.js";
-import { ToolRegistry, ToolRuntime, type PilotDeckToolRuntimeContext } from "../../../src/tool/index.js";
+import { ToolRegistry, ToolRuntime, type EastYunDeskToolRuntimeContext } from "../../../src/tool/index.js";
 import { createDefaultPermissionContext, PermissionRuntime, type PermissionMode } from "../../../src/permission/index.js";
 import { matchPermissionRule } from "../../../src/permission/policy/matchPermissionRule.js";
 import { toolGuidance } from "../../../src/context/prompt/toolGuidance.js";
 
 before(preloadBashParser);
 
-function context(mode: PermissionMode = "bypassPermissions"): PilotDeckToolRuntimeContext {
+function context(mode: PermissionMode = "bypassPermissions"): EastYunDeskToolRuntimeContext {
   return { sessionId: "owner", turnId: "turn", cwd: process.cwd(), permissionMode: mode,
     permissionContext: createDefaultPermissionContext({ cwd: process.cwd(), mode, canPrompt: true, bypassAvailable: true }) };
 }

@@ -1,6 +1,6 @@
 import { PersistentTerminalRuntime, validateTerminalInput, type TerminalInput, type TerminalOutput } from "../../runtime/terminal/PersistentTerminalRuntime.js";
-import { PilotDeckToolRuntimeError } from "../protocol/errors.js";
-import type { PilotDeckToolDefinition } from "../protocol/types.js";
+import { EastYunDeskToolRuntimeError } from "../protocol/errors.js";
+import type { EastYunDeskToolDefinition } from "../protocol/types.js";
 import { classifyBashPermission } from "./bash/permissions.js";
 
 const DESCRIPTION = `Run an interactive program in a persistent terminal (PTY), such as SSH, a REPL, or a shell.
@@ -17,7 +17,7 @@ const DESCRIPTION = `Run an interactive program in a persistent terminal (PTY), 
 - Use bash for short independent commands and task_create/task_wait for noninteractive jobs. For bounded LOCAL writes, set lifecycle="finite" at creation: the process holds a workspace checkpoint lease until exit. lifecycle="service" (default, appropriate for SSH and interactive shells) does not attribute writes to a turn or hold a workspace lease; avoid concurrent local edits/restores while it is writing.
 - Every start, input and close is side-effecting and goes through permission checks. Opening a terminal does not grant blanket permission to later input. Do not send secrets as tool arguments; those arguments may be logged.`;
 
-export function createTerminalTool(runtime: PersistentTerminalRuntime): PilotDeckToolDefinition<TerminalInput, TerminalOutput> {
+export function createTerminalTool(runtime: PersistentTerminalRuntime): EastYunDeskToolDefinition<TerminalInput, TerminalOutput> {
   return {
     name: "terminal",
     title: "Persistent terminal",
@@ -54,7 +54,7 @@ export function createTerminalTool(runtime: PersistentTerminalRuntime): PilotDec
       validateTerminalInput(input);
       const permission = classifyBashPermission(input.command);
       // Retain catastrophic-command rejection even for remembered allow rules.
-      if (permission.type === "deny") throw new PilotDeckToolRuntimeError("permission_denied", "Dangerous terminal command denied.");
+      if (permission.type === "deny") throw new EastYunDeskToolRuntimeError("permission_denied", "Dangerous terminal command denied.");
       const env = !input.terminal_id && context.resolveCommandEnv ? await context.resolveCommandEnv() : context.env;
       let finish = !input.terminal_id && input.lifecycle === "finite"
         ? await context.fileHistory?.trackCommand?.({ background: true, signal: context.abortSignal }) : undefined;
@@ -72,7 +72,7 @@ export function createTerminalTool(runtime: PersistentTerminalRuntime): PilotDec
           }),
         });
       } catch (error) {
-        throw new PilotDeckToolRuntimeError(context.abortSignal?.aborted ? "tool_aborted" : "tool_execution_failed", error instanceof Error ? error.message : String(error));
+        throw new EastYunDeskToolRuntimeError(context.abortSignal?.aborted ? "tool_aborted" : "tool_execution_failed", error instanceof Error ? error.message : String(error));
       }
       const hint = data.status === "running"
         ? "Program is still running. Reuse terminal_id to read output or send input; do not reopen it."

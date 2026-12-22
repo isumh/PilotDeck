@@ -5,13 +5,14 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { downloadToFile, resolveDownloadSource } from "./download-sources.mjs";
 import architecture from "./windows-architecture.cjs";
+import { archiveToolArgs, archiveToolCommand } from "./archive-paths.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const desktopRoot = resolve(__dirname, "..");
-const version = process.env.PILOTDECK_DESKTOP_NODE_VERSION || "22.23.1";
+const version = process.env.EASTYUNDESK_DESKTOP_NODE_VERSION || "22.23.1";
 const targetDir = resolve(desktopRoot, "resources", "node");
 const tmpDir = resolve(desktopRoot, "resources", ".node-download");
-const requestedArch = (process.env.PILOTDECK_DESKTOP_NODE_ARCH || process.arch).trim().toLowerCase();
+const requestedArch = (process.env.EASTYUNDESK_DESKTOP_NODE_ARCH || process.arch).trim().toLowerCase();
 
 const platformMap = {
   darwin: "darwin",
@@ -89,9 +90,9 @@ function bundledNodeMatchesRequest() {
 
 function downloadSourceForArchive(archiveName) {
   return resolveDownloadSource({
-    archiveEnv: "PILOTDECK_DESKTOP_NODE_ARCHIVE",
-    urlEnv: "PILOTDECK_DESKTOP_NODE_URL",
-    baseEnv: "PILOTDECK_DESKTOP_NODE_BASE_URL",
+    archiveEnv: "EASTYUNDESK_DESKTOP_NODE_ARCHIVE",
+    urlEnv: "EASTYUNDESK_DESKTOP_NODE_URL",
+    baseEnv: "EASTYUNDESK_DESKTOP_NODE_BASE_URL",
     chinaBaseUrl: "https://mirrors.aliyun.com/nodejs-release",
     officialBaseUrl: "https://nodejs.org/dist",
     relativePath: `v${version}/${archiveName}`,
@@ -120,7 +121,7 @@ async function extractNodeArchive(arch, destinationRoot) {
   const archivePath = await resolveArchive(archiveName);
 
   console.log(`[desktop] extracting ${archivePath}`);
-  runChecked("tar", ["-xf", archivePath, "-C", tmpDir]);
+  runChecked(archiveToolCommand(), archiveToolArgs("-xf", archivePath, tmpDir));
   renameSync(join(tmpDir, name), destinationRoot);
 }
 

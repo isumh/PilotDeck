@@ -7,29 +7,29 @@ import en from '../../../i18n/locales/en/settings.json';
 import zh from '../../../i18n/locales/zh-CN/settings.json';
 import { ImageGenerationForm } from './imageGeneration';
 import { VideoGenerationForm } from './videoGeneration';
-import type { PilotDeckConfig } from './modelPool/types';
+import type { EastYunDeskConfig } from './modelPool/types';
 
 const fetchGeneration = vi.hoisted(() => vi.fn());
 vi.mock('../../../utils/api', () => ({ authenticatedFetch: fetchGeneration }));
 vi.unmock('react-i18next');
 vi.unmock('lucide-react');
 afterEach(() => { cleanup(); fetchGeneration.mockReset(); });
-const base = { agent: { model: 'test/model' }, model: { providers: {} } } as PilotDeckConfig;
+const base = { agent: { model: 'test/model' }, model: { providers: {} } } as EastYunDeskConfig;
 
 describe.each([
   { kind: 'image', key: 'imageGeneration', Form: ImageGenerationForm, missingModel: '请填写图像模型名称。' },
   { kind: 'video', key: 'videoGeneration', Form: VideoGenerationForm, missingModel: '请填写视频模型名称。' },
 ] as const)('$kind generation', ({ kind, key, Form, missingModel }) => {
   const model = `${kind}-model`;
-  const configured = (enabled = false): PilotDeckConfig => ({ ...base, tools: { [key]: {
+  const configured = (enabled = false): EastYunDeskConfig => ({ ...base, tools: { [key]: {
     enabled, apiKey: '********', baseUrl: `https://${kind}s.example/v1`, model,
   } } });
   async function form(config = configured(), change = vi.fn(), lng = 'zh-CN') {
     const i18n = createInstance();
     await i18n.init({ lng, defaultNS: 'settings', resources: { en: { settings: en }, 'zh-CN': { settings: zh } }, interpolation: { escapeValue: false } });
-    const element = (next: PilotDeckConfig) => <I18nextProvider i18n={i18n}><Form config={next} onChange={change} /></I18nextProvider>;
+    const element = (next: EastYunDeskConfig) => <I18nextProvider i18n={i18n}><Form config={next} onChange={change} /></I18nextProvider>;
     const view = render(element(config));
-    return { ...view, change, rerenderConfig: (next: PilotDeckConfig) => view.rerender(element(next)) };
+    return { ...view, change, rerenderConfig: (next: EastYunDeskConfig) => view.rerender(element(next)) };
   }
 
   it('defaults off, exposes editable fields without an edit button, and explains missing fields on enable', async () => {

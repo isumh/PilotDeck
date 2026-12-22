@@ -10,7 +10,7 @@ test('chat catalog excludes legacy recovery copies and preserves active session 
   const root = await mkdtemp(path.join(tmpdir(), 'search-recovery-'));
   const sources = new Map();
   const index = Object.create(SearchIndex.prototype);
-  index.pilotHome = root;
+  index.eastyunHome = root;
   index.store = {
     source: id => sources.get(id),
     upsertSource: source => sources.set(source.id, source),

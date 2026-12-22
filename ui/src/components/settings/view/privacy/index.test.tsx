@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { authenticatedFetch } from '../../../../utils/api';
-import { getPilotDeckSettings } from '../../../chat/utils/chatStorage';
+import { getEastYunDeskSettings } from '../../../chat/utils/chatStorage';
 import type { PermissionCatalog } from './utils/usePermissionCatalog';
 import type { Rules } from './types';
 import PrivacySections from '.';
@@ -17,8 +17,8 @@ vi.mock('../../../project-creation-wizard/data/workspaceApi', () => ({
 const commitRaw = vi.fn();
 const originalConfig = '{"other":1,"model":{"providers":{"local":{"models":{"fast/v2":null}}}}}';
 let raw = originalConfig;
-vi.mock('../../../../hooks/usePilotDeckConfig', () => ({
-  usePilotDeckConfig: () => ({ raw, commitRaw, loading: false, error: null }),
+vi.mock('../../../../hooks/useEastYunDeskConfig', () => ({
+  useEastYunDeskConfig: () => ({ raw, commitRaw, loading: false, error: null }),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({
   t: (key: string, vars?: { name?: string; entry?: string }) => vars ? vars.name || vars.entry : key,
@@ -70,23 +70,23 @@ it('opening and reopening privacy never writes or disables global full access', 
   await open();
   expect(request.mock.calls.filter(([url]) => url === '/api/settings/permissions')).toHaveLength(2);
   expect(request.mock.calls.every(([,init]) => !init?.method || init.method === 'GET')).toBe(true);
-  expect(getPilotDeckSettings().skipPermissions).toBe(true);
+  expect(getEastYunDeskSettings().skipPermissions).toBe(true);
   expect(screen.getByText('permissions.fullHint')).toBeTruthy();
   expect(screen.getByRole('combobox', { name: 'permissions.approvalModel' })).toBeTruthy();
   expect((screen.getByLabelText('permissions.tools.read_file') as HTMLSelectElement).value).toBe('allowedTools');
 });
 
 it('moves an existing rule across decisions and resets it without resurrecting cached rules or changing global mode', async () => {
-  localStorage.setItem('pilotdeck-settings', JSON.stringify({ allowedTools: ['old'], projectSortOrder: 'name' }));
+  localStorage.setItem('eastyundesk-settings', JSON.stringify({ allowedTools: ['old'], projectSortOrder: 'name' }));
   permissions = { skipPermissions: false, allowedTools: ['web_fetch'], askTools: ['bash'], disallowedTools: ['read_file'] };
   await open();
   select('permissions.tools.read_file', 'askTools');
-  await waitFor(() => expect(getPilotDeckSettings().askTools).toEqual(['bash', 'read_file']));
+  await waitFor(() => expect(getEastYunDeskSettings().askTools).toEqual(['bash', 'read_file']));
   expect(writes()).toEqual([{ allowedTools: ['web_fetch'], askTools: ['bash', 'read_file'], disallowedTools: [] }]);
   select('permissions.tools.read_file', 'allowedTools');
-  await waitFor(() => expect(getPilotDeckSettings().allowedTools).toEqual(['web_fetch', 'read_file']));
+  await waitFor(() => expect(getEastYunDeskSettings().allowedTools).toEqual(['web_fetch', 'read_file']));
   select('permissions.tools.read_file', 'default');
-  await waitFor(() => expect(getPilotDeckSettings()).toMatchObject({
+  await waitFor(() => expect(getEastYunDeskSettings()).toMatchObject({
     skipPermissions: false, projectSortOrder: 'name', allowedTools: ['web_fetch'], askTools: ['bash'], disallowedTools: [],
   }));
 });
@@ -126,10 +126,10 @@ it('requires absolute paths and keeps the entire draft after a failed save', asy
   request.mockResolvedValueOnce(Response.json({ success: false }, { status: 500 }));
   click('permissions.save');
   await screen.findByText('permissions.saveError');
-  expect(getPilotDeckSettings().askTools).toEqual([]);
+  expect(getEastYunDeskSettings().askTools).toEqual([]);
   expect(screen.getByDisplayValue('C:\\work\\reports')).toBeTruthy();
   click('permissions.save');
-  await waitFor(() => expect(getPilotDeckSettings().askTools).toEqual(['write_file:C:\\work\\reports/*']));
+  await waitFor(() => expect(getEastYunDeskSettings().askTools).toEqual(['write_file:C:\\work\\reports/*']));
   expect(screen.queryByText('permissions.saveError')).toBeNull();
 });
 
@@ -155,7 +155,7 @@ it('edits saved rules while full access stays on and follows changes from chat',
   expect(permissions.skipPermissions).toBe(true);
   expect(screen.getByText('permissions.fullHint')).toBeTruthy();
   permissions.skipPermissions = false;
-  fireEvent(window, new Event('pilotdeck-settings-changed'));
+  fireEvent(window, new Event('eastyundesk-settings-changed'));
   await waitFor(() => expect(screen.queryByText('permissions.fullHint')).toBeNull());
   expect((screen.getByLabelText('permissions.tools.web_fetch') as HTMLSelectElement).value).toBe('askTools');
   expect(writes()).toHaveLength(1);
@@ -195,7 +195,7 @@ it('requires confirmation for blanket shell grants and does not save on cancella
 });
 
 it('does not edit from a stale cache on a failed load, and review model selection remains independent', async () => {
-  localStorage.setItem('pilotdeck-settings', JSON.stringify({ allowedTools: ['stale'] }));
+  localStorage.setItem('eastyundesk-settings', JSON.stringify({ allowedTools: ['stale'] }));
   request.mockResolvedValueOnce(Response.json({ permissions: {} }));
   render(<PrivacySections title="Privacy" />);
   await screen.findByText('permissions.loadError');
@@ -204,7 +204,7 @@ it('does not edit from a stale cache on a failed load, and review model selectio
   expect(screen.queryByText('permissions.newRule')).toBeNull();
   click('permissions.retry');
   await screen.findByText('permissions.newRule');
-  expect(getPilotDeckSettings().allowedTools).toEqual([]);
+  expect(getEastYunDeskSettings().allowedTools).toEqual([]);
   expect(screen.queryByRole('switch')).toBeNull();
   select('permissions.approvalModel', 'local/fast/v2');
   expect(commitRaw).toHaveBeenCalledWith(expect.stringContaining('model: local/fast/v2'));
@@ -223,7 +223,7 @@ it('uses the folder picker only to fill the draft and waits for an explicit save
   expect(screen.getByText('read_file:/work/demo/*')).toBeTruthy();
   expect(writes()).toEqual([]);
   click('permissions.save');
-  await waitFor(() => expect(getPilotDeckSettings().askTools).toEqual(['read_file:/work/demo/*']));
+  await waitFor(() => expect(getEastYunDeskSettings().askTools).toEqual(['read_file:/work/demo/*']));
 });
 
 it('keeps custom tool names distinct from aliases normalized by the server', async () => {
@@ -264,7 +264,7 @@ it('reloads remote changes from the server and rejects stale drafts', async () =
   click('bash:git status:*');
   permissions.askTools = [];
   permissions.disallowedTools = ['bash:git status:*'];
-  fireEvent(window, new StorageEvent('storage', { key: 'pilotdeck-settings' }));
+  fireEvent(window, new StorageEvent('storage', { key: 'eastyundesk-settings' }));
   await screen.findByText('permissions.invalid');
   click('permissions.save');
   expect(writes()).toEqual([]);
@@ -325,7 +325,7 @@ it('scopes a background task to the chosen command by default', async () => {
 });
 
 it('shows project names without paths and keeps the original project keys for saving', async () => {
-  localStorage.setItem('pilotdeck:customProjectNames', JSON.stringify({ renamed: 'Notes' }));
+  localStorage.setItem('eastyundesk:customProjectNames', JSON.stringify({ renamed: 'Notes' }));
   render(<PrivacySections title="Privacy" projects={[
     { name: 'general', displayName: 'general', fullPath: '/tmp/client/profile' },
     { name: 'renamed', displayName: 'Old name', fullPath: '/work/team' },
@@ -345,7 +345,7 @@ it('shows project names without paths and keeps the original project keys for sa
 });
 
 it('groups folder and file scopes under one tool and removes only the selected child', async () => {
-  const folder = 'write_file:/work/reports/PilotDeckGeneral/*';
+  const folder = 'write_file:/work/reports/EastYunDeskGeneral/*';
   const file = 'write_file:C:\\drafts\\notes.txt';
   permissions.askTools = ['write_file'];
   permissions.allowedTools = [folder, file];
@@ -355,7 +355,7 @@ it('groups folder and file scopes under one tool and removes only the selected c
     click(new RegExp('permissions.groups.' + group));
     expect(screen.getAllByText('permissions.tools.write_file')).toHaveLength(1);
     expect(children().children).toHaveLength(2);
-    expect(screen.getByTitle('/work/reports/PilotDeckGeneral/').textContent).toContain('PilotDeckGeneral');
+    expect(screen.getByTitle('/work/reports/EastYunDeskGeneral/').textContent).toContain('EastYunDeskGeneral');
     expect(screen.getByTitle('C:\\drafts\\notes.txt').textContent).toContain('notes.txt');
     expect(children().textContent).not.toContain('/work/reports');
   }
@@ -492,11 +492,11 @@ it.each(['default', 'autoReview'])('previews inherited defaults and offers mode-
     return;
   }
   select('permissions.tools.read_file', 'reviewTools');
-  await waitFor(() => expect(getPilotDeckSettings().reviewTools).toEqual(['read_file']));
+  await waitFor(() => expect(getEastYunDeskSettings().reviewTools).toEqual(['read_file']));
   expect(control('read_file').value).toBe('reviewTools');
   select('permissions.tools.read_file', 'default');
-  await waitFor(() => expect(getPilotDeckSettings().reviewTools).toEqual([]));
-  expect(getPilotDeckSettings().mode).toBe(mode);
+  await waitFor(() => expect(getEastYunDeskSettings().reviewTools).toEqual([]));
+  expect(getEastYunDeskSettings().mode).toBe(mode);
   expect(control('read_file').value).toBe('default');
 });
 
@@ -516,9 +516,9 @@ it('keeps saved model rules intact across mode changes and unrelated edits', asy
   expect(writes()).toEqual([]);
   click('permissions.groups.common');
   select('permissions.tools.web_fetch', 'disallowedTools');
-  await waitFor(() => expect(getPilotDeckSettings().disallowedTools).toContain('web_fetch'));
+  await waitFor(() => expect(getEastYunDeskSettings().disallowedTools).toContain('web_fetch'));
   Object.assign(permissions, { mode: 'autoReview' });
-  fireEvent(window, new Event('pilotdeck-settings-changed'));
+  fireEvent(window, new Event('eastyundesk-settings-changed'));
   await waitFor(() => expect(label('permissions.tools.read_file')).toBe('permissions.decision.reviewTools'));
   expect(label('permissions.tools.edit_file')).toBe('permissions.decision.askTools');
   click('permissions.newRule');
@@ -561,7 +561,7 @@ it('retains the draft when the composer switches from model review to manual app
   fireEvent.change(screen.getByLabelText('permissions.command'), { target: { value: 'npm run build' } });
   select('permissions.policy', 'reviewTools');
   Object.assign(permissions, { mode: 'default' });
-  fireEvent(window, new Event('pilotdeck-settings-changed'));
+  fireEvent(window, new Event('eastyundesk-settings-changed'));
   await waitFor(() => expect((screen.getByLabelText('permissions.policy') as HTMLSelectElement).value).toBe('askTools'));
   expect(screen.getByDisplayValue('npm run build')).toBeTruthy();
   expect(writes()).toEqual([]);

@@ -72,7 +72,7 @@ test('OBS publication follows the exact completed release and retains manual rep
   assert.equal(evaluate({ github: upstream, inputs: { release_tag: 'v2026.10.29' }, vars: {} }), true);
   assert.equal(evaluate({ github: upstream, inputs: { release_tag: '' }, vars: {} }), false);
   assert.equal(evaluate({ github: { ...upstream, ref: 'refs/pull/1/merge', event_name: 'pull_request' }, inputs: { release_tag: '' }, vars: {} }), false);
-  assert.equal(evaluate({ github: { ...upstream, repository: 'fork/PilotDeck' }, inputs: { release_tag: 'v2026.10.29' }, vars: {} }), false);
+  assert.equal(evaluate({ github: { ...upstream, repository: 'fork/EastYunDesk' }, inputs: { release_tag: 'v2026.10.29' }, vars: {} }), false);
   const steps = obs.jobs.sync.steps;
   const verify = steps.findIndex(s => s.run?.includes('verify-release-assets.mjs'));
   const publish = steps.findIndex(s => s.run?.includes('release_to_obs.py'));
@@ -115,7 +115,7 @@ test('desktop acceptance loads Pico from the archive produced by each platform',
   assert.ok(deb.steps.some(step => step.run?.includes('run-linux-badge-smoke.sh')));
   const display = readFileSync(new URL('./run-linux-badge-smoke.sh', import.meta.url), 'utf8');
   assert.match(display, /verify-desktop-lifecycle\.cjs" notification-badge/);
-  assert.match(display, /verify-companion\.cjs" \/opt\/PilotDeck\/resources\/app\.asar/);
+  assert.match(display, /verify-companion\.cjs" \/opt\/EastYunDesk\/resources\/app\.asar/);
 });
 
 test('RPM container retains system command lookup after Actions prepends tool paths', {
@@ -124,7 +124,7 @@ test('RPM container retains system command lookup after Actions prepends tool pa
   const container = workflow('desktop-package-linux').jobs.rpm.container;
   // The runner combines added tool paths with PATH from the container config.
   // Images without a declared PATH otherwise leave only Node/pnpm searchable.
-  const searchPath = ['/pilotdeck-test/node/bin', '/pilotdeck-test/pnpm/bin', container.env?.PATH].filter(Boolean).join(':');
+  const searchPath = ['/eastyundesk-test/node/bin', '/eastyundesk-test/pnpm/bin', container.env?.PATH].filter(Boolean).join(':');
   const result = spawnSync('sh', ['-ec', 'command -v sh; command -v env; command -v tar'], {
     env: { PATH: searchPath }, encoding: 'utf8',
   });
@@ -155,8 +155,8 @@ test('SSH regression gates cover desktop clients and both packaged Linux Worker 
   const worker = workflow('remote-worker').jobs.worker;
   assert.deepEqual(worker.strategy.matrix.include.map(target => target.arch), ['x64', 'arm64']);
   const integration = worker.steps.find(step => step.run?.includes('pnpm run test:remote-worker'));
-  assert.match(integration.env.PILOTDECK_TEST_WORKER_BINARY, /resources\/remote-worker\/pilotdeck-worker-linux-/);
-  assert.match(integration.run, /accessSync\(process.env.PILOTDECK_TEST_WORKER_BINARY\)/, 'a missing native binary cannot silently skip integration checks');
+  assert.match(integration.env.EASTYUNDESK_TEST_WORKER_BINARY, /resources\/remote-worker\/eastyundesk-worker-linux-/);
+  assert.match(integration.run, /accessSync\(process.env.EASTYUNDESK_TEST_WORKER_BINARY\)/, 'a missing native binary cannot silently skip integration checks');
 });
 
 test('PR checks do not inherit signing secrets or enable production signing', () => {
@@ -206,7 +206,7 @@ test('Windows release signing failures block artifact upload and publication', (
   assert.equal(evaluate(steps[signed].if, false), false);
   assert.equal(evaluate(unsigned.if, true), false);
   assert.equal(evaluate(unsigned.if, false), true);
-  assert.equal(steps[signed].env.PILOTDECK_WINDOWS_SIGNING, 'required');
+  assert.equal(steps[signed].env.EASTYUNDESK_WINDOWS_SIGNING, 'required');
   assert.match(steps[signed].run, /windows-signing\.cjs verify/);
   assert.match(steps[signed].run, /throw 'Windows signature verification failed\.'/);
   assert.notEqual(windows['continue-on-error'], true);
@@ -225,7 +225,7 @@ test('Windows and macOS publish blockmaps and run real differential qualificatio
     assert.ok(uploads.some(step => step.with.path.includes(platform === 'windows' ? '.exe.blockmap' : '.zip.blockmap')));
   }
   const createManifest = workflow('release').jobs.release.steps.find(step => step.name === 'Create release manifest and checksums');
-  assert.equal(createManifest.env.PILOTDECK_DIFFERENTIAL_UPDATES, '${{ vars.PILOTDECK_DIFFERENTIAL_UPDATES }}');
+  assert.equal(createManifest.env.EASTYUNDESK_DIFFERENTIAL_UPDATES, '${{ vars.EASTYUNDESK_DIFFERENTIAL_UPDATES }}');
 });
 
 test('each cross-platform build shares its own verified renderer and two Linux workers', () => {
@@ -234,11 +234,11 @@ test('each cross-platform build shares its own verified renderer and two Linux w
   assert.equal(shared.jobs.worker.uses, './.github/workflows/remote-worker.yml');
   assert.equal(shared.jobs.worker.with['artifact-prefix'], 'desktop-remote-worker');
   const steps = shared.jobs.renderer.steps;
-  const build = steps.findIndex(step => step.run?.includes('pilotdeck-ui run build'));
+  const build = steps.findIndex(step => step.run?.includes('eastyundesk-ui run build'));
   const check = steps.findIndex(step => step.run?.includes('check-ui-build-graph.mjs'));
   const upload = steps.findIndex(step => step.uses?.startsWith('actions/upload-artifact@'));
   assert.ok(steps.findIndex(step => step.id === 'metadata') >= 0 && build > 0 && check > build && upload > check);
-  assert.equal(steps[build].env.VITE_PILOTDECK_DESKTOP_BUILD, '${{ steps.metadata.outputs.version }}');
+  assert.equal(steps[build].env.VITE_EASTYUNDESK_DESKTOP_BUILD, '${{ steps.metadata.outputs.version }}');
   assert.equal(steps[upload].with.name, 'desktop-renderer-${{ github.sha }}-${{ steps.metadata.outputs.version }}');
   assert.equal(steps[upload].with['include-hidden-files'], true);
   for (const name of ['release', 'desktop-build', 'desktop-smoke']) {
@@ -278,8 +278,8 @@ test('each cross-platform build shares its own verified renderer and two Linux w
       assert.equal(renderer.with.name, steps[upload].with.name);
       assert.equal(renderer.with['run-id'], undefined);
       assert.ok(job.steps.indexOf(renderer) > job.steps.findIndex(step => step.id === 'metadata'));
-      assert.equal(job.env.PILOTDECK_DESKTOP_PREBUILT_UI, 'true');
-      const installer = job.steps.find(step => step.with?.name?.startsWith('pilotdeck-desktop-'));
+      assert.equal(job.env.EASTYUNDESK_DESKTOP_PREBUILT_UI, 'true');
+      const installer = job.steps.find(step => step.with?.name?.startsWith('eastyundesk-desktop-'));
       assert.equal(installer.with['compression-level'], 0);
       assert.equal(installer.with['if-no-files-found'], 'error');
     }

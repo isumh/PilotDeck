@@ -23,7 +23,7 @@ export const picoMark = `
   </g>`;
 
 export function wordmarkSvg(dark: boolean): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="844" height="156" viewBox="0 0 844 156" role="img" aria-label="PilotDeck">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="844" height="156" viewBox="0 0 844 156" role="img" aria-label="EastYunDesk">
   <g transform="translate(0 6) scale(.4)">${picoMark}
   </g>
   <g transform="translate(187 30)"><g fill="${dark ? '#FFFBEB' : '#0B2353'}" fill-rule="evenodd">

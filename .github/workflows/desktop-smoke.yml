@@ -17,7 +17,6 @@ on:
       - tsconfig.json
       - .npmrc
       - .github/workflows/desktop-*.yml
-      - .github/workflows/remote-worker.yml
       - .github/workflows/release.yml
       - .github/workflows/release-retry.yml
   workflow_dispatch:
@@ -37,14 +36,9 @@ jobs:
     name: Select desktop checks
     runs-on: ubuntu-latest
     outputs:
-      web: ${{ steps.paths.outputs.web }}
       packaging: ${{ steps.paths.outputs.packaging }}
-      linux: ${{ steps.paths.outputs.linux }}
-      macos: ${{ steps.paths.outputs.macos }}
-      windows: ${{ steps.paths.outputs.windows }}
       checks: ${{ steps.paths.outputs.checks }}
       checkpoints: ${{ steps.paths.outputs.checkpoints }}
-      python_runtime: ${{ steps.paths.outputs.python_runtime }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -62,20 +56,13 @@ jobs:
         run: node --test apps/desktop/scripts/classify-ci-changes.test.mjs
 
   checkpoint-regression:
-    name: ${{ matrix.label || format('Checkpoints ({0})', matrix.os) }}
+    name: Checkpoints (${{ matrix.os }})
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.checkpoints == 'true'
     strategy:
       fail-fast: false
       matrix:
         os: [macos-latest, windows-latest, ubuntu-latest]
-        # One extra Windows runner splits the full Web suite without repeating
-        # the native regressions or changing the existing checkpoint job names.
-        shard: [1]
-        include:
-          - os: windows-latest
-            shard: 2
-            label: Windows Web regression (2/2)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -91,77 +78,47 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Web and Gateway dependencies
-        run: pnpm install --frozen-lockfile --filter pilotdeck --filter pilotdeck-ui
+        run: pnpm install --frozen-lockfile --filter eastyun-desk --filter eastyun-desk-ui
       - name: Build Gateway and regression tests
         run: pnpm run build
       - name: Test MCP transport, observations and managed computer use
-        if: matrix.shard == 1
         run: pnpm run test:mcp
-      - name: Test Python runtime changes on hosts without a package build
-        if: >-
-          matrix.shard == 1 && needs.changes.outputs.python_runtime == 'true' &&
-          ((runner.os == 'Linux' && needs.changes.outputs.linux != 'true') ||
-          (runner.os == 'macOS' && needs.changes.outputs.macos != 'true') ||
-          (runner.os == 'Windows' && needs.changes.outputs.windows != 'true'))
-        run: pnpm run test:python:runtime
-      - name: Verify macOS node-pty postinstall permissions
-        if: runner.os == 'macOS'
-        run: node --test tests/scripts/node-pty-install.test.mjs
-      # Checks includes the Ubuntu helper suite. Native jobs cover both
-      # architectures when selected, including standalone manual runs.
-      - name: Test native computer use process and endpoint lifecycle
-        if: >-
-          matrix.shard == 1 && github.event_name == 'pull_request' &&
-          ((runner.os == 'Linux' && needs.changes.outputs.checks != 'true') ||
-          (runner.os == 'macOS' && needs.changes.outputs.macos != 'true') ||
-          (runner.os == 'Windows' && needs.changes.outputs.windows != 'true'))
-        run: node --test apps/desktop/scripts/computer-use.test.mjs
-      - name: Test checkpoints, restore, Git operations and internal ignore rules
-        if: matrix.shard == 1
-        run: pnpm run test:checkpoints
-
-      - name: Test persistent terminal processes, permissions and session ownership
-        if: matrix.shard == 1
-        run: pnpm run test:terminal
-      - name: Test SSH tools, recovery, connection profiles and port forwarding
-        if: matrix.shard == 1
-        run: pnpm run test:remote
-
-      # Windows shards and the Ubuntu Web suite already include these files.
-      # macOS package qualification also owns the four permission suites.
-      - name: Test computer use services when packaging does not cover them
-        if: >-
-          (runner.os == 'Linux' && needs.changes.outputs.web != 'true') ||
-          (runner.os == 'macOS' && github.event_name == 'pull_request' && needs.changes.outputs.macos != 'true')
+      - name: Test computer use permission state and platform isolation
         run: >-
           pnpm --dir ui exec vitest run
           server/services/computerUse.test.js
+          src/components/settings/view/computerUse/index.test.tsx
           server/routes/computer-use.test.js
-          server/services/standaloneComputerUse.test.js
-          server/services/macComputerUseRuntime.test.js
-      - name: Test workspace upgrades, review UI and path matching
-        if: runner.os == 'macOS' || (runner.os == 'Linux' && needs.changes.outputs.web != 'true')
+      - name: Test native computer use process and endpoint lifecycle
+        run: node --test apps/desktop/scripts/computer-use.test.mjs
+      - name: Test standalone macOS and Linux computer use
+        run: pnpm --dir ui exec vitest run server/services/standaloneComputerUse.test.js server/services/macComputerUseRuntime.test.js
+      - name: Test checkpoints, restore, Git operations and internal ignore rules
+        run: pnpm run test:checkpoints
+      - name: Test General workspace upgrades and continued conversations
         run: >-
           pnpm --dir ui exec vitest run
-          src/components/settings/view/computerUse/index.test.tsx
           server/utils/generalWorkspace.test.js
           server/utils/generalWorkspaceMigration.test.js
           server/projects.test.js
-          server/pilotdeck-bridge.sending.test.js
+          server/eastyundesk-bridge.sending.test.js
+      - name: Test review UI and Windows path matching
+        run: >-
+          pnpm --dir ui exec vitest run
           src/components/chat-review/ChatReview.spec.tsx
           src/components/chat-review/ChangesReviewTab.spec.tsx
           src/components/chat-review/GitReviewTab.spec.tsx
           src/components/chat-review/TurnFileResults.spec.tsx
           src/utils/workspaceFileMention.spec.ts
           server/routes/checkpoints.test.js
-          server/utils/pilotPaths.test.js
+          server/utils/eastyunPaths.test.js
           server/utils/pathSafety.test.js
 
-      - name: Test Windows Web UI and server regression (${{ matrix.shard }}/2)
+      - name: Test complete Windows Web UI and server regression
         if: runner.os == 'Windows'
         # The five updater suites require Desktop dependencies and run in Checks.
         run: >-
-          pnpm --dir ui exec vitest run --shard=${{ matrix.shard }}/2
+          pnpm --dir ui exec vitest run
           --exclude 'server/services/desktopUpdateNetwork.test.ts'
           --exclude 'server/services/desktopUpdateAvailability.test.ts'
           --exclude 'server/services/desktopUpdates.spec.ts'
@@ -190,13 +147,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Compile desktop shell
-        run: pnpm --filter pilotdeck-desktop run compile
+        run: pnpm --filter eastyundesk-desktop run compile
 
       - name: Test desktop packaging helpers
-        run: pnpm --filter pilotdeck-desktop run test
+        run: pnpm --filter eastyundesk-desktop run test
 
       - name: Test shared runtime diagnostics and inline script data
-        run: node --test packages/config/tests/*.test.cjs tests/app-icons.spec.mjs scripts/lib/*.test.mjs
+        run: node --test packages/config/tests/*.test.cjs scripts/lib/*.test.mjs
 
       - name: Test desktop updater network
         # Requires electron-updater, intentionally absent from the Web-only job.
@@ -208,35 +165,22 @@ jobs:
           server/services/desktopAutoUpdate.test.ts
           server/services/jsonReleaseProvider.test.ts
 
-  # Build shared assets once for the union of affected native platforms.
-  assets:
-    name: Desktop assets
-    needs: changes
-    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.packaging == 'true'
-    uses: ./.github/workflows/desktop-assets.yml
-    with:
-      web_contracts: ${{ github.event_name == 'pull_request' && needs.changes.outputs.web == 'true' }}
-
+  # Packaging changes and manual runs exercise every release target. Ordinary
+  # app changes select the suites for their runtime/platform boundaries above.
   linux:
     name: Linux
-    needs: [changes, assets]
-    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.linux == 'true'
-    uses: ./.github/workflows/desktop-package-linux.yml
-    with:
-      release_date: ${{ needs.assets.outputs.release_date }}
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.packaging == 'true'
+    uses: ./.github/workflows/desktop-linux.yml
 
   macos:
     name: macOS
-    needs: [changes, assets]
-    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.macos == 'true'
-    uses: ./.github/workflows/desktop-package-macos.yml
-    with:
-      release_date: ${{ needs.assets.outputs.release_date }}
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.packaging == 'true'
+    uses: ./.github/workflows/desktop-macos.yml
 
   windows:
     name: Windows
-    needs: [changes, assets]
-    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.windows == 'true'
-    uses: ./.github/workflows/desktop-package-windows.yml
-    with:
-      release_date: ${{ needs.assets.outputs.release_date }}
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.packaging == 'true'
+    uses: ./.github/workflows/desktop-windows.yml

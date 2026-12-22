@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 
-const binary = process.env.PILOTDECK_TEST_WORKER_BINARY ?? resolve("packages/remote-worker/target/release/pilotdeck-worker");
+const binary = process.env.EASTYUNDESK_TEST_WORKER_BINARY ?? resolve("packages/remote-worker/target/release/eastyundesk-worker");
 const generation = "a".repeat(64);
 class Client {
   socket!: Socket; epoch?: string; buffer = "";
@@ -33,9 +33,9 @@ test("native worker scopes files, rejects stale writes, deduplicates mutations a
     await assert.rejects(first.call("fs.realpath", { root, path: "escape" }), /escape|permitted|outside/i);
     await assert.rejects(first.call("fs.read", { root, path: "escape" }), /escape|permitted|outside/i);
     await assert.rejects(first.call("fs.read", { root, path: "../outside" }), /outside/);
-    await symlink("escape", join(root, "PILOTDECK.md"));
+    await symlink("escape", join(root, "EASTYUNDESK.md"));
     await assert.rejects(first.call("fs.instructions", { root }), /escape|permitted|outside/i);
-    await rm(join(root, "PILOTDECK.md"));
+    await rm(join(root, "EASTYUNDESK.md"));
     const operation = randomUUID(), params = { root, path: "hello.txt", data: Buffer.from("one").toString("base64"), expectedVersion: null };
     const written = await first.call("fs.write", params, operation);
     assert.deepEqual(await first.call("fs.write", params, operation), written);
