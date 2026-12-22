@@ -21,48 +21,42 @@ function enabled(condition, values) {
 }
 
 const regression = jobs['checkpoint-regression'];
-const { os, shard, include } = regression.strategy.matrix;
+const { os } = regression.strategy.matrix;
 
-function runsFor(platform, index, values = context([])) {
+function runsFor(platform, values = context([])) {
   const runner = { os: { 'windows-latest': 'Windows', 'macos-latest': 'macOS', 'ubuntu-latest': 'Linux' }[platform] };
   return regression.steps
-    .filter(step => step.run && enabled(step.if, { ...values, runner, matrix: { os: platform, shard: index } }))
+    .filter(step => step.run && enabled(step.if, { ...values, runner, matrix: { os: platform } }))
     .map(step => step.run);
 }
 
 const focused = commands => commands.filter(run => run.includes('exec vitest run'))
   .flatMap(run => run.split(/\s+/).filter(file => /^(server|src)\//.test(file))).sort();
 
-test('Windows Web shards retain the full suite and leave only the dedicated updater suites to Checks', () => {
+test('the full Web suite runs once on Windows without sharding, leaving only the dedicated updater suites to Checks', () => {
   assert.equal(regression.strategy['fail-fast'], false);
-  assert.deepEqual(shard, [1]);
-  assert.deepEqual(include.map(({ os, shard }) => [os, shard]), [['windows-latest', 2]]);
+  assert.equal(regression.strategy.matrix.shard, undefined);
+  assert.equal(regression.strategy.matrix.include, undefined);
   const updater = jobs['static-checks'].steps.find(step => step.run?.includes('exec vitest run')).run;
   const excluded = updater.split(/\s+/).filter(file => file.startsWith('server/'));
   assert.ok(excluded.length);
   assert.equal(new Set(excluded).size, excluded.length);
   const webCommand = web.steps.find(step => step.run?.includes('exec vitest run')).run;
   assert.deepEqual(webCommand.split(/\s+--exclude\s+/).slice(1).map(file => file.trim().replaceAll("'", '')).sort(), [...excluded].sort());
-  for (const index of [1, 2]) {
-    const suites = runsFor('windows-latest', index).filter(command => command.includes('exec vitest run'));
-    assert.equal(suites.length, 1, 'Windows focused tests already run in the full suite');
-    const command = suites[0].replace('${{ matrix.shard }}', String(index));
-    const [run, ...omitted] = command.trim().split(/\s+--exclude\s+/);
-    assert.equal(run, `pnpm --dir ui exec vitest run --shard=${index}/2`);
-    assert.deepEqual(omitted.map(file => file.replaceAll("'", '')).sort(), [...excluded].sort());
-  }
+  // The Windows-only Web regression step excludes the same updater suites.
+  const windowsStep = regression.steps.find(step => step.if === 'runner.os == \'Windows\'');
+  assert.ok(windowsStep);
+  assert.deepEqual(windowsStep.run.split(/\s+--exclude\s+/).slice(1).map(file => file.trim().replaceAll("'", '')).sort(), [...excluded].sort());
 });
 
-test('only the Windows Web suite is split, with all native gates once per OS', () => {
+test('all native gates run once per OS without sharding', () => {
   assert.deepEqual(os, ['macos-latest', 'windows-latest', 'ubuntu-latest']);
   for (const platform of os) {
-    const windows = platform === 'windows-latest';
-    const commands = (windows ? [1, 2] : [1]).flatMap(index => runsFor(platform, index));
-    for (const gate of ['pnpm run test:mcp', 'pnpm run test:checkpoints', 'pnpm run test:terminal',
-      'pnpm run test:remote', computerUse]) {
+    const commands = runsFor(platform);
+    for (const gate of ['pnpm run test:mcp', 'pnpm run test:checkpoints', computerUse]) {
       assert.equal(commands.filter(run => run === gate).length, 1, platform + ' ' + gate);
     }
-    if (!windows) {
+    if (platform !== 'windows-latest') {
       const files = focused(commands);
       assert.ok(files.some(file => file.startsWith('src/')), platform);
       assert.ok(files.some(file => file.startsWith('server/')), platform);
@@ -75,12 +69,20 @@ test('only the Windows Web suite is split, with all native gates once per OS', (
   }
 });
 
-test('checkpoint jobs defer only to selected Web, Checks and native suites', () => {
-  const all = focused(runsFor('ubuntu-latest', 1));
-  const mac = workflow('desktop-package-macos').jobs.macos;
+test('checkpoint jobs run the full Web regression on every OS and defer packaging to native jobs', () => {
+  const all = focused(runsFor('ubuntu-latest'));
+  const mac = workflow('desktop-macos').jobs.macos;
   const permissions = focused(mac.steps.map(step => step.run || '')).filter(file => all.includes(file));
   assert.ok(permissions.length);
-  assert.ok(jobs['static-checks'].steps.some(s => s.run?.includes('tests/app-icons.spec.mjs')));
+  assert.ok(jobs['static-checks'].steps.some(s => s.run?.includes('packages/config/tests/*.test.cjs')));
+  // The checkpoint job always runs the same suites on every OS; the Windows-only
+  // Web regression step excludes the updater suites that Checks already covers.
+  for (const platform of os) {
+    const commands = runsFor(platform);
+    assert.deepEqual(focused(commands), all, platform);
+    assert.equal(commands.includes(computerUse), true, platform);
+  }
+  // A packaging change selects the native platform jobs alongside checkpoints.
   for (const files of [
     ['src/gateway/SessionRouter.ts'], ['apps/desktop/scripts/computer-use.test.mjs'],
     ['src/cli/eastyundesk.ts', 'apps/desktop/resources/entitlements.mac.plist'],
@@ -89,38 +91,27 @@ test('checkpoint jobs defer only to selected Web, Checks and native suites', () 
   ]) {
     const values = context(files);
     assert.ok(enabled(regression.if, values));
-    const ubuntuWeb = files && enabled(web.if, values);
-    const linux = runsFor('ubuntu-latest', 1, values);
-    assert.deepEqual(focused(linux), ubuntuWeb ? [] : all);
-    const macCommands = runsFor('macos-latest', 1, values);
-    assert.deepEqual([...focused(macCommands), ...(enabled(jobs.macos.if, values) ? permissions : [])].sort(), all);
-    assert.ok(macCommands.includes('node --test tests/scripts/node-pty-install.test.mjs'));
-    for (const [platform, owner] of [['ubuntu', 'static-checks'], ['windows', 'windows'], ['macos', 'macos']]) {
-      const runs = runsFor(platform + '-latest', 1, values);
-      assert.equal(runs.includes(computerUse), !enabled(jobs[owner].if, values), platform + ' ' + files);
+    // The checkpoint job always runs computer-use.test.mjs on every OS.
+    for (const platform of os) {
+      assert.equal(runsFor(platform + '-latest', values).includes(computerUse), true, platform + ' ' + files);
     }
   }
 });
 
-test('Python changes reach their suites without duplicating package or Windows shard work', () => {
+test('Python changes reach their suites without duplicating package work', () => {
   for (const file of ['src/runtime/pythonRuntime.ts', 'tests/runtime/python-native.spec.ts',
     'tests/runtime/fixtures/python-workload.py', 'tests/runtime/fixtures/python-mcp.py']) {
     const values = context([file]);
-    for (const job of [jobs.assets, jobs.linux, jobs.macos, jobs.windows]) assert.ok(enabled(job.if, values), file);
+    for (const job of [jobs.linux, jobs.macos, jobs.windows]) assert.ok(enabled(job.if, values), file);
   }
   const spec = 'tests/runtime/python-runtime.spec.ts';
   const values = context([spec]);
   assert.ok(enabled(regression.if, values));
-  assert.equal(enabled(jobs.assets.if, values), false);
-  const runtime = 'pnpm run test:python:runtime';
-  const mixed = context([spec, 'apps/desktop/resources/entitlements.mac.plist']);
   for (const platform of os) {
-    assert.ok(runsFor(platform, 1, values).includes(runtime));
-    assert.equal(runsFor(platform, 1, mixed).includes(runtime), platform !== 'macos-latest');
-    assert.equal(runsFor(platform, 1, context(['src/session/store.ts'])).includes(runtime), false);
-    assert.equal(runsFor(platform, 1, context(['package.json'])).includes(runtime), false);
+    assert.equal(runsFor(platform, values).includes('pnpm run test:python:runtime'), false);
+    assert.equal(runsFor(platform, context(['src/session/store.ts'])).includes('pnpm run test:python:runtime'), false);
+    assert.equal(runsFor(platform, context(['package.json'])).includes('pnpm run test:python:runtime'), false);
   }
-  assert.equal(runsFor('windows-latest', 2, values).includes(runtime), false);
 });
 
 test('Python groups partition the local suite and retain native checks for each package', () => {
@@ -128,32 +119,18 @@ test('Python groups partition the local suite and retain native checks for each 
   const files = name => scripts[name].split(/\s+/).filter(arg => arg.endsWith('.spec.ts'));
   assert.deepEqual(['contracts', 'runtime', 'native'].flatMap(group => files('test:python:' + group)).sort(),
     files('test:python').sort());
-  const assets = workflow('desktop-assets');
-  const contracts = 'pnpm run test:python:contracts';
-  assert.equal(assets.on.workflow_call.inputs.web_contracts.default, false);
-  const step = assets.jobs.renderer.steps.find(s => s.run === contracts);
-  assert.ok(web.steps.some(s => s.run === contracts));
-  for (const paths of [null, ['package.json'], ['apps/desktop/src/main.ts']]) {
-    const values = context(paths);
-    const delegated = enabled(jobs.assets.with.web_contracts, values);
-    assert.equal(enabled(step.if, { inputs: { web_contracts: delegated } }), !(paths && enabled(web.if, values)));
-  }
   for (const platform of ['linux', 'macos', 'windows']) {
-    const packages = Object.values(workflow('desktop-package-' + platform).jobs);
+    const packages = Object.values(workflow('desktop-' + platform).jobs);
     assert.ok(packages.some(job => job.steps.some(s => s.run === computerUse)));
     for (const architecture of platform === 'linux' ? ['all', 'arm64', 'x64'] : ['all']) {
-      let runtime = 0;
       for (const job of packages) {
         const rows = job.strategy.matrix.include ?? (architecture === 'all' ? [{ arch: 'x64' }, { arch: 'arm64' }] : [{ arch: architecture }]);
         for (const matrix of rows) {
-          const python = job.steps.filter(s => s.run?.includes('pnpm run test:python') && enabled(s.if, { matrix, inputs: { architecture } }));
-          runtime += python.filter(s => s.run === 'pnpm run test:python:runtime').length;
-          const native = python.filter(s => s.run.includes('pnpm run test:python:native'));
-          assert.equal(native.length, 1);
-          assert.ok(native[0].env?.EASTYUNDESK_PYTHON_TEST_ROOT || native[0].run.includes('EASTYUNDESK_PYTHON_TEST_ROOT='));
+          const steps = job.steps.filter(s => s.run?.includes('pnpm run test:python') && enabled(s.if, { matrix, inputs: { architecture } }));
+          assert.equal(steps.length, 1, platform + ' ' + architecture + ' ' + job.name);
+          assert.ok(steps.every(s => s.env?.EASTYUNDESK_PYTHON_TEST_ROOT || s.run.includes('EASTYUNDESK_PYTHON_TEST_ROOT=')));
         }
       }
-      assert.equal(runtime, 1, platform + ' ' + architecture);
     }
   }
 });

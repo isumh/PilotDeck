@@ -110,13 +110,11 @@ test('native packaging follows the union of affected platforms and retains share
   assert.deepEqual(targets(['apps/desktop/scripts/release-version.test.mjs', 'scripts/benchmark-startup.mjs']), []);
   for (const file of ['apps/desktop/scripts/new-helper.mjs', 'apps/desktop/scripts/computer-use.test.mjs',
     'apps/desktop/src/updates.ts', 'apps/desktop/scripts/build-runtime.mjs', 'skills/example/SKILL.md',
-    '.github/workflows/desktop-assets.yml', 'pnpm-lock.yaml']) {
+    '.github/workflows/build-installer.yml', 'pnpm-lock.yaml']) {
     assert.deepEqual(targets([windows, file]), ['linux', 'macos', 'windows'], file);
   }
   for (const platform of ['linux', 'macos', 'windows']) {
-    for (const prefix of ['desktop-', 'desktop-package-']) {
-      assert.deepEqual(targets(['.github/workflows/' + prefix + platform + '.yml']), [platform]);
-    }
+    assert.deepEqual(targets(['.github/workflows/desktop-' + platform + '.yml']), [platform]);
   }
 });
 

@@ -263,11 +263,11 @@ function prepareRuntimeTree(installEnv = process.env) {
   renameSync(installRoot, runtimeRoot);
   rmSync(resolve(runtimeRoot, "pnpm-lock.yaml"), { force: true });
   copyFiltered(resolve(repoRoot, "dist"), resolve(runtimeRoot, "dist"), skipBuildArtifact);
-  // The remote-worker Rust binary (SSH workspaces) is built by the separate
-  // remote-worker.yml workflow and staged into resources/remote-worker/. When
-  // that workflow is not available (e.g. local builds, build-installer.yml),
-  // the binary is absent; SSH workspaces stay disabled but packaging must not
-  // fail. Only verify and copy when the manifest already exists.
+  // The remote-worker Rust binary (SSH workspaces) is built separately and
+  // staged into resources/remote-worker/. When the binary is not available
+  // (e.g. local builds, build-installer.yml), it is absent; SSH workspaces stay
+  // disabled but packaging must not fail. Only verify and copy when the
+  // manifest already exists.
   const remoteWorkerDir = resolve(repoRoot, "resources/remote-worker");
   if (existsSync(join(remoteWorkerDir, "manifest.json"))) {
     run(process.execPath, [resolve(repoRoot, "scripts/build-remote-worker.mjs"), "--verify"], repoRoot);
