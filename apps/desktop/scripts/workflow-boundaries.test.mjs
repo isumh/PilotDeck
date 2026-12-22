@@ -9,13 +9,6 @@ import { classifyCiChanges } from './classify-ci-changes.mjs';
 const { parse } = createRequire(new URL('../../../package.json', import.meta.url))('yaml');
 const workflow = name => parse(readFileSync(new URL(`../../../.github/workflows/${name}.yml`, import.meta.url), 'utf8'));
 
-test('OBS PR validation is limited to OBS code and workflow changes', () => {
-  const obs = workflow('release-to-obs');
-  assert.deepEqual(obs.on.pull_request.paths, ['.github/scripts/*obs*.py', '.github/workflows/*obs*.yml']);
-  assert.ok(obs.jobs.tests.steps.some(step => step.run?.includes("test_*obs*.py")));
-  assert.equal(obs.jobs.tests.environment, undefined);
-});
-
 test('application PR suites honor selected boundaries while main and manual runs retain coverage', () => {
   const desktop = workflow('desktop-smoke');
   const web = workflow('web-regression');
@@ -53,31 +46,6 @@ test('one Docker build retains cached image construction and isolated runtime ve
   assert.match(build.with['cache-from'], /type=gha/);
   assert.match(build.with['cache-to'], /type=gha/);
   assert.ok(steps.some(step => step.run?.includes("import './ui/server/runtimeBootstrap.js'")));
-});
-
-test('OBS publication follows the exact completed release and retains manual repair', () => {
-  const release = workflow('release');
-  const sync = release.jobs['sync-obs'];
-  assert.equal(sync.needs, 'release');
-  assert.equal(sync.uses, './.github/workflows/release-to-obs.yml');
-  assert.equal(sync.with.release_tag, '${{ needs.release.outputs.release_tag }}');
-  assert.equal(release.jobs.release.outputs.release_tag, '${{ steps.metadata.outputs.release_tag }}');
-  const obs = workflow('release-to-obs');
-  assert.equal(obs.on.workflow_call.inputs.release_tag.required, true);
-  assert.ok(Object.hasOwn(obs.on, 'workflow_dispatch'));
-  assert.equal(obs.concurrency['cancel-in-progress'], false);
-  const condition = obs.jobs.sync.if;
-  const evaluate = context => runInNewContext(condition, context);
-  const upstream = { repository: 'OpenBMB/PilotDeck', ref: 'refs/heads/main', event_name: 'schedule' };
-  assert.equal(evaluate({ github: upstream, inputs: { release_tag: 'v2026.10.29' }, vars: {} }), true);
-  assert.equal(evaluate({ github: upstream, inputs: { release_tag: '' }, vars: {} }), false);
-  assert.equal(evaluate({ github: { ...upstream, ref: 'refs/pull/1/merge', event_name: 'pull_request' }, inputs: { release_tag: '' }, vars: {} }), false);
-  assert.equal(evaluate({ github: { ...upstream, repository: 'fork/EastYunDesk' }, inputs: { release_tag: 'v2026.10.29' }, vars: {} }), false);
-  const steps = obs.jobs.sync.steps;
-  const verify = steps.findIndex(s => s.run?.includes('verify-release-assets.mjs'));
-  const publish = steps.findIndex(s => s.run?.includes('release_to_obs.py'));
-  assert.ok(verify >= 0 && publish > verify);
-  assert.ok(steps.some(s => s.run?.includes('releases/tags/$RELEASE_TAG')));
 });
 
 test('Linux manual acceptance selects native ARM64 while shared builds default to both architectures', () => {

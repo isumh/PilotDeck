@@ -21,7 +21,7 @@ export function verifyReleaseAssets(directory) {
   ];
   const payloadNames = [...expected.map(([name]) => name), ...['x64', 'arm64'].map(arch => `${prefix}-mac-${arch}.dmg`)];
   const requiredNames = [...payloadNames, ...expected.map(([, feed]) => feed)];
-  // Old immutable releases remain verifiable for OBS repair. New manifests
+  // Old immutable releases remain verifiable for later repair. New manifests
   // require maps even when the release's emergency switch disables their use.
   if (manifest.differentialUpdates !== undefined) {
     assert.equal(typeof manifest.differentialUpdates, 'boolean', 'Invalid differential capability');

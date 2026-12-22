@@ -16,11 +16,9 @@ test('chat UI keeps full Web and browser regression without unrelated native or 
     { packaging: false, linux: false, macos: false, windows: false, python_runtime: false, checks: false, checkpoints: false, web: true, browser: true, docker: false });
 });
 
-test('maintained documentation and OBS-only changes do not select application builds', () => {
-  for (const files of [['docs/testing.md', 'README_CN.md', 'ui/README.md'], ['.github/scripts/release_to_obs.py', '.github/workflows/obs-release-retention.yml', '.github/workflows/release-to-obs.yml']]) {
-    // The OBS workflow owns its credential-free tests; it does not need Web or native builds.
-    assert.deepEqual(classifyCiChanges(files), { packaging: false, linux: false, macos: false, windows: false, python_runtime: false, checks: false, checkpoints: false, web: false, browser: false, docker: false });
-  }
+test('maintained documentation changes do not select application builds', () => {
+  assert.deepEqual(classifyCiChanges(['docs/testing.md', 'README_CN.md', 'ui/README.md']),
+    { packaging: false, linux: false, macos: false, windows: false, python_runtime: false, checks: false, checkpoints: false, web: false, browser: false, docker: false });
 });
 
 test('backend and Windows path boundaries retain cross-platform regression', () => {

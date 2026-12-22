@@ -154,15 +154,6 @@ jobs:
             --notes-file release-notes.md \
             --generate-notes
 
-  sync-obs:
-    name: Verify and publish the same release to OBS
-    needs: release
-    if: ${{ github.repository == 'OpenBMB/PilotDeck' }}
-    uses: ./.github/workflows/release-to-obs.yml
-    with:
-      release_tag: ${{ needs.release.outputs.release_tag }}
-    secrets: inherit
-
   skipped:
     needs: detect
     if: ${{ needs.detect.outputs.should_build != 'true' }}

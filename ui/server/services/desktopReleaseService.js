@@ -1,7 +1,5 @@
-import { RELEASE_REPOSITORY, RELEASE_TAG, normalizeRepository, compareVersions, validateReleaseManifest } from './releaseService.js';
+import { RELEASE_TAG, normalizeRepository, compareVersions, validateReleaseManifest } from './releaseService.js';
 
-// Keep mirrors in code, never accept a download host from remote metadata.
-export const OBS_BASE = 'https://n00069-minicpm-5-0.obs.cn-north-4.myhuaweicloud.com/EastYunDesk/';
 const ROUTE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
 
 export function createDesktopReleaseService({ repository: value, currentVersion, fetchImpl = fetch, probe, checkDownload,
@@ -9,7 +7,6 @@ export function createDesktopReleaseService({ repository: value, currentVersion,
   const repository = normalizeRepository(value);
   const github = `https://github.com/${repository}/releases/`;
   const sources = [
-    ...(repository === RELEASE_REPOSITORY ? [{ id: 'obs', latest: `${OBS_BASE}latest.json`, base: tag => `${OBS_BASE}${tag}/` }] : []),
     { id: 'github', latest: `${github}latest/download/release.json`, base: tag => `${github}download/${tag}/` },
   ];
   let remembered;
@@ -34,15 +31,7 @@ export function createDesktopReleaseService({ repository: value, currentVersion,
     return response.json();
   }
   async function discover(source, signal) {
-    let manifest = await json(source.latest, signal);
-    if (source.id === 'obs') {
-      // The website pointer has no hashes. Read the full, immutable release
-      // manifest and verify that it belongs to the pointer's tag.
-      const tag = manifest?.tag;
-      if (!RELEASE_TAG.test(tag || '')) throw new Error('Invalid release pointer');
-      manifest = await json(`${source.base(tag)}release.json`, signal);
-      if (manifest?.tag !== tag) throw new Error('Release pointer mismatch');
-    }
+    const manifest = await json(source.latest, signal);
     return validateReleaseManifest(manifest, repository);
   }
   return {
