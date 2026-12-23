@@ -83,8 +83,8 @@ test('checkpoint jobs defer only to selected Web, Checks and native suites', () 
   assert.ok(jobs['static-checks'].steps.some(s => s.run?.includes('tests/app-icons.spec.mjs')));
   for (const files of [
     ['src/gateway/SessionRouter.ts'], ['apps/desktop/scripts/computer-use.test.mjs'],
-    ['src/cli/pilotdeck.ts', 'apps/desktop/resources/entitlements.mac.plist'],
-    ['src/cli/pilotdeck.ts', 'apps/desktop/scripts/verify-update-download.cjs'],
+    ['src/cli/eastyundesk.ts', 'apps/desktop/resources/entitlements.mac.plist'],
+    ['src/cli/eastyundesk.ts', 'apps/desktop/scripts/verify-update-download.cjs'],
     ['package.json'], null,
   ]) {
     const values = context(files);
@@ -150,7 +150,7 @@ test('Python groups partition the local suite and retain native checks for each 
           runtime += python.filter(s => s.run === 'pnpm run test:python:runtime').length;
           const native = python.filter(s => s.run.includes('pnpm run test:python:native'));
           assert.equal(native.length, 1);
-          assert.ok(native[0].env?.PILOTDECK_PYTHON_TEST_ROOT || native[0].run.includes('PILOTDECK_PYTHON_TEST_ROOT='));
+          assert.ok(native[0].env?.EASTYUNDESK_PYTHON_TEST_ROOT || native[0].run.includes('EASTYUNDESK_PYTHON_TEST_ROOT='));
         }
       }
       assert.equal(runtime, 1, platform + ' ' + architecture);

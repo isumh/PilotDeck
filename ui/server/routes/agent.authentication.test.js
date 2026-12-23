@@ -13,18 +13,18 @@ vi.mock('../database/db.js', () => ({
   githubTokensDb: {},
 }));
 vi.mock('../projects.js', () => ({ addProjectManually: async path => ({ path }) }));
-vi.mock('../pilotdeck-bridge.js', () => ({ runChatViaGateway: async (message, options) => {
+vi.mock('../eastyundesk-bridge.js', () => ({ runChatViaGateway: async (message, options) => {
   await new Promise(resolve => setTimeout(resolve, message.includes('alice') ? 5 : 1));
   mocks.calls.set(message, options);
 } }));
 import agentRouter from './agent.js';
 import { requestLimiters } from '../middleware/rateLimits.js';
 
-const home = mkdtempSync(join(tmpdir(), 'pilotdeck-agent-context-'));
-const saved = { home: process.env.PILOT_HOME, mode: process.env.PILOTDECK_REQUEST_HEADERS };
+const home = mkdtempSync(join(tmpdir(), 'eastyundesk-agent-context-'));
+const saved = { home: process.env.EASTYUN_HOME, mode: process.env.EASTYUNDESK_REQUEST_HEADERS };
 let server; let url;
 beforeAll(async () => {
-  process.env.PILOT_HOME = home;
+  process.env.EASTYUN_HOME = home;
   const app = express();
   app.use(requestLimiters.ingress);
   app.use(express.json());
@@ -32,12 +32,12 @@ beforeAll(async () => {
   server = await new Promise(resolve => { const listening = app.listen(0, '127.0.0.1', () => resolve(listening)); });
   url = `http://127.0.0.1:${server.address().port}/api/agent`;
 });
-beforeEach(() => { mocks.platform = false; mocks.calls.clear(); process.env.PILOTDECK_REQUEST_HEADERS = 'full'; });
+beforeEach(() => { mocks.platform = false; mocks.calls.clear(); process.env.EASTYUNDESK_REQUEST_HEADERS = 'full'; });
 afterAll(async () => {
   server.closeAllConnections();
   await new Promise(resolve => server.close(resolve));
-  if (saved.home === undefined) delete process.env.PILOT_HOME; else process.env.PILOT_HOME = saved.home;
-  if (saved.mode === undefined) delete process.env.PILOTDECK_REQUEST_HEADERS; else process.env.PILOTDECK_REQUEST_HEADERS = saved.mode;
+  if (saved.home === undefined) delete process.env.EASTYUN_HOME; else process.env.EASTYUN_HOME = saved.home;
+  if (saved.mode === undefined) delete process.env.EASTYUNDESK_REQUEST_HEADERS; else process.env.EASTYUNDESK_REQUEST_HEADERS = saved.mode;
   rmSync(home, { recursive: true, force: true });
 });
 const send = (message, headers = {}, query = '') => fetch(url + query, { method: 'POST', headers: { 'content-type': 'application/json', ...headers },
@@ -47,12 +47,12 @@ it('does not forward or echo legacy attribution for concurrent API key users', a
   const users = ['alice', 'bob'];
   await Promise.all(users.map(async user => {
     const requestId = randomUUID(); const deviceId = randomUUID();
-    const response = await send(user, { 'x-api-key': `key-${user}`, 'x-pilotdeck-user-id': 'f'.repeat(32),
-      'x-pilotdeck-request-id': requestId, 'x-pilotdeck-device-id': deviceId, 'x-pilotdeck-version': '2026.10.29' });
+    const response = await send(user, { 'x-api-key': `key-${user}`, 'x-eastyundesk-user-id': 'f'.repeat(32),
+      'x-eastyundesk-request-id': requestId, 'x-eastyundesk-device-id': deviceId, 'x-eastyundesk-version': '2026.10.29' });
     expect(response.status).toBe(200);
     expect((await response.json()).success).toBe(true);
     expect(mocks.calls.get(user)).not.toHaveProperty('requestContext');
-    expect([...response.headers.keys()].filter(name => name.startsWith('x-pilotdeck-'))).toEqual([]);
+    expect([...response.headers.keys()].filter(name => name.startsWith('x-eastyundesk-'))).toEqual([]);
   }));
 });
 it('initializes query-key and platform authentication contexts', async () => {
@@ -70,7 +70,7 @@ it.each([undefined, null, 'credential-shaped-value', 0, -1, 1.5, Number.MAX_SAFE
   mocks.invalidPrincipal = id;
   const response = await send('invalid-principal', { 'x-api-key': 'invalid-principal' });
   expect(response.status).toBe(401);
-  expect(response.headers.get('x-pilotdeck-user-id')).toBeNull();
+  expect(response.headers.get('x-eastyundesk-user-id')).toBeNull();
   expect(mocks.calls.size).toBe(0);
 });
 

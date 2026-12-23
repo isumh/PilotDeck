@@ -9,10 +9,10 @@ import { PermissionHistory } from "../../src/gateway/permission/PermissionHistor
 import { proposeProjectRules, saveProjectGrant } from "../../src/permission/policy/projectGrants.js";
 import { preloadBashParser } from "../../src/tool/builtin/bash/parser.js";
 import { classifyBashPermission } from "../../src/tool/builtin/bash/permissions.js";
-import type { PilotDeckToolDefinition } from "../../src/tool/index.js";
+import type { EastYunDeskToolDefinition } from "../../src/tool/index.js";
 
 before(() => preloadBashParser());
-const tool: PilotDeckToolDefinition = { name: "bash", description: "Fixture", kind: "custom",
+const tool: EastYunDeskToolDefinition = { name: "bash", description: "Fixture", kind: "custom",
   inputSchema: { type: "object" }, isReadOnly: () => false, isConcurrencySafe: () => false,
   execute: async () => ({ content: [] }),
   checkPermissions: async input => classifyBashPermission((input as { command: string }).command) };
@@ -49,7 +49,7 @@ test("combine independent grants without shadowing asks, denials or plan constra
 test("save only uncovered commands, independently of order and duplicate segments", async t => {
   const home = mkdtempSync(join(tmpdir(), "pd-rules-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
-  const env = { PILOT_HOME: home };
+  const env = { EASTYUN_HOME: home };
   writePermissionSettings({ allowedTools: ["bash:pnpm test"] }, env);
   const { context, decide } = fixture("bash:pnpm test");
   const command = "git status && pnpm test && npm test && pnpm lint && npm test";

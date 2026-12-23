@@ -24,7 +24,7 @@ beforeEach(() => {
   post.mockImplementation(() => response({ project: { name: 'registered', location: { kind: 'ssh', rootPath: '/srv/project' } } }));
   createWorkspace.mockImplementation(() => response({ project: { name: 'local' } }));
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); delete window.pilotdeckDesktop; delete window.refreshProjects; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); delete window.eastyundeskDesktop; delete window.refreshProjects; });
 describe('project location selection', () => {
   it('keeps local project creation available when the host response is malformed', async () => {
     get.mockImplementation(() => response({}));
@@ -52,7 +52,7 @@ describe('project location selection', () => {
   });
   it('selects only a private key path; cancel preserves it and clear returns to default SSH authentication', async () => {
     const pick = vi.fn().mockResolvedValueOnce('/home/test/.ssh/id_ed25519').mockResolvedValueOnce(null);
-    window.pilotdeckDesktop = { pickSshIdentity: pick } as any;
+    window.eastyundeskDesktop = { pickSshIdentity: pick } as any;
     put.mockImplementation((_url, value) => response({ ...value, id: 'server' }));
     render(<CreateWorkspaceModal onClose={vi.fn()} />); await manage(); fireEvent.click(screen.getByRole('menuitem', { name: '编辑' }));
     fireEvent.click(screen.getByRole('button', { name: '选择文件…' }));

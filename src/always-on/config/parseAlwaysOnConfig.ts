@@ -26,8 +26,8 @@ export type AlwaysOnConfig = {
 export const DEFAULT_IGNORE_GLOBS: string[] = [
   "**/.git/**",
   "**/node_modules/**",
-  "**/.pilotdeck/**",
-  "**/.pilotdeck-always-on/**",
+  "**/.eastyundesk/**",
+  "**/.eastyundesk-always-on/**",
   "**/dist/**",
   "**/.DS_Store",
 ];

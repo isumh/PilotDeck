@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { access, copyFile, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { delimiter, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import type { PilotDeckMcpServerSpec } from '../mcp/protocol/types.js';
+import type { EastYunDeskMcpServerSpec } from '../mcp/protocol/types.js';
 
 /** Public, secret-free capabilities of the executing Gateway host. */
 export type PythonRuntimeStatus = {
@@ -97,7 +97,7 @@ export class PythonRuntimeManager {
   }
   /** Settings reads metadata without creating a venv or importing every library. */
   async inspect(enabled = true): Promise<Readonly<PythonRuntimeStatus>> {
-    if (!enabled || getEnv(this.env, 'VIRTUAL_ENV') || !this.env.PILOTDECK_PYTHON_ROOT) return (await this.resolve(enabled)).status;
+    if (!enabled || getEnv(this.env, 'VIRTUAL_ENV') || !this.env.EASTYUNDESK_PYTHON_ROOT) return (await this.resolve(enabled)).status;
     const status = this.status;
     if (status) {
       if (status.state !== 'ready' || (await Promise.all([status.executable!, ...this.baseFiles].map(exists))).every(Boolean)) return status;
@@ -115,7 +115,7 @@ export class PythonRuntimeManager {
     if (!enabled) return snapshot(this.env, { enabled: false, state: 'disabled' });
     // An explicitly activated environment belongs to the caller. Do not silently replace it.
     if (getEnv(this.env, 'VIRTUAL_ENV')) return snapshot(this.env, { enabled: true, state: 'external', reason: 'active-virtualenv' });
-    if (!this.env.PILOTDECK_PYTHON_ROOT) return snapshot(this.env, { enabled: true, state: 'unavailable', reason: 'not-installed' });
+    if (!this.env.EASTYUNDESK_PYTHON_ROOT) return snapshot(this.env, { enabled: true, state: 'unavailable', reason: 'not-installed' });
     if (this.ready) {
       const pending = this.ready;
       if (!this.status) return options.wait === false ? initializing() : pending;
@@ -146,7 +146,7 @@ export class PythonRuntimeManager {
     return options.wait === false ? initializing() : this.ready;
   }
   private async installation(): Promise<{ root: string; manifest: Manifest; basePython: string; uv: string }> {
-    const root = resolve(this.env.PILOTDECK_PYTHON_ROOT!);
+    const root = resolve(this.env.EASTYUNDESK_PYTHON_ROOT!);
     const manifest: Manifest = JSON.parse(await readFile(join(root, 'manifest.json'), 'utf8'));
     if (manifest.schemaVersion !== 1 || !/^[a-f0-9]{64}$/.test(manifest.id) || !/^3\.12\.\d+$/.test(manifest.version)
       || manifest.platform !== process.platform || manifest.arch !== process.arch || !Array.isArray(manifest.modules)
@@ -188,7 +188,7 @@ export class PythonRuntimeManager {
     const environment = join(parent, key);
     const bin = join(environment, process.platform === 'win32' ? 'Scripts' : 'bin');
     const executable = join(bin, process.platform === 'win32' ? 'python.exe' : 'python');
-    const marker = join(environment, '.pilotdeck-ready');
+    const marker = join(environment, '.eastyundesk-ready');
     const env = { ...this.env };
     if (process.platform === 'linux' && process.arch === 'arm64' && env.OPENBLAS_CORETYPE === undefined
       && needsArmv8Blas(await readFile('/proc/cpuinfo', 'utf8').catch(() => ''))) {
@@ -218,7 +218,7 @@ export class PythonRuntimeManager {
         const stagedPython = join(stagedBin, process.platform === 'win32' ? 'python.exe' : 'python');
         if (process.platform === 'win32') await copyFile(stagedPython, join(stagedBin, 'python3.exe'));
         await this.probe(stagedPython, env, manifest);
-        await writeFile(join(staging, '.pilotdeck-ready'), manifest.id);
+        await writeFile(join(staging, '.eastyundesk-ready'), manifest.id);
         try {
           await rename(staging, environment);
           verifiedPublication = true;
@@ -246,13 +246,13 @@ export class PythonRuntimeManager {
   }
 }
 
-export function inheritsPythonEnvironment(spec: PilotDeckMcpServerSpec): boolean {
+export function inheritsPythonEnvironment(spec: EastYunDeskMcpServerSpec): boolean {
   return spec.transport === 'stdio' && !isAbsolute(spec.command) && !/[\\/]/.test(spec.command)
     && !Object.keys(spec.env ?? {}).some(key => ['PATH', 'VIRTUAL_ENV', 'PYTHONHOME', 'PYTHONPATH', 'UV_PYTHON'].includes(key.toUpperCase()));
 }
 
 /** The MCP SDK intentionally inherits few variables; carry only the Python capability. */
-export function withPythonMcpEnvironment(spec: PilotDeckMcpServerSpec, runtime: PythonRuntimeSnapshot): PilotDeckMcpServerSpec {
+export function withPythonMcpEnvironment(spec: EastYunDeskMcpServerSpec, runtime: PythonRuntimeSnapshot): EastYunDeskMcpServerSpec {
   if (spec.transport !== 'stdio' || runtime.status.state !== 'ready') return spec;
   if (!inheritsPythonEnvironment(spec)) return spec;
   const inherited: Record<string, string> = {};

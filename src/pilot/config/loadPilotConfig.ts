@@ -28,12 +28,12 @@ import {
 
 const SUPPORTED_SCHEMA_VERSION = 1;
 const ENV_CONFIG_OVERRIDES = [
-  ["PILOT_AGENT_MODEL", ["agent", "model"]],
+  ["EASTYUN_AGENT_MODEL", ["agent", "model"]],
 ] as const;
 
 export function resolvePilotConfigPath(options: PilotConfigLoadOptions = {}): string {
   const env = options.env ?? process.env;
-  const envConfigPath = env.PILOTDECK_CONFIG_PATH?.trim();
+  const envConfigPath = env.EASTYUNDESK_CONFIG_PATH?.trim();
   return options.configPath ?? envConfigPath ?? getPilotConfigFilePath(resolvePilotHome(env));
 }
 
@@ -44,13 +44,13 @@ export function loadPilotConfig(options: PilotConfigLoadOptions = {}): PilotConf
   const sources: PilotConfigSource[] = [];
 
   const pilotHome = resolvePilotHome(env);
-  if (env.PILOT_HOME) {
+  if (env.EASTYUN_HOME) {
     sources.push({
       kind: "env",
       phase: "bootstrap",
       priority: 30,
       loadedAt,
-      contentHash: sha256("PILOT_HOME=<redacted-path>"),
+      contentHash: sha256("EASTYUN_HOME=<redacted-path>"),
     });
   }
 
@@ -105,7 +105,7 @@ export function loadPilotConfig(options: PilotConfigLoadOptions = {}): PilotConf
     // Soft-recover instead of crashing: many users update agent.model through
     // onboarding/UI without touching the router block, leaving the two out of
     // sync. Treating that as fatal locks them out of the gateway entirely
-    // (see issue: customer reinstall doesn't help because pilotdeck.yaml
+    // (see issue: customer reinstall doesn't help because eastyundesk.yaml
     // survives the wipe). Auto-align router.scenarios.default to agent.model
     // and warn — agent.model is the canonical source of truth.
     const previousId = router.scenarios.default.id;
@@ -299,9 +299,9 @@ function validateTopLevel(rawConfig: PilotRawConfig, diagnostics: PilotConfigDia
 
   if ("pilot" in rawConfig) {
     diagnostics.push({
-      code: "CONFIG_PILOT_SECTION_FORBIDDEN",
+      code: "CONFIG_EASTYUN_SECTION_FORBIDDEN",
       severity: "fatal",
-      message: "YAML config must not contain a pilot section. Use PILOT_HOME for PilotHome.",
+      message: "YAML config must not contain a pilot section. Use EASTYUN_HOME for PilotHome.",
       path: "pilot",
       recoverable: false,
     });
@@ -322,9 +322,9 @@ function validateTopLevel(rawConfig: PilotRawConfig, diagnostics: PilotConfigDia
     "cron",
     "tools",
     "proxy",
-    // Reserved namespace for ui/server (Web UI Express bridge). The PilotDeck
+    // Reserved namespace for ui/server (Web UI Express bridge). The EastYunDesk
     // gateway does not parse `webui.*` itself but tolerates it so a single
-    // ~/.pilotdeck/pilotdeck.yaml can carry both gateway-side and ui-side
+    // ~/.eastyundesk/eastyundesk.yaml can carry both gateway-side and ui-side
     // config without producing diagnostic noise.
     "webui",
     "telemetry", // Ignored legacy key. Older profiles should load without warnings.
@@ -776,7 +776,7 @@ function parseProxyConfig(
           severity: "info",
           message:
             "webui.runtime.httpsProxy has been migrated to the top-level proxy.url field. " +
-            "Please update your pilotdeck.yaml to use proxy.url instead.",
+            "Please update your eastyundesk.yaml to use proxy.url instead.",
           path: "webui.runtime.httpsProxy",
           recoverable: true,
         });

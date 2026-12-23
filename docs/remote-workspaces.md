@@ -8,7 +8,7 @@ Folder-picker previews never execute HTML or SVG. Text is limited to 128 KiB and
 
 Remote targets: Linux x64 or ARM64 with SSH access, a writable home directory, `/bin/sh` and standard utilities (`uname`, `cat`, `mkdir`, `chmod`, `mv`, `sha256sum`, `cut`). Git and application-specific tools must already be available when used. The Worker itself needs neither Node.js, Python, tmux nor a package manager on the server.
 
-Authentication uses system OpenSSH, including configured aliases, identities, agents, ports and jump hosts. This version uses batch authentication: establish first-use host trust and unlock encrypted keys through the user's existing SSH/agent workflow before connecting. PilotDeck does not disable host-key verification or store passwords/private-key contents. The optional identity field accepts absolute paths on the executing desktop platform, including Windows paths. Desktop's dedicated native private-key picker starts in `.ssh`, permits extensionless files and returns only a path; it never creates an upload or reads key contents. Browser clients can enter a path on the host running PilotDeck.
+Authentication uses system OpenSSH, including configured aliases, identities, agents, ports and jump hosts. This version uses batch authentication: establish first-use host trust and unlock encrypted keys through the user's existing SSH/agent workflow before connecting. EastYunDesk does not disable host-key verification or store passwords/private-key contents. The optional identity field accepts absolute paths on the executing desktop platform, including Windows paths. Desktop's dedicated native private-key picker starts in `.ssh`, permits extensionless files and returns only a path; it never creates an upload or reads key contents. Browser clients can enter a path on the host running EastYunDesk.
 
 Windows Desktop puts the installed Windows OpenSSH client ahead of bundled Git's SSH on its runtime PATH, so SSH profiles and the Windows `ssh-agent` service use the same client implementation. Install the Windows OpenSSH Client optional feature when using that service. The bundled Git/Git Bash commands remain available.
 
@@ -16,17 +16,17 @@ Saved hosts expose Edit and Delete in the location menu. Projects reference immu
 
 Deleting a connection with registered projects returns `409 CONNECTION_IN_USE` and the project names/paths. Removing a project releases its local remote registration; deleting an unreferenced connection removes only the profile, never remote files. Connection edits, deletion and project registration serialize per connection in the Web service. There is no tombstone, automatic project migration or reassignment.
 
-Desktop releases include verified static binaries for both Linux architectures. `SshConnection` verifies the local manifest and the uploaded checksum before atomically installing the Worker under `~/.pilotdeck-server`. Installation, runtime state and logs have distinct directories:
+Desktop releases include verified static binaries for both Linux architectures. `SshConnection` verifies the local manifest and the uploaded checksum before atomically installing the Worker under `~/.eastyundesk-server`. Installation, runtime state and logs have distinct directories:
 
 ```text
-~/.pilotdeck-server/
-  bin/<sha256>/pilotdeck-worker
+~/.eastyundesk-server/
+  bin/<sha256>/eastyundesk-worker
   run/<first-20-hash-characters>/worker.sock
   run/<first-20-hash-characters>/worker.lock
   logs/<first-20-hash-characters>/worker.log
 ```
 
-Short runtime directory names keep Unix socket paths within platform limits. Runtime directories are private to the SSH user and logs are created with mode `0600`. The internal launcher accepts `pilotdeck-worker connect|serve <absolute-server-directory> <sha256>`; it does not search or migrate older layouts. Each binary generation has its own runtime directory. No system service or privileged installation is required. Local configuration, connection profiles and transcripts remain under the desktop's `PILOT_HOME`; they are separate from the remote server installation.
+Short runtime directory names keep Unix socket paths within platform limits. Runtime directories are private to the SSH user and logs are created with mode `0600`. The internal launcher accepts `eastyundesk-worker connect|serve <absolute-server-directory> <sha256>`; it does not search or migrate older layouts. Each binary generation has its own runtime directory. No system service or privileged installation is required. Local configuration, connection profiles and transcripts remain under the desktop's `EASTYUN_HOME`; they are separate from the remote server installation.
 
 The release builder enforces a 25 MiB executable and 10 MiB gzip size ceiling. Run these commands before a manual desktop build:
 
@@ -36,7 +36,7 @@ pnpm build:remote-worker arm64
 node scripts/build-remote-worker.mjs --verify
 ```
 
-Both builds use Docker; use native hosts or configure cross-architecture container execution. `PILOTDECK_WORKER_DIR` overrides the asset directory for development. CI's reusable `remote-worker.yml` builds both targets and supplies them to desktop packaging. Generated binaries/manifests remain build artifacts; Cargo source, lockfile and dependency license assembly are maintained in the repository.
+Both builds use Docker; use native hosts or configure cross-architecture container execution. `EASTYUNDESK_WORKER_DIR` overrides the asset directory for development. CI's reusable `remote-worker.yml` builds both targets and supplies them to desktop packaging. Generated binaries/manifests remain build artifacts; Cargo source, lockfile and dependency license assembly are maintained in the repository.
 
 ## Boundaries and protocol
 
@@ -54,7 +54,7 @@ flowchart LR
 
 The local Gateway owns model calls, permission decisions, plugin configuration, transcript/history storage and checkpoint backup objects. File tools, shell/task/terminal tools, Git, file browsing/editing/uploads and the desktop terminal panel execute against the remote provider. Office previews explicitly download a bounded file into a temporary local preview cache; they do not interpret a server path as a local file. Chat attachments are uploaded into the remote project's `.tmp/chat-attachments` directory.
 
-Built-in tools declare an execution location (`workspace`, `local`, `service`). Binding a remote project replaces supported workspace implementations. Unsupported filesystem/shell tools and `execute_code` are unavailable. Installed MCP services, browser/computer tools, skills and hooks remain on the desktop or their configured service. Command hooks receive the local metadata directory as cwd; remote project hooks/plugins are not auto-installed. Remote `PILOTDECK.md`, `.pilotdeck/PILOTDECK.md`, `.pilotdeck/rules/*.md` and `PILOTDECK.local.md` supply project instructions.
+Built-in tools declare an execution location (`workspace`, `local`, `service`). Binding a remote project replaces supported workspace implementations. Unsupported filesystem/shell tools and `execute_code` are unavailable. Installed MCP services, browser/computer tools, skills and hooks remain on the desktop or their configured service. Command hooks receive the local metadata directory as cwd; remote project hooks/plugins are not auto-installed. Remote `EASTYUNDESK.md`, `.eastyundesk/EASTYUNDESK.md`, `.eastyundesk/rules/*.md` and `EASTYUNDESK.local.md` supply project instructions.
 
 Each context preparation makes one conditional `fs.instructions` request on the control stream. The Worker checks the fixed paths and up to 100 sorted Markdown rules without scanning the project tree. It fingerprints paths and file metadata. If the session already has that version, including an empty result, the Worker returns only the version. Changed snapshots include up to 128,000 UTF-16 code units of text. The check runs again after reconnects and external edits.
 
@@ -84,7 +84,7 @@ Desktop disconnection detaches. Attached sessions renew process leases, includin
 
 For a long-running job, use `task_create` and keep the returned ID. Use the owning conversation to inspect progress with `task_output`, wait with `task_wait` or stop the task with `task_stop`. The Worker retains task records in memory. Jobs detached into external tools such as screen are outside this lifecycle. An idle shell alone cannot establish that a download succeeded.
 
-Finite jobs keep local checkpoint coordination through completion, even if a tool call has already returned. A successful owner-scoped process listing reconciles disappeared IDs and releases their writer leases; a transport error never counts as proof of termination. Services do not attribute later writes to their launching turn. Checkpoints store backups locally and restore remote files using expected versions. Avoid simultaneous writers from separate PilotDeck installations when using whole-command history: coordination is local to a Gateway, while individual file version checks are remote.
+Finite jobs keep local checkpoint coordination through completion, even if a tool call has already returned. A successful owner-scoped process listing reconciles disappeared IDs and releases their writer leases; a transport error never counts as proof of termination. Services do not attribute later writes to their launching turn. Checkpoints store backups locally and restore remote files using expected versions. Avoid simultaneous writers from separate EastYunDesk installations when using whole-command history: coordination is local to a Gateway, while individual file version checks are remote.
 
 Foreground command checkpoint leases follow the remote process ID through transport failures and release only after confirmed exit or authoritative disappearance. `task_wait` observes through intermediate output until completion, cancellation of the wait, or its requested deadline (default/maximum ten minutes); a wait deadline does not stop the task. Waiting does not consume output. `task_output` and `task_wait` read a replayable combined stdout/stderr stream in Worker arrival order, starting at the requested byte offset (default zero). `nextOffset` advances only through returned bytes; compare it with `totalBytes` to request another page. `truncated` reports eviction from the retained buffer, not a page-size limit. Both task tools include these cursors in model-visible text. Notebook mutations share cell semantics with local tools, including execution-result invalidation.
 
@@ -115,10 +115,10 @@ cargo build --release --locked --manifest-path packages/remote-worker/Cargo.toml
 pnpm test:remote-worker
 pnpm test:remote
 pnpm --dir ui exec vitest run server/services/remoteProjectFiles.test.js server/routes/remoteWorkspaces.test.js src/components/onboarding/view/subcomponents/CreateWorkspaceModal.test.tsx src/components/project-creation-wizard/components/FolderBrowserModal.test.tsx
-PILOTDECK_TEST_SSH_HOST=your-test-alias node --import tsx --test tests/runtime/remote-workspace-ssh.spec.ts
+EASTYUNDESK_TEST_SSH_HOST=your-test-alias node --import tsx --test tests/runtime/remote-workspace-ssh.spec.ts
 ```
 
-Run `PILOTDECK_TEST_URL=http://127.0.0.1:5187 node ui/e2e/remote-workspace.smoke.mjs` against Vite for synthetic full-app navigation, file invalidations, port controls and connection status in English/light and Chinese/dark.
+Run `EASTYUNDESK_TEST_URL=http://127.0.0.1:5187 node ui/e2e/remote-workspace.smoke.mjs` against Vite for synthetic full-app navigation, file invalidations, port controls and connection status in English/light and Chinese/dark.
 
 PR CI runs `test:remote` on Windows, macOS and Linux. The Worker packaging workflow runs `test:remote-worker` against the actual static Linux x64 and ARM64 artifacts, including Gateway file/checkpoint integration. Missing packaged binaries fail that job rather than skipping its native tests.
 

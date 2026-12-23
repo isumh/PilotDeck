@@ -111,9 +111,9 @@ import { listSubagentDefinitionIds } from "../agent/sub/builtinSubagentTypes.js"
 import { createTerminalTool } from "../tool/builtin/terminal.js";
 import { createBuiltinRegistry, createPlanFileManager, filterAvailableTools } from "../tool/index.js";
 import type {
-  PilotDeckElicitationChannel,
-  PilotDeckToolDefinition,
-  PilotDeckUnavailableToolDiagnostic,
+  EastYunDeskElicitationChannel,
+  EastYunDeskToolDefinition,
+  EastYunDeskUnavailableToolDiagnostic,
   ToolRegistry,
 } from "../tool/index.js";
 import { createRouterRuntime, type RouterRuntime } from "../router/index.js";
@@ -122,7 +122,7 @@ import type { RouterEventBus, RouterEvent } from "../router/protocol/events.js";
 import type { EdgeClawMemoryProvider } from "../context/index.js";
 import { loadBuiltinPlugins } from "../extension/plugins/builtin/loadBuiltinPlugins.js";
 import { SkillManager, migrateLegacyBundledSkillCopies } from "../extension/skills/index.js";
-import { getPilotDeckInstallCommand, patchProjectScopedMcpSpec } from "../mcp/runtime/projectMcpSpec.js";
+import { getEastYunDeskInstallCommand, patchProjectScopedMcpSpec } from "../mcp/runtime/projectMcpSpec.js";
 import { createMcpToolCatalogRefresher } from "../mcp/runtime/McpToolRegistryBinding.js";
 import { ExtensionWatchManager, type ExtensionWatchEvent } from "./ExtensionWatchManager.js";
 import { UploadStore } from "../gateway/dialog/UploadStore.js";
@@ -135,12 +135,12 @@ import { listCommands } from "../gateway/dialog/commands.js";
 export type CreateLocalGatewayOptions = {
   projectRoot?: string;
   pilotHome?: string;
-  /** Read-only skills shipped with this PilotDeck build. Auto-discovered when omitted. */
+  /** Read-only skills shipped with this EastYunDesk build. Auto-discovered when omitted. */
   builtinSkillsRoot?: string;
   env?: Record<string, string | undefined>;
   permissionMode?: AgentRuntimeConfig["permissionMode"];
   /** Tools merged into every per-project ToolRegistry. */
-  extraTools?: PilotDeckToolDefinition[];
+  extraTools?: EastYunDeskToolDefinition[];
   /** Per-sessionKey config overrides (cwd / permissionMode). */
   sessionOverrides?: SessionConfigOverrides;
   /** Optional Cron runtime controller exposed through Gateway management methods. */
@@ -174,7 +174,7 @@ export type CreateLocalGatewayOptions = {
 };
 
 export type SubsystemUpdate = {
-  extraTools: PilotDeckToolDefinition[];
+  extraTools: EastYunDeskToolDefinition[];
   sessionOverrides?: SessionConfigOverrides;
   cron?: GatewayCronController;
   alwaysOnApply?: InProcessGatewayOptions["alwaysOnApply"];
@@ -229,7 +229,7 @@ export function createLocalGateway(options: CreateLocalGatewayOptions = {}): Cre
   if (replacementRecovery.committed > 0 || replacementRecovery.rolledBack > 0) {
     // eslint-disable-next-line no-console
     console.log(
-      `[pilotdeck] Recovered last-turn replacements: committed=${replacementRecovery.committed} ` +
+      `[eastyundesk] Recovered last-turn replacements: committed=${replacementRecovery.committed} ` +
       `rolledBack=${replacementRecovery.rolledBack}.`,
     );
   }
@@ -237,23 +237,23 @@ export function createLocalGateway(options: CreateLocalGatewayOptions = {}): Cre
     // Keep the backup/journal in place so a later startup can retry safely.
     // eslint-disable-next-line no-console
     console.warn(
-      `[pilotdeck] Could not recover replacement transaction for ${failure.transcriptPath}: ${failure.message}`,
+      `[eastyundesk] Could not recover replacement transaction for ${failure.transcriptPath}: ${failure.message}`,
     );
   }
-  const env = options.pilotHome ? { ...baseEnv, PILOT_HOME: pilotHome } : baseEnv;
+  const env = options.pilotHome ? { ...baseEnv, EASTYUN_HOME: pilotHome } : baseEnv;
   const builtinSkillsRoot = resolveBuiltinSkillsRoot(options.builtinSkillsRoot, env);
   const legacySkillMigration = migrateLegacyBundledSkillCopies({ pilotHome, builtinSkillsRoot });
   if (legacySkillMigration.migrated.length > 0) {
     // eslint-disable-next-line no-console
     console.log(
-      `[pilotdeck] Activated bundled skills directly; moved ${legacySkillMigration.migrated.length} ` +
+      `[eastyundesk] Activated bundled skills directly; moved ${legacySkillMigration.migrated.length} ` +
       `unchanged legacy ${legacySkillMigration.migrated.length === 1 ? "copy" : "copies"} to ` +
       `${joinPath(pilotHome, "skill-backups", "legacy-bundled-v1")}.`,
     );
   }
   for (const failure of legacySkillMigration.failures) {
     // eslint-disable-next-line no-console
-    console.warn(`[pilotdeck] Could not migrate legacy skill '${failure.slug}': ${failure.message}`);
+    console.warn(`[eastyundesk] Could not migrate legacy skill '${failure.slug}': ${failure.message}`);
   }
   const now = () => new Date();
   let registry!: ProjectRuntimeRegistry;
@@ -267,7 +267,7 @@ export function createLocalGateway(options: CreateLocalGatewayOptions = {}): Cre
     onError: (scope, error) => {
       // eslint-disable-next-line no-console
       console.warn(
-        `[pilotdeck] Extension watcher failed for ${describeExtensionScope(scope)}:`,
+        `[eastyundesk] Extension watcher failed for ${describeExtensionScope(scope)}:`,
         error.message,
       );
     },
@@ -299,7 +299,7 @@ export function createLocalGateway(options: CreateLocalGatewayOptions = {}): Cre
   const stopExtensionWatching = extensionWatchManager.start();
 
   let boundServer: { broadcastNotification(name: string, payload?: unknown): void } | undefined;
-  const managedMcpPath = process.env.PILOTDECK_COMPUTER_USE_MCP_CONFIG;
+  const managedMcpPath = process.env.EASTYUNDESK_COMPUTER_USE_MCP_CONFIG;
   const readManagedRevision = () => {
     if (!managedMcpPath) return '';
     try { return createHash('sha256').update(readFileSync(managedMcpPath)).digest('hex'); } catch { return ''; }
@@ -323,11 +323,11 @@ export function createLocalGateway(options: CreateLocalGatewayOptions = {}): Cre
     }
     if (changeClasses.every((c) => c === "restart-required")) {
       // eslint-disable-next-line no-console
-      console.warn("[pilotdeck] Config change requires process restart:", changedPaths.join(", "));
+      console.warn("[eastyundesk] Config change requires process restart:", changedPaths.join(", "));
       return;
     }
     // eslint-disable-next-line no-console
-    console.log("[pilotdeck] Config reloaded, invalidating runtimes:", changedPaths.join(", "));
+    console.log("[eastyundesk] Config reloaded, invalidating runtimes:", changedPaths.join(", "));
     registry.invalidate();
     if (memoryDiagnosticsEnabled) {
       logGatewayMemoryDiagnostic({
@@ -412,10 +412,10 @@ export function createLocalGateway(options: CreateLocalGatewayOptions = {}): Cre
     defaultPermissionMode: options.permissionMode,
     resolveRemoteWorkspace: key => remoteWorkspaceFor(key, pilotHome),
     activeBackgroundTaskCount: () => registry.activeBackgroundTaskCount(),
-    funasrInstallCommand: getPilotDeckInstallCommand(),
+    funasrInstallCommand: getEastYunDeskInstallCommand(),
     now,
     serverInfo: { mode: "in_process", projectKey: projectRoot },
-    toolResultsDir: resolve(tmpdir(), "pilotdeck-tool-output", process.pid.toString()),
+    toolResultsDir: resolve(tmpdir(), "eastyundesk-tool-output", process.pid.toString()),
     cron: options.cron,
     skillManager,
     async manageCheckpoints(input) {
@@ -674,14 +674,14 @@ export function createLocalGateway(options: CreateLocalGatewayOptions = {}): Cre
       if (input?.projectKey) {
         // eslint-disable-next-line no-console
         console.log(
-          `[pilotdeck] Extensions reload requested for project ${input.projectKey}:`,
+          `[eastyundesk] Extensions reload requested for project ${input.projectKey}:`,
           changedPaths.join(", ") || "(manual)",
         );
         registry.invalidate(input.projectKey);
         router?.markProjectDirty(input.projectKey, "extension_changed");
       } else {
         // eslint-disable-next-line no-console
-        console.log("[pilotdeck] Extensions reload requested for all runtimes:", changedPaths.join(", ") || "(manual)");
+        console.log("[eastyundesk] Extensions reload requested for all runtimes:", changedPaths.join(", ") || "(manual)");
         registry.invalidate();
         router?.markAllDirty("extension_changed");
       }
@@ -767,7 +767,7 @@ function resolveBuiltinSkillsRoot(
   configuredRoot: string | undefined,
   env: Record<string, string | undefined>,
 ): string {
-  const explicit = configuredRoot ?? env.PILOTDECK_BUNDLED_SKILLS_DIR;
+  const explicit = configuredRoot ?? env.EASTYUNDESK_BUNDLED_SKILLS_DIR;
   if (explicit) return resolve(explicit);
 
   const moduleDir = dirname(fileURLToPath(import.meta.url));
@@ -786,7 +786,7 @@ type ProjectRuntimeRegistryOptions = {
   env: Record<string, string | undefined>;
   permissionMode: AgentRuntimeConfig["permissionMode"];
   now: () => Date;
-  extraTools?: PilotDeckToolDefinition[];
+  extraTools?: EastYunDeskToolDefinition[];
   sessionOverrides?: SessionConfigOverrides;
   additionalWorkingDirectories?: string[];
   /** @internal Test hook from `CreateLocalGatewayOptions.__testModelFactory`. */
@@ -806,7 +806,7 @@ type ProjectRuntime = {
   router: RouterRuntime;
   pluginRuntime: PluginRuntime;
   tools: ToolRegistry;
-  unavailableTools?: PilotDeckUnavailableToolDiagnostic[];
+  unavailableTools?: EastYunDeskUnavailableToolDiagnostic[];
   projectStorage: GatewayProjectStorageOptions;
   /** Per-project background task runtime (shared across sessions). C5. */
   backgroundTasks: BackgroundTaskRuntime;
@@ -832,13 +832,13 @@ type ProjectRuntime = {
    * these specs so that e.g. browser-use gets an isolated process per
    * session.  Populated during `ensureMcpReady()`.
    */
-  perSessionServerSpecs?: import("../mcp/protocol/types.js").PilotDeckMcpServerSpec[];
+  perSessionServerSpecs?: import("../mcp/protocol/types.js").EastYunDeskMcpServerSpec[];
 };
 
 // Both shared and per-session discovery run concurrently at request boundaries.
 const MCP_CATALOG_WAIT_MS = 750;
 function visibleMcpTool(name: string) {
-  return !/^mcp__pilotdeck-computer-use__(check_for_update|install_extension|install_ffmpeg|set_config|get_config|replay_trajectory)$/.test(name);
+  return !/^mcp__eastyundesk-computer-use__(check_for_update|install_extension|install_ffmpeg|set_config|get_config|replay_trajectory)$/.test(name);
 }
 
 function createGatewayMcp(servers: McpRuntime["servers"], runtime: ProjectRuntime): McpRuntime {
@@ -877,7 +877,7 @@ class ProjectRuntimeRegistry {
    *     push session-scoped allow rules on `remember=true` and have the
    *     very next `decide()` call inside this turn see them.
    * Without this fallback, remote-gateway clients (Web UI talking to
-   * `pilotdeck server`) wouldn't be able to round-trip permission
+   * `eastyundesk server`) wouldn't be able to round-trip permission
    * prompts because they can't reach into the server's `sessionOverrides`
    * map from outside the process.
    */
@@ -894,7 +894,7 @@ class ProjectRuntimeRegistry {
    */
   private readonly sessionMcpRuntimes = new Map<string, McpRuntime>();
 
-  private _extraTools: PilotDeckToolDefinition[];
+  private _extraTools: EastYunDeskToolDefinition[];
   private _sessionOverrides: SessionConfigOverrides | undefined;
   private readonly sharedSessionStore = new SessionRouterStore({
     now: () => this.options.now().getTime(),
@@ -902,8 +902,8 @@ class ProjectRuntimeRegistry {
 
   constructor(private readonly options: ProjectRuntimeRegistryOptions) {
     this.python = new PythonRuntimeManager({ pilotHome: options.pilotHome, env: options.env,
-      onDiagnostic: message => console.info('[pilotdeck] Bundled Python verification:', message),
-      onError: error => console.warn('[pilotdeck] Bundled Python initialization failed:', error instanceof Error ? error.message : String(error)),
+      onDiagnostic: message => console.info('[eastyundesk] Bundled Python verification:', message),
+      onError: error => console.warn('[eastyundesk] Bundled Python initialization failed:', error instanceof Error ? error.message : String(error)),
     });
     this._extraTools = options.extraTools ? [...options.extraTools] : [];
     this._sessionOverrides = options.sessionOverrides;
@@ -1047,7 +1047,7 @@ class ProjectRuntimeRegistry {
         try {
           appendFileSync(eventsPath, JSON.stringify(event) + "\n");
         } catch { /* best-effort, never crash the agent loop */ }
-        if (event.type === "pilotdeck_router_retry_progress") {
+        if (event.type === "eastyundesk_router_retry_progress") {
           try {
             self.gateway?.broadcastRetryProgress(event);
           } catch { /* best-effort */ }
@@ -1123,7 +1123,7 @@ class ProjectRuntimeRegistry {
    * map. Also invalidates cached runtimes.
    */
   updateSubsystems(config: {
-    extraTools: PilotDeckToolDefinition[];
+    extraTools: EastYunDeskToolDefinition[];
     sessionOverrides?: SessionConfigOverrides;
   }): void {
     this._extraTools = config.extraTools;
@@ -1269,7 +1269,7 @@ class ProjectRuntimeRegistry {
         } catch (error) {
           // eslint-disable-next-line no-console
           console.warn(
-            `[pilotdeck] memory maintenance failed for project ${runtime.projectRoot}:`,
+            `[eastyundesk] memory maintenance failed for project ${runtime.projectRoot}:`,
             error instanceof Error ? error.message : String(error),
           );
         }
@@ -1295,16 +1295,16 @@ class ProjectRuntimeRegistry {
         const configServers = loadMcpServerConfig(runtime.projectRoot, this.options.pilotHome);
         for (const diagnostic of configServers.diagnostics) {
           // eslint-disable-next-line no-console
-          console.warn(`[pilotdeck] Ignoring invalid MCP config ${diagnostic.path}: ${diagnostic.message}`);
+          console.warn(`[eastyundesk] Ignoring invalid MCP config ${diagnostic.path}: ${diagnostic.message}`);
         }
         const rawServers = {
           ...runtime.pluginRuntime.mcpServers(),
           ...configServers.servers,
         };
-        if (process.env.PILOTDECK_COMPUTER_USE_MCP_CONFIG) {
-          delete rawServers['pilotdeck-computer-use'];
-          const managed = configServers.servers['pilotdeck-computer-use'];
-          if (managed) rawServers['pilotdeck-computer-use'] = managed;
+        if (process.env.EASTYUNDESK_COMPUTER_USE_MCP_CONFIG) {
+          delete rawServers['eastyundesk-computer-use'];
+          const managed = configServers.servers['eastyundesk-computer-use'];
+          if (managed) rawServers['eastyundesk-computer-use'] = managed;
         }
         const { servers: parsedServers } = parsePluginMcpServers(rawServers);
         const servers = parsedServers.map(server => patchProjectScopedMcpSpec(server, runtime.projectRoot, this.options.pilotHome));
@@ -1322,7 +1322,7 @@ class ProjectRuntimeRegistry {
       } catch (err) {
         // eslint-disable-next-line no-console
         console.warn(
-          `[pilotdeck] MCP runtime startup partial-failed for project ${runtime.projectRoot}:`,
+          `[eastyundesk] MCP runtime startup partial-failed for project ${runtime.projectRoot}:`,
           (err as Error).message,
         );
       }
@@ -1470,7 +1470,7 @@ class ProjectRuntimeRegistry {
     } else if (perSpecs && perSpecs.length > 0) {
       // eslint-disable-next-line no-console
       console.warn(
-        `[pilotdeck] Per-session MCP limit reached (${maxInstances}). ` +
+        `[eastyundesk] Per-session MCP limit reached (${maxInstances}). ` +
         `Session ${context.sessionKey} will not start: ${perSpecs.map((spec) => spec.id).join(", ")}.`,
       );
     }
@@ -1746,7 +1746,7 @@ class ProjectRuntimeRegistry {
               emit: (event) => gw.emitForSession(context.sessionKey, event),
               dispatchHook: (hookEvent, payload) => {
                 lifecycle.dispatch({
-                  event: hookEvent as import("../extension/hooks/protocol/events.js").PilotDeckHookEvent,
+                  event: hookEvent as import("../extension/hooks/protocol/events.js").EastYunDeskHookEvent,
                   baseInput: { sessionId: context.sessionKey, transcriptPath: "", cwd: projectRoot },
                   payload,
                   matchQuery: hookEvent,
@@ -1866,7 +1866,7 @@ class ProjectRuntimeRegistry {
     } catch {
       maxContextTokens = agent.maxContextTokens;
     }
-    maxOutputTokens = readPositiveIntegerEnv(this.options.env.PILOTDECK_MAX_OUTPUT_TOKENS)
+    maxOutputTokens = readPositiveIntegerEnv(this.options.env.EASTYUNDESK_MAX_OUTPUT_TOKENS)
       ?? agent.maxOutputTokens
       ?? maxOutputTokens;
     const subagentModel = agent.subagents?.default;
@@ -1897,7 +1897,7 @@ class ProjectRuntimeRegistry {
         ...(subagentMaxContextTokens !== undefined ? { maxContextTokens: subagentMaxContextTokens } : {}),
         ...(subagentMaxOutputTokens !== undefined
           ? {
-              maxOutputTokens: readPositiveIntegerEnv(this.options.env.PILOTDECK_MAX_OUTPUT_TOKENS)
+              maxOutputTokens: readPositiveIntegerEnv(this.options.env.EASTYUNDESK_MAX_OUTPUT_TOKENS)
                 ?? subagentMaxOutputTokens,
             }
           : {}),
@@ -1968,14 +1968,14 @@ function handleExtensionWatchEvent(
   const changed = event.changedPaths.join(", ");
   if (event.scope.kind === "global") {
     // eslint-disable-next-line no-console
-    console.log("[pilotdeck] Extensions changed, invalidating all runtimes:", changed);
+    console.log("[eastyundesk] Extensions changed, invalidating all runtimes:", changed);
     registry.invalidate();
     router?.markAllDirty("extension_changed");
     return;
   }
   // eslint-disable-next-line no-console
   console.log(
-    `[pilotdeck] Extensions changed for project ${event.scope.projectRoot}, invalidating runtime:`,
+    `[eastyundesk] Extensions changed for project ${event.scope.projectRoot}, invalidating runtime:`,
     changed,
   );
   registry.invalidate(event.scope.projectRoot);
@@ -1986,7 +1986,7 @@ function describeExtensionScope(scope: ExtensionWatchEvent["scope"]): string {
   return scope.kind === "global" ? "global extensions" : `project extensions (${scope.projectRoot})`;
 }
 
-function createAutoElicitationChannel(): PilotDeckElicitationChannel {
+function createAutoElicitationChannel(): EastYunDeskElicitationChannel {
   return {
     async askUser(request) {
       const answers: Record<string, string | string[]> = {};
@@ -2066,8 +2066,8 @@ export function buildBrowserUseArgs(
     args,
     "--timeout-action",
     String(
-      readPositiveIntegerEnv(env.PILOTDECK_BROWSER_TIMEOUT_ACTION_MS)
-        ?? readPositiveIntegerEnv(env.PILOTDECK_BROWSER_ACTION_TIMEOUT_MS)
+      readPositiveIntegerEnv(env.EASTYUNDESK_BROWSER_TIMEOUT_ACTION_MS)
+        ?? readPositiveIntegerEnv(env.EASTYUNDESK_BROWSER_ACTION_TIMEOUT_MS)
         ?? DEFAULT_BROWSER_ACTION_TIMEOUT_MS,
     ),
   );
@@ -2075,8 +2075,8 @@ export function buildBrowserUseArgs(
     args,
     "--timeout-navigation",
     String(
-      readPositiveIntegerEnv(env.PILOTDECK_BROWSER_TIMEOUT_NAVIGATION_MS)
-        ?? readPositiveIntegerEnv(env.PILOTDECK_BROWSER_NAVIGATION_TIMEOUT_MS)
+      readPositiveIntegerEnv(env.EASTYUNDESK_BROWSER_TIMEOUT_NAVIGATION_MS)
+        ?? readPositiveIntegerEnv(env.EASTYUNDESK_BROWSER_NAVIGATION_TIMEOUT_MS)
         ?? DEFAULT_BROWSER_NAVIGATION_TIMEOUT_MS,
     ),
   );
@@ -2105,14 +2105,14 @@ function resolveBrowserProxyServer(
   env: Record<string, string | undefined>,
   configProxy?: PilotProxyConfig,
 ): { server: string; source: BrowserProxySource } | undefined {
-  const explicit = cleanEnvValue(env.PILOTDECK_BROWSER_PROXY_SERVER);
+  const explicit = cleanEnvValue(env.EASTYUNDESK_BROWSER_PROXY_SERVER);
   if (explicit) {
     if (/^(0|false|off|none|direct)$/i.test(explicit)) return undefined;
     return { server: explicit, source: "browser-env" };
   }
-  if (/^(1|true|on|yes)$/i.test(cleanEnvValue(env.PILOTDECK_BROWSER_PROXY_FROM_ENV) ?? "")) {
+  if (/^(1|true|on|yes)$/i.test(cleanEnvValue(env.EASTYUNDESK_BROWSER_PROXY_FROM_ENV) ?? "")) {
     const envProxy = (
-      cleanEnvValue(env.PILOTDECK_PROXY)
+      cleanEnvValue(env.EASTYUNDESK_PROXY)
       ?? cleanEnvValue(env.https_proxy)
       ?? cleanEnvValue(env.HTTPS_PROXY)
       ?? cleanEnvValue(env.http_proxy)
@@ -2129,7 +2129,7 @@ function resolveBrowserProxyBypass(
   configProxy: PilotProxyConfig | undefined,
   proxySource: BrowserProxySource,
 ): string {
-  const explicit = cleanEnvValue(env.PILOTDECK_BROWSER_PROXY_BYPASS);
+  const explicit = cleanEnvValue(env.EASTYUNDESK_BROWSER_PROXY_BYPASS);
   if (explicit) return explicit;
   const noProxy = cleanEnvValue(env.no_proxy) ?? cleanEnvValue(env.NO_PROXY);
   const configNoProxy = proxySource === "config" ? cleanEnvValue(configProxy?.noProxy) : undefined;

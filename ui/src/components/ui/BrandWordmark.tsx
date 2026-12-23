@@ -3,7 +3,7 @@ import { wordmarkDark, wordmarkLight } from '../../../../apps/desktop/src/brand'
 
 export default function BrandWordmark({ className }: { className?: string }) {
   return (
-    <span className={cn('brand-wordmark', className)} role="img" aria-label="PilotDeck">
+    <span className={cn('brand-wordmark', className)} role="img" aria-label="EastYunDesk">
       <img
         className="brand-wordmark-image brand-wordmark-light"
         src={wordmarkLight}

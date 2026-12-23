@@ -6,13 +6,13 @@ import { findCanonicalProjectRoot } from "../session/worktree/findCanonicalProje
 
 export type PilotPathEnv = Record<string, string | undefined>;
 
-export const DEFAULT_PILOT_HOME = "~/.pilotdeck";
-export const PILOT_CONFIG_FILE_NAME = "pilotdeck.yaml";
-export const PILOT_PROJECT_DIR_NAME = ".pilotdeck";
+export const DEFAULT_PILOT_HOME = "~/.eastyundesk";
+export const EASTYUN_CONFIG_FILE_NAME = "eastyundesk.yaml";
+export const EASTYUN_PROJECT_DIR_NAME = ".eastyundesk";
 
 /** Keep project-local runtime data untracked, including before Git is initialized. */
 export function ensurePilotProjectGitIgnore(projectRoot: string, createDirectory = true): void {
-  const directory = resolve(projectRoot, PILOT_PROJECT_DIR_NAME);
+  const directory = resolve(projectRoot, EASTYUN_PROJECT_DIR_NAME);
   if (!createDirectory && !existsSync(directory)) return;
   try {
     mkdirSync(directory, { recursive: true });
@@ -24,7 +24,7 @@ export function ensurePilotProjectGitIgnore(projectRoot: string, createDirectory
     if (lastRule === "*") return;
     // Append so existing comments and rules remain intact; the final rule ignores
     // this file too. Later session reads do not change its content or timestamps.
-    appendFileSync(ignorePath, `${content && !content.endsWith("\n") ? "\n" : ""}# PilotDeck internal files\n*\n`, "utf8");
+    appendFileSync(ignorePath, `${content && !content.endsWith("\n") ? "\n" : ""}# EastYunDesk internal files\n*\n`, "utf8");
   } catch (error) {
     // Session history and Git status remain readable in read-only workspaces.
     if (!["EACCES", "EPERM", "EROFS"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
@@ -39,15 +39,15 @@ export type PilotExtensionPaths = {
 };
 
 export function resolvePilotHome(env: PilotPathEnv = process.env): string {
-  return normalizeHomePath(env.PILOT_HOME ?? DEFAULT_PILOT_HOME);
+  return normalizeHomePath(env.EASTYUN_HOME ?? DEFAULT_PILOT_HOME);
 }
 
 export function getPilotConfigFilePath(pilotHome: string): string {
-  return resolve(pilotHome, PILOT_CONFIG_FILE_NAME);
+  return resolve(pilotHome, EASTYUN_CONFIG_FILE_NAME);
 }
 
 export function getPilotProjectConfigFilePath(projectRoot: string): string {
-  return resolve(projectRoot, PILOT_PROJECT_DIR_NAME, PILOT_CONFIG_FILE_NAME);
+  return resolve(projectRoot, EASTYUN_PROJECT_DIR_NAME, EASTYUN_CONFIG_FILE_NAME);
 }
 
 export function getPilotMemoryRootDir(pilotHome: string): string {
@@ -78,8 +78,8 @@ export function getPilotExtensionPaths(projectRoot: string, pilotHome: string): 
   return {
     globalPluginsDir: resolve(pilotHome, "plugins"),
     globalSkillsDir: resolve(pilotHome, "skills"),
-    projectPluginsDir: resolve(projectRoot, PILOT_PROJECT_DIR_NAME, "plugins"),
-    projectSkillsDir: resolve(projectRoot, PILOT_PROJECT_DIR_NAME, "skills"),
+    projectPluginsDir: resolve(projectRoot, EASTYUN_PROJECT_DIR_NAME, "plugins"),
+    projectSkillsDir: resolve(projectRoot, EASTYUN_PROJECT_DIR_NAME, "skills"),
   };
 }
 
