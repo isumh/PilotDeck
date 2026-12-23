@@ -62,7 +62,7 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  EASTYUNDESK_UPDATE_REPOSITORY: ${{ github.repository }}
+  PILOTDECK_UPDATE_REPOSITORY: ${{ github.repository }}
 
 jobs:
   assets:
