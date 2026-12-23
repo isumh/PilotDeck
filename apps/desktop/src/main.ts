@@ -1215,10 +1215,7 @@ function desktopMenuTemplate() {
         } else if (action === "about") {
           if (mainWindow && !mainWindow.isDestroyed()) void showDesktopAbout(mainWindow).catch(error => console.error("Desktop about dialog failed", error));
         } else {
-          const operation = action === "docs"
-            ? shell.openExternal("https://pilotdeck.openbmb.cn/pilotdeck.github.io/docs/introduction")
-            : action === "issues" ? shell.openExternal("https://github.com/OpenBMB/PilotDeck/issues")
-              : shell.openPath(runtime?.getLogPath() || app.getPath("logs"));
+          const operation = shell.openPath(runtime?.getLogPath() || app.getPath("logs"));
           void operation.catch(error => console.error("Desktop help action failed", error));
         }
       },

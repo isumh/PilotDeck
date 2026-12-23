@@ -5,7 +5,7 @@ import { commandEnabled, emptyMenuState, type DesktopCommand, type DesktopMenuSt
 export type MenuActions = {
   state?: DesktopMenuState;
   dispatch?: (command: DesktopCommand) => void;
-  help?: (action: 'docs' | 'issues' | 'logs' | 'version' | 'about') => void;
+  help?: (action: 'logs' | 'version' | 'about') => void;
 };
 
 /** Native roles preserve platform editing, window management and shortcuts. */
@@ -31,7 +31,7 @@ export function buildApplicationMenu(
   const quit: MenuItemConstructorOptions = platform === 'win32' && requestQuit
     ? { id: 'quit', label: text('退出', 'Exit'), accelerator: 'Ctrl+Q', click: requestQuit }
     : { ...item('quit', '退出 EastYunDesk', 'Quit EastYunDesk'), id: 'quit' };
-  const help = (id: 'docs' | 'issues' | 'logs' | 'version', zh: string, en: string): MenuItemConstructorOptions => ({
+  const help = (id: 'logs' | 'version', zh: string, en: string): MenuItemConstructorOptions => ({
     id: `help-${id}`, label: text(zh, en), click: () => actions.help?.(id),
   });
   return [
@@ -72,7 +72,6 @@ export function buildApplicationMenu(
       item('front', '全部置于前面', 'Bring All to Front'),
     ] }] : []),
     { id: 'menu-help', label: text('帮助', mac ? 'Help' : '&Help'), role: 'help', submenu: [
-      help('docs', '使用文档', 'Documentation'), help('issues', '反馈问题／功能建议…', 'Report an Issue / Suggest a Feature…'), separator,
       help('logs', '打开日志文件', 'Open Log File'), help('version', '复制版本信息', 'Copy Version Information'),
       ...(!mac ? [separator, updates, about] : []),
     ] },

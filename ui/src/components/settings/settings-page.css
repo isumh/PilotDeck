@@ -194,6 +194,17 @@
   color: var(--brand-strong);
 }
 
+:where(.eastyundesk-settings-app) .nav-item:disabled,
+.eastyundesk-settings-app button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+:where(.eastyundesk-settings-app) .nav-item:disabled svg {
+  opacity: 0.5;
+}
+
 :where(.eastyundesk-settings-app) .nav-item .nav-dot {
   width: 6px;
   height: 6px;

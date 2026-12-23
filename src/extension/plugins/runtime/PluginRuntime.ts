@@ -1,5 +1,6 @@
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { isSkillEnabled, readSkillPreferences } from "../../skills/skillPreferences.js";
+import { isHiddenBuiltinSkill } from "../../skills/hiddenBuiltinSkills.js";
 import { resolvePluginDirectories } from "../discovery/PluginDirectoryResolver.js";
 import { discoverPluginPaths, discoverSkillPaths } from "../discovery/discoverLocalPlugins.js";
 import { loadPluginFromPath, loadSkillFromPath } from "../loading/PluginLoader.js";
@@ -203,6 +204,8 @@ export class PluginRuntime {
       const scope = this.options.builtinSkillsRoot && parent === resolve(this.options.builtinSkillsRoot) ? "builtin"
         : parent === resolve(paths.globalSkillsDir) ? "user"
           : parent === resolve(paths.projectSkillsDir) ? "project" : null;
+      // §3: hide built-in skills on the hidden list.
+      if (scope === "builtin" && isHiddenBuiltinSkill(plugin.name)) return false;
       return !scope || isSkillEnabled(preferences, { scope, slug: plugin.name, projectKey: this.options.projectRoot });
     });
   }
@@ -240,7 +243,10 @@ export class PluginRuntime {
         discovered.map((plugin) => loadPluginFromPath(plugin.path, plugin.source).catch(() => undefined)),
       ),
       Promise.all(
-        discoveredSkills.map((s) => loadSkillFromPath(s.path, s.source).catch(() => undefined)),
+        // §3: hidden built-in skills are filtered out of plugin discovery.
+        discoveredSkills
+          .filter((s) => !(s.source === "builtin" && isHiddenBuiltinSkill(basename(s.path))))
+          .map((s) => loadSkillFromPath(s.path, s.source).catch(() => undefined)),
       ),
     ]);
     const plugins = [
