@@ -41,7 +41,7 @@
     "typescript": "^5.9.3"
   },
   "build": {
-    "appId": "cn.pilotdeck.desktop",
+    "appId": "cn.eastyundesk.desktop",
     "productName": "EastYunDesk",
     "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
     "compression": "maximum",

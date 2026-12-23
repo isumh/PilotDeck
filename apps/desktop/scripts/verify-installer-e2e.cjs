@@ -52,7 +52,7 @@ const { installerLanguages } = require('../package.json').build.nsis;
     const uiTests = path.join(root, 'installer-ui-tests.exe');
     run(compiler, ['/nologo', '/target:exe', `/out:${uiTests}`, path.join(__dirname, 'fixtures', 'installer-ui-tests.cs')]);
     const config = {
-      appId: `cn.pilotdeck.test.${name}`, productName, electronVersion: '42.3.3',
+      appId: `cn.eastyundesk.test.${name}`, productName, electronVersion: '42.3.3',
       directories: { output: path.join(root, 'artifacts') },
       win: { signAndEditExecutable: false },
       nsis: {

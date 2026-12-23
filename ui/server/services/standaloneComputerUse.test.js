@@ -9,7 +9,7 @@ import { createComputerUseService } from './computerUse.js';
 const directories = [];
 afterEach(() => { for (const directory of directories.splice(0)) fs.rmSync(directory, { recursive: true, force: true }); });
 function setup({ platform = 'darwin', running = true, grants = true, owner, version = '0.34.1', binaryMissing = false, managed = false, desktop = false } = {}) {
-  owner ??= managed ? 'cn.pilotdeck.computer-use' : 'com.trycua.driver';
+  owner ??= managed ? 'cn.eastyundesk.computer-use' : 'com.trycua.driver';
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-cua-web-test-')); directories.push(home);
   const binary = path.join(home, managed && platform === 'darwin' ? 'EastYunDesk Computer Use.app/Contents/MacOS/cua-driver' : 'cua-driver');
   fs.mkdirSync(path.dirname(binary), { recursive: true }); fs.writeFileSync(binary, 'fixture');
@@ -31,7 +31,7 @@ function setup({ platform = 'darwin', running = true, grants = true, owner, vers
     else if (_binary === '/usr/bin/mkfifo') { fs.writeFileSync(args.at(-1), ''); value = ''; }
     else if (_binary === 'open') {
       if (args.includes('permissions')) {
-        fs.writeFileSync(args[args.indexOf('--result-file') + 1], JSON.stringify({ accessibility: grants, screen_recording: grants, host_bundle_id: 'cn.pilotdeck.computer-use' }));
+        fs.writeFileSync(args[args.indexOf('--result-file') + 1], JSON.stringify({ accessibility: grants, screen_recording: grants, host_bundle_id: 'cn.eastyundesk.computer-use' }));
       } else { running = true; started = true; }
       value = '';
     } else value = JSON.stringify({ checks: [{ name: 'bundle_identity', status: 'pass', data: { bundle_identifier: owner, identity_source: 'parent_application', executable_path: fs.realpathSync(binary) } }] });
@@ -47,7 +47,7 @@ function setup({ platform = 'darwin', running = true, grants = true, owner, vers
     macRuntimeResolver: async () => {
       if (binaryMissing) throw new Error('Native component missing');
       return { binary: fs.realpathSync(binary), app: path.dirname(path.dirname(path.dirname(fs.realpathSync(binary)))),
-        bundleId: 'cn.pilotdeck.computer-use', permissionOwner: 'EastYunDesk Computer Use', probeSupported: true };
+        bundleId: 'cn.eastyundesk.computer-use', permissionOwner: 'EastYunDesk Computer Use', probeSupported: true };
     } });
   const descriptor = () => JSON.parse(fs.readFileSync(controller.mcpConfigPath, 'utf8')).mcpServers;
   return { home, env, binary, execute, child, spawn, controller, descriptor, probe,
@@ -71,7 +71,7 @@ describe('native computer use for Web and macOS desktop', () => {
     } finally { await service.stop(); }
   });
   it.each([false, true])('never accepts Electron/main-app grants as helper grants (desktop=%s)', async desktop => {
-    const { controller, env, descriptor } = setup({ managed: true, running: false, grants: true, owner: 'cn.pilotdeck.desktop', desktop });
+    const { controller, env, descriptor } = setup({ managed: true, running: false, grants: true, owner: 'cn.eastyundesk.desktop', desktop });
     const service = createComputerUseService({ env, platform: 'darwin', standaloneFactory: () => controller });
     try {
       expect((await service.setEnabled(true)).phase).toBe('error');

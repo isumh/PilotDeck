@@ -41,7 +41,7 @@ const { build } = require(path.join(projectDir, 'package.json'));
     assert.ok(launchSection);
     const script = "Unicode true\n" + generator.build() + `
 !define PRODUCT_NAME "EastYunDesk"
-!define APP_ID "cn.pilotdeck.test"
+!define APP_ID "cn.eastyundesk.test"
 !define PRODUCT_FILENAME "EastYunDesk"
 !define VERSION "2026.907.0"
 !define PROJECT_DIR "${fixtureDir}"

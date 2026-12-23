@@ -28,7 +28,7 @@ SilentInstall silent
 ${generator.build()}
 !define PRODUCT_NAME "EastYunDesk"
 !define PRODUCT_FILENAME "EastYunDesk"
-!define APP_ID "cn.pilotdeck.test"
+!define APP_ID "cn.eastyundesk.test"
 !define VERSION "2026.1102.0"
 !define PROJECT_DIR "${path.resolve(__dirname, '..')}"
 !include "${path.resolve(__dirname, '../resources/installer.nsh')}"
@@ -62,7 +62,7 @@ SectionEnd
       encoding: 'utf8', windowsHide: true, env: { ...process.env, PD_TEST_SHORTCUT: link }, timeout: 30000,
     }));
     assert.equal(result.target.toLowerCase(), path.join(app, 'EastYunDesk.exe').toLowerCase());
-    assert.equal(result.id, 'cn.pilotdeck.test');
+    assert.equal(result.id, 'cn.eastyundesk.test');
     assert.ok(result.icon.toLowerCase().startsWith(result.target.toLowerCase()));
     console.log('PASS: real desktop shortcut target, icon and AppUserModelID; Unicode paths; no user desktop modified.');
   } finally {

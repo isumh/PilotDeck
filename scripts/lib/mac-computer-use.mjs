@@ -5,7 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-export const MAC_HOST_ID = 'cn.pilotdeck.computer-use';
+export const MAC_HOST_ID = 'cn.eastyundesk.computer-use';
 export const MAC_DEV_HOST_ID = `${MAC_HOST_ID}.dev`;
 export const MAC_SIGNING_TEAM = '77Y5JFSH6H';
 export const MAC_APP_NAME = 'EastYunDesk Computer Use.app';

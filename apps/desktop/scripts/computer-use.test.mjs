@@ -17,7 +17,7 @@ const execute = promisify(execFile);
 const compiled = ts.transpileModule(fs.readFileSync(new URL('../src/computerUse.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
 }).outputText;
-function setup({ permissions = true, bundleId = 'cn.pilotdeck.desktop', permissionApplication = false, stallStart = false } = {}) {
+function setup({ permissions = true, bundleId = 'cn.eastyundesk.desktop', permissionApplication = false, stallStart = false } = {}) {
   const originalDisplay = process.env.DISPLAY;
   if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) process.env.DISPLAY = ':fixture';
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-cua-test-'));

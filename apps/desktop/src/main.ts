@@ -87,7 +87,7 @@ let updateOrigin: string | null = null;
 let desktopTray: ReturnType<typeof createDesktopTray> | null = null;
 let companion: ReturnType<typeof createDesktopCompanion> | undefined;
 
-const APP_ID = "cn.pilotdeck.desktop";
+const APP_ID = "cn.eastyundesk.desktop";
 const APP_ICONS: Partial<Record<NodeJS.Platform, string>> = {
   darwin: "icon-mac.png",
   win32: "icon.ico",
