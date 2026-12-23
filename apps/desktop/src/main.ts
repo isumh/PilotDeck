@@ -1024,9 +1024,30 @@ async function killProcessTree(child: ChildProcess): Promise<void> {
   await stopProcessTree(child);
 }
 
+// §7: Auto-update is disabled for the EastYunDesk deployment. The
+// update controller is never instantiated; IPC handlers return a static
+// "disabled" status instead. `updateController` is kept as `null` so the
+// existing type annotations remain valid without importing
+// `createUpdateController`'s return type.
+const UPDATES_ENABLED = false;
+
 let updateController: ReturnType<typeof createUpdateController> | null = null;
+// §7: Static stub returned by getUpdateController when auto-update is
+// disabled. Every method resolves immediately so the UI can render a
+// consistent "up to date / disabled" state without touching the network.
+const disabledUpdates = {
+  check: async () => ({ upToDate: true, hasUpdate: false, checkUnavailable: true, reason: 'disabled' as const, canDownload: false }),
+  status: () => ({ state: 'idle' as const, bytesPerSecond: 0, reason: 'disabled' as const }),
+  start: async () => ({ state: 'idle' as const, bytesPerSecond: 0, reason: 'disabled' as const }),
+  cancel: async () => ({ state: 'idle' as const, bytesPerSecond: 0, reason: 'disabled' as const }),
+  pause: () => ({ state: 'idle' as const, bytesPerSecond: 0, reason: 'disabled' as const }),
+  resume: () => ({ state: 'idle' as const, bytesPerSecond: 0, reason: 'disabled' as const }),
+  wait: () => null,
+};
+
 function getUpdateController() {
   if (updateController) return updateController;
+  if (!UPDATES_ENABLED) return disabledUpdates;
   // Node bundled with Electron supports require(ESM). Reuse the same release
   // discovery module as Web, from the packaged runtime outside app.asar.
   const releases = require(path.join(resolveRuntimeRoot(), "ui/server/services/releaseService.js"));

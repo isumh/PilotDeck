@@ -44,6 +44,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [needsSetup, setNeedsSetup] = useState(false);
   const [authStatusError, setAuthStatusError] = useState<string | null>(null);
   const [modelConfiguration, setModelConfiguration] = useState<ModelConfigurationState>({ state: 'loading' });
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [gatewayRuntime, setGatewayRuntime] = useState<GatewayRuntimeState>({ state: 'unmanaged' });
   const [error, setError] = useState<string | null>(null);
 
@@ -74,6 +75,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       if (payload?.configuration) {
         setModelConfiguration(payload.configuration);
+        setHasCompletedOnboarding(Boolean(payload.hasCompletedOnboarding));
         setGatewayRuntime(payload.gateway ?? { state: 'unmanaged' });
         return;
       }
@@ -312,7 +314,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isLoading,
       needsSetup,
       authStatusError,
-      hasCompletedOnboarding: modelConfiguration.state === 'ready' || modelConfiguration.state === 'empty',
+      hasCompletedOnboarding: hasCompletedOnboarding || modelConfiguration.state === 'ready' || modelConfiguration.state === 'empty',
       modelConfiguration,
       gatewayRuntime,
       error,

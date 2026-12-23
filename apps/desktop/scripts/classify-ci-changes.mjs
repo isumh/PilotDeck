@@ -8,7 +8,7 @@ const platforms = ['linux', 'macos', 'windows'];
 const helperTests = new Set([
   'appearance', 'appearance-storage', 'benchmark-fixtures', 'create-release-manifest',
   'desktop-about', 'desktop-smoke-workflow', 'detect-release', 'notifications',
-  'release-version', 'retry-release-build', 'set-ci-version', 'verify-release-assets',
+  'release-version', 'set-ci-version', 'verify-release-assets',
   'workflow-boundaries',
 ].map(name => 'apps/desktop/scripts/' + name + '.test.mjs'));
 const checksOnly = file => helperTests.has(file)

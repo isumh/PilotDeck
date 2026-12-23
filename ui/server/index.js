@@ -150,6 +150,7 @@ import {
     getSpreadsheetSheetPreviewPdf,
 } from './services/spreadsheetPreview.js';
 import { startEastYunDeskConfigWatcher, stopEastYunDeskConfigWatcher } from './services/eastyundeskConfigWatcher.js';
+import { ensureDefaultEastYunDeskConfigFile, readEastYunDeskConfigFile } from './services/eastyundeskConfig.js';
 import { getAlwaysOnDashboardEvents } from './services/always-on-events.js';
 import agentRoutes from './routes/agent.js';
 import updateRoutes from './routes/update.js';
@@ -3773,9 +3774,26 @@ async function ensureLocalUserWhenAuthDisabled() {
     console.log(`${c.info('[INFO]')} Web UI login is disabled. Using built-in user. Set EASTYUNDESK_DISABLE_LOCAL_AUTH=0 to require username/password.`);
 }
 
+// §6: If a config file already existed before startup (existing install),
+// mark all existing users as having completed onboarding so the wizard does
+// not reappear. New installs get the three-step wizard.
+function backfillOnboardingCompletion(configExistedBefore) {
+    if (!configExistedBefore) return;
+    try {
+        const { db } = require('./database/db.js');
+        db.prepare('UPDATE users SET has_completed_onboarding = 1 WHERE has_completed_onboarding = 0').run();
+    } catch (error) {
+        console.error('[WARN] Failed to backfill onboarding completion:', error instanceof Error ? error.message : String(error));
+    }
+}
+
 // Initialize database and start server
 async function startServer() {
     try {
+        // §6: ensure the default config file exists before anything reads it.
+        const configExistedBefore = readEastYunDeskConfigFile().exists;
+        ensureDefaultEastYunDeskConfigFile();
+        backfillOnboardingCompletion(configExistedBefore);
         await startServerAfterStartup({
             startupFn: async () => {
                 await computerUse.initialize();

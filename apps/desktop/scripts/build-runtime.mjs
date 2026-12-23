@@ -294,7 +294,7 @@ function prepareRuntimeTree(installEnv = process.env) {
   writeFileSync(
     resolve(runtimeRoot, "ui", "package.json"),
     `${JSON.stringify({
-      name: "eastyundesk-ui-runtime",
+      name: "eastyun-desk-ui-runtime",
       version: uiPackage.version,
       private: true,
       type: "module",
@@ -534,7 +534,7 @@ if (process.env.EASTYUNDESK_DESKTOP_SKIP_RUNTIME_BUILD !== "1") {
     run(process.execPath, [resolve(repoRoot, "scripts/check-ui-build-graph.mjs")], repoRoot);
   } else {
     runPnpm(
-      ["--dir", repoRoot, "--filter", "eastyundesk-ui", "run", "build"],
+      ["--dir", repoRoot, "--filter", "eastyun-desk-ui", "run", "build"],
       repoRoot,
       { ...process.env, VITE_EASTYUNDESK_DESKTOP_BUILD: DESKTOP_BUILD },
     );

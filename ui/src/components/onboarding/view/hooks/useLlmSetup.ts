@@ -10,6 +10,11 @@ import type { LlmSetupController, ModelImageSupport, ModelListStatus, ModelTestS
 
 type UseLlmSetupOptions = {
   onSaved?: () => void | Promise<void>;
+  /**
+   * §6: Pre-selects a provider for the onboarding connection step, skipping the
+   * provider picker. When omitted, defaults to `DEFAULT_PROVIDER`.
+   */
+  initialProvider?: CatalogProvider;
 };
 
 const IDLE_MODEL_TEST: ModelTestState = { status: 'idle', message: '', testId: '' };
@@ -22,9 +27,9 @@ function validEndpoint(value: string) {
   }
 }
 
-export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSetupController {
+export default function useLlmSetup({ onSaved, initialProvider }: UseLlmSetupOptions = {}): LlmSetupController {
   const { t, i18n } = useTranslation('onboarding');
-  const [selectedProvider, setSelectedProvider] = useState<CatalogProvider | null>(DEFAULT_PROVIDER);
+  const [selectedProvider, setSelectedProvider] = useState<CatalogProvider | null>(initialProvider ?? DEFAULT_PROVIDER);
   const [modelIds, setModelIds] = useState<string[]>([]);
   const [apiKey, setApiKey] = useState('');
   const [customUrl, setCustomUrl] = useState('');
@@ -66,6 +71,7 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
     && effectiveUrl === selectedProvider.defaultUrl,
   );
   const apiKeyInputRequired = selectedProviderRequiresApiKey && !hasEnvironmentApiKeyFallback;
+  const hasUsableApiKeyFlag = hasUsableApiKey(apiKey) || hasEnvironmentApiKeyFallback;
   const modelListRequiresApiKey = selectedProvider?.modelListRequiresApiKey === true;
   const canFetchModels = Boolean(
     selectedProvider
@@ -571,6 +577,7 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
     effectiveProviderId,
     selectedProviderRequiresApiKey,
     hasEnvironmentApiKeyFallback,
+    hasUsableApiKey: hasUsableApiKeyFlag,
     apiKeyInputRequired,
     canFetchModels,
     canContinue,

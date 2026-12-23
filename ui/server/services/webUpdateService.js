@@ -220,7 +220,7 @@ export function createWebUpdateService({
 async function buildStagedWeb(root, progress, env) {
   const buildEnv = { ...env, PATH: `${path.dirname(process.execPath)}${path.delimiter}${env.PATH || ''}`, HUSKY: '0' };
   const run = (command, args) => runManagedCommand(command, args, { cwd: root, env: buildEnv, progress });
-  await run('pnpm', ['install', '--frozen-lockfile', '--filter', 'eastyundesk', '--filter', 'eastyundesk-ui']);
+  await run('pnpm', ['install', '--frozen-lockfile', '--filter', 'eastyun-desk', '--filter', 'eastyun-desk-ui']);
   await run('pnpm', ['run', 'build:web']);
 }
 

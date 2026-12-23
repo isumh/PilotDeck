@@ -237,24 +237,29 @@ if (process.argv.includes('--tray-second-instance')) {
       return;
     }
     if (scenario === 'update' || scenario === 'update-recovery') {
-      await window.webContents.executeJavaScript('window.eastyundeskDesktop.getUpdateStatus()');
-      assert.ok(updateOptions);
-      await updateOptions.prepareToInstall();
-      assert.equal(alive(runtimePid), false);
-      if (scenario === 'update') {
-        completedAssertions = true;
-        app.quit();
-        assert.equal(dialogs.length, 0, 'updater quit does not prompt again');
-        return;
-      }
-      await updateOptions.recoverRuntime();
-      await until(() => Number(fs.readFileSync(process.env.EASTYUNDESK_TRAY_TEST_PID, 'utf8')) !== runtimePid, 'failed install restarts runtime');
-      runtimePid = Number(fs.readFileSync(process.env.EASTYUNDESK_TRAY_TEST_PID, 'utf8'));
-      await until(() => !window.webContents.isLoading(), 'recovered UI loads');
-      app.quit();
-      await until(() => dialogs.length === 1, 'user quit protection restored after failed install');
+      // §7: Auto-update is disabled. The update IPC surface is lazy: every
+      // call returns an idle/disabled status without instantiating the
+      // controller or touching the network.
+      const status = await window.webContents.executeJavaScript('window.eastyundeskDesktop.getUpdateStatus()');
+      assert.equal(status.state, 'idle');
+      assert.equal(status.reason, 'disabled');
+      const check = await window.webContents.executeJavaScript('window.eastyundeskDesktop.checkUpdates()');
+      assert.equal(check.hasUpdate, false);
+      assert.equal(check.checkUnavailable, true);
+      assert.equal(check.canDownload, false);
+      // start/pause/resume/cancel are no-ops that return the same idle status
+      const start = await window.webContents.executeJavaScript('window.eastyundeskDesktop.startUpdate()');
+      assert.equal(start.state, 'idle');
+      const pause = await window.webContents.executeJavaScript('window.eastyundeskDesktop.pauseUpdate()');
+      assert.equal(pause.state, 'idle');
+      const resume = await window.webContents.executeJavaScript('window.eastyundeskDesktop.resumeUpdate()');
+      assert.equal(resume.state, 'idle');
+      // The runtime must still be alive — update IPC must not have stopped it.
+      assert.equal(alive(runtimePid), true);
+      assert.ok(!updateOptions, 'disabled updates never instantiate the controller');
       completedAssertions = true;
-      dialogs[0].resolve({ response: 1 });
+      app.quit();
+      assert.equal(dialogs.length, 0, 'disabled update path does not prompt');
       return;
     }
     if (scenario === 'stop-failure') {

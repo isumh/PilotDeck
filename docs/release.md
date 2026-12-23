@@ -98,19 +98,16 @@ Desktop updater tests run in the Desktop checks job with desktop dependencies.
 See [test selection and maintenance](testing.md) for local commands and
 guidance on keeping regression coverage focused.
 
-## Daily release policy
+## Release policy
 
-`.github/workflows/release.yml` runs every day at 02:00 Asia/Shanghai
-(18:00 UTC on the previous calendar day). It compares `main` with the commit in
-the latest unified release tag:
+The fork does not run a daily release pipeline. Installers are built
+on-demand via `.github/workflows/build-installer.yml` (push to `main` or
+`release/*`, plus `workflow_dispatch`) and the per-platform
+`desktop-linux.yml`, `desktop-macos.yml`, and `desktop-windows.yml`
+dispatch workflows. There is no automatic retry workflow; a failed
+build is re-run manually.
 
-- no production change: skip the release;
-- production change: build signed and notarized macOS installers, signed Windows
-  installers, Ubuntu DEBs, and RHEL-family RPMs for x64 and arm64, then publish one
-  dated GitHub Release;
-- repeated manual release on the same date: use `-r2`, `-r3`, and so on.
-
-Daily Release, Desktop Build and the packaging jobs in Desktop PR checks use
+Desktop Build and the packaging jobs in Desktop PR checks use
 `desktop-assets.yml`. The renderer and both Linux workspace workers build in
 parallel once per run. Each native job downloads the renderer for its exact
 commit and desktop version, checks its Vite manifest and builds the Gateway,
@@ -121,15 +118,10 @@ dispatches prepare the same assets before calling their respective
 artifact fails packaging. The macOS update feed and blockmap use the ZIP.
 The DMG remains the full installer.
 
-If the first Daily Release attempt fails only during builds,
-`.github/workflows/release-retry.yml` requests one automatic retry of the failed
-jobs on fresh runners. Successful platform builds and the original source SHA,
-release date, and revision are retained. Publishing proceeds after the retried
-builds succeed. Detection failures, publication failures, cancelled jobs, and
-second or later attempts are not automatically retried. The retry decision is
-recorded in the separate **Retry Release Build** workflow summary; both build
-attempts remain visible in the original run. This applies to scheduled and
-manually started Daily Release runs once the retry workflow is on `main`.
+If a build fails, re-run the failed job or dispatch the relevant
+`desktop-*.yml` workflow again. Successful platform builds and the
+original source SHA, release date, and revision are retained across
+retries within the same workflow run.
 
 Each platform upload can replace its own artifact when a failed build is retried,
 including when an earlier upload stored the artifact but failed before completing.

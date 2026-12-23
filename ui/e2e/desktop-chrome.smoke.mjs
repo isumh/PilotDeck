@@ -283,7 +283,8 @@ try {
     await expect(caption).toHaveCSS('height', '32px');
     await command('help-about');
     const firstAbout = await app.evaluate(() => global.chromeTest.about().dialogs.at(-1));
-    expect(firstAbout.detail).toContain('AGPL-3.0-only');
+    // §2 supplement: license/copyright/project website removed from dialog detail
+    expect(firstAbout.detail).not.toContain('AGPL-3.0-only');
     expect(firstAbout.detail).toContain('2026.930.0-test');
     expect(firstAbout.detail).toContain('abc123fixtur');
     await app.evaluate(() => { global.aboutResponse = 1; });
@@ -291,8 +292,9 @@ try {
     await expect.poll(() => app.evaluate(() => global.chromeTest.about().copiedVersion)).toContain('Commit: abc123fixture');
     await app.evaluate(() => { global.aboutResponse = 2; });
     await command('help-about');
-    await expect.poll(() => app.evaluate(() => global.chromeTest.about().openedWebsite)).toBe('https://github.com/OpenBMB/PilotDeck');
-    console.log('PASS: compact caption and rich About dialog, version copy and project link');
+    // §2 supplement: project website button removed; no website is opened
+    await expect.poll(() => app.evaluate(() => global.chromeTest.about().openedWebsite)).toBe('');
+    console.log('PASS: compact caption and rich About dialog, version copy');
   }
   if (process.env.EASTYUNDESK_CHROME_MANUAL === '1') {
     await page.evaluate(() => window.eastyundeskDesktop.setAppearance({ language: 'zh-CN', themeMode: 'light' }));

@@ -222,6 +222,13 @@ export const CATALOG_PROVIDERS: CatalogProvider[] = [
   },
 ];
 
+/**
+ * §6: Built-in default LLM provider. The onboarding wizard pre-selects this
+ * provider and hides the provider picker, so first-time users go straight to
+ * the connection (API key + test) step.
+ */
+export const BUILTIN_PROVIDER_ID = 'yna-llm';
+
 export function findCatalogProviderById(id: string): CatalogProvider | undefined {
   return CATALOG_PROVIDERS.find((p) => p.id === id);
 }

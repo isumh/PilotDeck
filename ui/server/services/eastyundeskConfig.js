@@ -39,6 +39,12 @@ const DEFAULT_CONFIG_PATH = path.join(EASTYUN_HOME_DIR, 'eastyundesk.yaml');
 const MASK = '********';
 const ENV_REFERENCE_PATTERN = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
 
+// §6: Built-in default LLM provider. First-time onboarding pre-selects this
+// provider; the user only needs to enter an API key and run a connection test.
+export const BUILTIN_PROVIDER_ID = 'yna-llm';
+export const BUILTIN_PROVIDER_URL = 'http://ai-gw.ceairyn.com/v1';
+export const BUILTIN_AGENT_MODEL = 'yna-llm/qwen3.8-27b';
+
 const SECRET_KEY_RE = /(api[_-]?key|token|secret|password|auth[_-]?token|access[_-]?token|bot[_-]?token|app[_-]?token|encoding[_-]?aes[_-]?key)$/i;
 const SECRET_EXACT_KEYS = new Set(['key', 'apiKey', 'api_key', 'authToken', 'accessToken']);
 const CATALOG_PROVIDER_DEFAULT_URLS = {
@@ -54,6 +60,7 @@ const CATALOG_PROVIDER_DEFAULT_URLS = {
   zhipu: 'https://api.z.ai/api/paas/v4',
   openrouter: 'https://openrouter.ai/api/v1',
   ollama: 'http://localhost:11434/v1',
+  [BUILTIN_PROVIDER_ID]: BUILTIN_PROVIDER_URL,
 };
 let configWriteQueue = Promise.resolve();
 const DEFAULT_CONFIG_SETTLE_MS = 250;
@@ -109,12 +116,23 @@ export function buildDefaultEastYunDeskConfig() {
     schemaVersion: CONFIG_VERSION,
     runtime: { python: { enabled: true } },
     agent: {
-      model: '',
+      model: BUILTIN_AGENT_MODEL,
       params: {},
       subagents: { default: 'inherit', params: {} },
     },
     model: {
-      providers: {},
+      providers: {
+        [BUILTIN_PROVIDER_ID]: {
+          protocol: 'openai-responses',
+          url: BUILTIN_PROVIDER_URL,
+          apiKey: '',
+          models: {
+            'qwen3.8-27b': {
+              capabilities: { maxContextTokens: 262144, maxOutputTokens: 32768 },
+            },
+          },
+        },
+      },
     },
     memory: {
       enabled: false,
@@ -291,7 +309,7 @@ export function resolveModel(config, ref, options = {}) {
 // ─── Validation ──────────────────────────────────────────────────────────────
 
 function allowsMissingApiKey(providerId) {
-  return providerId === 'ollama';
+  return providerId === 'ollama' || providerId === BUILTIN_PROVIDER_ID;
 }
 
 function validateProvider(id, provider, errors) {
@@ -832,6 +850,25 @@ export function readEastYunDeskConfigFile() {
 
 export function configRevision(raw) {
   return createHash('sha256').update(String(raw ?? '')).digest('hex');
+}
+
+/**
+ * §6: Write the default config file to disk if it does not already exist.
+ * Called at server startup so a fresh install has the built-in provider
+ * pre-configured (without an apiKey) and the onboarding wizard can detect
+ * a first-time setup. Returns true if the file was created.
+ */
+export function ensureDefaultEastYunDeskConfigFile() {
+  const configPath = getEastYunDeskConfigPath();
+  if (fs.existsSync(configPath)) return false;
+  const config = buildDefaultEastYunDeskConfig();
+  const dir = path.dirname(configPath);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  const raw = stringifyYaml(config, { indent: 2, lineWidth: 0 });
+  fs.writeFileSync(configPath, raw, 'utf8');
+  return true;
 }
 
 // Keep every config publisher on the same masked representation. The opaque

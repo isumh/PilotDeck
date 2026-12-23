@@ -843,7 +843,7 @@ router.post('/model-removal', async (req, res) => {
         });
       }
 
-      const source = diskRecord.exists && isRecord(diskRecord.rawYaml) ? diskRecord.rawYaml : diskRecord.config;
+      const source = diskRecord.config ?? diskRecord.rawYaml;
       const plan = planModelRemoval(source, target, { replacement });
       if (body.dryRun) return res.json(publicRemovalPlan(plan, revision));
       if (!baseRevision) {

@@ -18,8 +18,6 @@ on:
       - .npmrc
       - .github/workflows/desktop-*.yml
       - .github/workflows/remote-worker.yml
-      - .github/workflows/release.yml
-      - .github/workflows/release-retry.yml
   workflow_dispatch:
 
 permissions:

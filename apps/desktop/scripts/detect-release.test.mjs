@@ -77,7 +77,6 @@ for (const file of [
   ".github/workflows/desktop-package-windows.yml",
   ".github/workflows/desktop-build.yml", ".github/workflows/desktop-windows.yml",
   ".github/workflows/desktop-linux.yml", ".github/workflows/desktop-macos.yml",
-  ".github/workflows/release.yml", ".github/workflows/release-retry.yml",
 ]) {
   test(`production changes trigger a release: ${file}`, (t) => {
     const { git, commit, detect } = repository(t);

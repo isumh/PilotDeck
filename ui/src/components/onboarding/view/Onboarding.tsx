@@ -1,12 +1,11 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authenticatedFetch } from '../../../utils/api';
-import { ONBOARDING_STEP_IDS, type OnboardingStepId } from './constants';
+import { CONFIGURED_ONBOARDING_STEP_IDS, ONBOARDING_STEP_IDS, type OnboardingStepId } from './constants';
 import useLlmSetup from './hooks/useLlmSetup';
 import useOnboardingWorkspace from './hooks/useOnboardingWorkspace';
 import ConnectionStep from './subcomponents/ConnectionStep';
 import LanguageStep from './subcomponents/LanguageStep';
-import ProviderStep from './subcomponents/ProviderStep';
 import SetupSidebar from './subcomponents/SetupSidebar';
 import WorkspaceStep from './subcomponents/WorkspaceStep';
 import './Onboarding.css';
@@ -24,24 +23,37 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const llm = useLlmSetup();
   const workspace = useOnboardingWorkspace();
 
+  // §6: When the built-in provider already has an API key configured (existing
+  // installation that was upgraded, or the user re-entered onboarding), collapse
+  // to a 2-step flow: language → workspace, skipping the connection step.
+  const activeStepIds: readonly OnboardingStepId[] = llm.hasUsableApiKey ? CONFIGURED_ONBOARDING_STEP_IDS : ONBOARDING_STEP_IDS;
+
+  useEffect(() => {
+    // If the user lands on `connection` but the key is already usable, skip
+    // forward to the workspace step so they don't re-test a working connection.
+    if (currentStep === 'connection' && llm.hasUsableApiKey) {
+      setCurrentStep('workspace');
+    }
+  }, [currentStep, llm.hasUsableApiKey]);
+
   const goTo = useCallback((step: OnboardingStepId) => {
     setCompleteError('');
     setCurrentStep(step);
   }, []);
 
   const goBack = useCallback(() => {
-    const index = ONBOARDING_STEP_IDS.indexOf(currentStep);
+    const index = activeStepIds.indexOf(currentStep);
     if (index > 0) {
-      goTo(ONBOARDING_STEP_IDS[index - 1]);
+      goTo(activeStepIds[index - 1] as OnboardingStepId);
     }
-  }, [currentStep, goTo]);
+  }, [activeStepIds, currentStep, goTo]);
 
   const goNext = useCallback(() => {
-    const index = ONBOARDING_STEP_IDS.indexOf(currentStep);
-    if (index < ONBOARDING_STEP_IDS.length - 1) {
-      goTo(ONBOARDING_STEP_IDS[index + 1]);
+    const index = activeStepIds.indexOf(currentStep);
+    if (index < activeStepIds.length - 1) {
+      goTo(activeStepIds[index + 1] as OnboardingStepId);
     }
-  }, [currentStep, goTo]);
+  }, [activeStepIds, currentStep, goTo]);
 
   const handleConnectionContinue = useCallback(async () => {
     try {
@@ -95,16 +107,13 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   return (
     <main className="onboarding-shell prototype-shell desktop-prototype-shell" data-platform="desktop">
       <section className="onboarding-frame" aria-live="polite">
-        <SetupSidebar currentStep={currentStep} />
+        <SetupSidebar currentStep={currentStep} steps={activeStepIds} />
         <div className="setup-content">
           {currentStep === 'language' && (
             <LanguageStep onContinue={goNext} />
           )}
-          {currentStep === 'provider' && (
-            <ProviderStep llm={llm} onBack={goBack} onContinue={goNext} />
-          )}
           {currentStep === 'connection' && (
-            <ConnectionStep llm={llm} onBack={goBack} onContinue={handleConnectionContinue} />
+            <ConnectionStep llm={llm} onBack={goBack} onContinue={handleConnectionContinue} requirePassedTest />
           )}
           {currentStep === 'workspace' && (
             <WorkspaceStep
@@ -113,10 +122,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               progress={workspace.progress}
               isCreating={isFinishing || workspace.isCreating}
               onWorkspacePathChange={workspace.setWorkspacePath}
-              onGithubUrlChange={workspace.setGithubUrl}
-              onTokenModeChange={workspace.setTokenMode}
-              onSelectedGithubTokenChange={workspace.setSelectedGithubToken}
-              onNewGithubTokenChange={workspace.setNewGithubToken}
               onBack={goBack}
               onSkipChat={handleSkipChat}
               onFinish={handleFinish}
