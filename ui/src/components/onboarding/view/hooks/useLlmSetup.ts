@@ -10,6 +10,7 @@ import type { LlmSetupController, ModelImageSupport, ModelListStatus, ModelTestS
 
 type UseLlmSetupOptions = {
   onSaved?: () => void | Promise<void>;
+  initialProvider?: CatalogProvider | null;
 };
 
 const IDLE_MODEL_TEST: ModelTestState = { status: 'idle', message: '', testId: '' };
@@ -22,9 +23,9 @@ function validEndpoint(value: string) {
   }
 }
 
-export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSetupController {
+export default function useLlmSetup({ onSaved, initialProvider }: UseLlmSetupOptions = {}): LlmSetupController {
   const { t, i18n } = useTranslation('onboarding');
-  const [selectedProvider, setSelectedProvider] = useState<CatalogProvider | null>(DEFAULT_PROVIDER);
+  const [selectedProvider, setSelectedProvider] = useState<CatalogProvider | null>(initialProvider ?? DEFAULT_PROVIDER);
   const [modelIds, setModelIds] = useState<string[]>([]);
   const [apiKey, setApiKey] = useState('');
   const [customUrl, setCustomUrl] = useState('');

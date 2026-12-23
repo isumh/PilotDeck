@@ -1,5 +1,6 @@
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { isSkillEnabled, readSkillPreferences } from "../../skills/skillPreferences.js";
+import { isHiddenBuiltinSkill } from "../../skills/hiddenBuiltinSkills.js";
 import { resolvePluginDirectories } from "../discovery/PluginDirectoryResolver.js";
 import { discoverPluginPaths, discoverSkillPaths } from "../discovery/discoverLocalPlugins.js";
 import { loadPluginFromPath, loadSkillFromPath } from "../loading/PluginLoader.js";
@@ -228,7 +229,7 @@ export class PluginRuntime {
           : []),
         { path: paths.globalSkillsDir, source: "global" },
         { path: paths.projectSkillsDir, source: "project" },
-      ]),
+      ]).then((paths) => paths.filter((s) => !(s.source === "builtin" && isHiddenBuiltinSkill(basename(s.path))))),
       Promise.all(
         (this.options.builtinPlugins ?? []).map((plugin) =>
           loadPluginFromPath(plugin.path, "builtin").catch(() => plugin),

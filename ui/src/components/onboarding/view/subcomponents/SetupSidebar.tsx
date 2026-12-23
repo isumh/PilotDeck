@@ -4,11 +4,13 @@ import { ShieldCheckIcon, StepCheckIcon } from './icons';
 
 type SetupSidebarProps = {
   currentStep: OnboardingStepId;
+  steps?: readonly OnboardingStepId[];
 };
 
-export default function SetupSidebar({ currentStep }: SetupSidebarProps) {
+export default function SetupSidebar({ currentStep, steps = ONBOARDING_STEP_IDS }: SetupSidebarProps) {
   const { t } = useTranslation('onboarding');
-  const currentIndex = ONBOARDING_STEP_IDS.indexOf(currentStep);
+  const stepIds = steps;
+  const currentIndex = stepIds.indexOf(currentStep);
 
   return (
     <aside className="setup-sidebar">
@@ -19,7 +21,7 @@ export default function SetupSidebar({ currentStep }: SetupSidebarProps) {
         <p className="sidebar-kicker">{t('sidebar.kicker')}</p>
         <h2>{t('sidebar.title')}</h2>
         <ol className="progress-rail" aria-label={t('common:uiText.setupProgress')}>
-          {ONBOARDING_STEP_IDS.map((stepId, index) => {
+          {stepIds.map((stepId, index) => {
             const status = index < currentIndex ? 'done' : index === currentIndex ? 'active' : '';
             return (
               <li

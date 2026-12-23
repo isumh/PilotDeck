@@ -36,6 +36,14 @@ import { normalizeLogRetentionDays, setRuntimeLogRetention } from '@eastyundesk/
 const CONFIG_VERSION = 1;
 const EASTYUN_HOME_DIR = process.env.EASTYUN_HOME || path.join(os.homedir(), '.eastyundesk');
 const DEFAULT_CONFIG_PATH = path.join(EASTYUN_HOME_DIR, 'eastyundesk.yaml');
+
+// Built-in LLM provider shipped with every EastYunDesk installation. It uses
+// the OpenAI Responses protocol against the Eastyun AI gateway and ships a
+// default model but no apiKey — the user supplies the key during onboarding.
+export const BUILTIN_PROVIDER_ID = 'yna-llm';
+export const BUILTIN_PROVIDER_URL = 'http://ai-gw.ceairyn.com/v1';
+export const BUILTIN_AGENT_MODEL = 'yna-llm/qwen3.8-27b';
+
 const MASK = '********';
 const ENV_REFERENCE_PATTERN = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
 
@@ -109,12 +117,20 @@ export function buildDefaultEastYunDeskConfig() {
     schemaVersion: CONFIG_VERSION,
     runtime: { python: { enabled: true } },
     agent: {
-      model: '',
+      model: BUILTIN_AGENT_MODEL,
       params: {},
       subagents: { default: 'inherit', params: {} },
     },
     model: {
-      providers: {},
+      providers: {
+        [BUILTIN_PROVIDER_ID]: {
+          protocol: 'openai-responses',
+          url: BUILTIN_PROVIDER_URL,
+          models: {
+            'qwen3.8-27b': { displayName: 'Qwen3.8 27B' },
+          },
+        },
+      },
     },
     memory: {
       enabled: false,
@@ -159,6 +175,14 @@ export function buildDefaultEastYunDeskConfig() {
 export function normalizeEastYunDeskConfig(input) {
   const source = isRecord(input) ? input : {};
   const normalized = deepMerge(buildDefaultEastYunDeskConfig(), source);
+  // model.providers is a user-managed collection: the user's set fully replaces
+  // the default (built-in) providers rather than merging them. This keeps a
+  // saved config with explicit providers stable across read/save cycles while
+  // ensureDefaultEastYunDeskConfigFile still seeds the built-in provider on a
+  // fresh install.
+  if (isRecord(source.model?.providers)) {
+    normalized.model.providers = clone(source.model.providers);
+  }
   if (isRecord(normalized.memory)) Object.assign(normalized.memory, resolveMemoryScheduleConfig(source.memory));
   if (isRecord(normalized.webui?.runtime)) {
     normalized.webui.runtime.logRetentionDays = normalizeLogRetentionDays(normalized.webui.runtime.logRetentionDays);
@@ -291,7 +315,7 @@ export function resolveModel(config, ref, options = {}) {
 // ─── Validation ──────────────────────────────────────────────────────────────
 
 function allowsMissingApiKey(providerId) {
-  return providerId === 'ollama';
+  return providerId === 'ollama' || providerId === BUILTIN_PROVIDER_ID;
 }
 
 function validateProvider(id, provider, errors) {
@@ -834,6 +858,21 @@ export function configRevision(raw) {
   return createHash('sha256').update(String(raw ?? '')).digest('hex');
 }
 
+// Write the default config file when it does not yet exist on disk. Returns
+// true when a file was created, false when it already existed (or a parse
+// error prevented a safe write). Called once at server startup so a fresh
+// install boots with the built-in provider pre-configured.
+export function ensureDefaultEastYunDeskConfigFile() {
+  const record = readEastYunDeskConfigFile();
+  if (record.exists) return false;
+  if (record.parseError) return false;
+  const configPath = getEastYunDeskConfigPath();
+  fs.mkdirSync(path.dirname(configPath), { recursive: true });
+  const yaml = stringifyYaml(buildDefaultEastYunDeskConfig(), { lineWidth: 0 });
+  fs.writeFileSync(configPath, yaml, 'utf8');
+  return true;
+}
+
 // Keep every config publisher on the same masked representation. The opaque
 // revision is derived from the actual disk bytes so secret-only external edits
 // still invalidate an older settings draft.
@@ -962,8 +1001,20 @@ async function resolveConfigWritePath(configPath) {
 }
 
 function requireInitialModelConfiguration(raw) {
-  const validation = validateEastYunDeskConfig(parseYaml(raw));
-  const modelRef = normalizeString(process.env.EASTYUN_AGENT_MODEL) || validation.config.agent.model;
+  const parsed = parseYaml(raw);
+  // Only an explicitly configured model (not the built-in default) may create
+  // the config file via a background preferences update. The built-in provider
+  // is seeded by ensureDefaultEastYunDeskConfigFile at startup, not here.
+  const rawModelRef = normalizeString(parsed?.agent?.model);
+  const rawProviders = isRecord(parsed?.model?.providers) ? parsed.model.providers : {};
+  if (!rawModelRef || Object.keys(rawProviders).length === 0) {
+    throw configFileError(
+      'MODEL_CONFIGURATION_REQUIRED',
+      'Save a model configuration before creating the configuration file.',
+    );
+  }
+  const validation = validateEastYunDeskConfig(parsed);
+  const modelRef = normalizeString(process.env.EASTYUN_AGENT_MODEL) || rawModelRef;
   const selected = resolveModel(validation.config, modelRef, { allowMissing: true });
   if (!validation.valid || !selected || isBootstrapPlaceholderProvider(selected.providerId, selected.provider)) {
     throw configFileError(

@@ -1,12 +1,27 @@
 import {
   type CatalogProvider,
+  BUILTIN_PROVIDER_ID,
 } from '../../../shared/catalogProviders';
 
-export const ONBOARDING_STEP_IDS = ['language', 'provider', 'connection', 'workspace'] as const;
+export const ONBOARDING_STEP_IDS = ['language', 'connection', 'workspace'] as const;
 
 export type OnboardingStepId = (typeof ONBOARDING_STEP_IDS)[number];
 
 export const CUSTOM_PROVIDER_ID = '__custom__';
+
+// When the API key is already configured (returning user), the onboarding
+// wizard collapses to just language + workspace, skipping the connection test.
+export const CONFIGURED_ONBOARDING_STEP_IDS = ['language', 'workspace'] as const;
+
+export const BUILTIN_PROVIDER: CatalogProvider = {
+  id: BUILTIN_PROVIDER_ID,
+  displayName: 'Eastyun AI (yna-llm)',
+  protocol: 'openai-responses',
+  defaultUrl: 'http://ai-gw.ceairyn.com/v1',
+  models: [
+    { id: 'qwen3.8-27b', displayName: 'Qwen3.8 27B' },
+  ],
+};
 
 export const RESERVED_CUSTOM_PROVIDER_IDS = new Set([
   'anthropic',

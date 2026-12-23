@@ -38,8 +38,8 @@ it('routes product actions and platform-specific help without enabling missing c
       (entry.click as Function)();
       expect(commands.at(-1)).toBe(id);
     }
-    (items.find(item => item.id === 'help-docs')!.click as Function)();
-    expect(help.at(-1)).toBe('docs');
+    (items.find(item => item.id === 'help-logs')!.click as Function)();
+    expect(help.at(-1)).toBe('logs');
     const settingsSection = menu.find(section => (section.submenu as MenuItemConstructorOptions[]).some(item => item.id === 'settings'));
     expect(settingsSection?.label).toBe(platform === 'darwin' ? 'EastYunDesk' : '文件');
   }

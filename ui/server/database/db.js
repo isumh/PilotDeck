@@ -235,6 +235,14 @@ const userDb = {
     }
   },
 
+  listUsers: () => {
+    try {
+      return db.prepare('SELECT id, username, created_at, last_login FROM users WHERE is_active = 1').all();
+    } catch (err) {
+      throw err;
+    }
+  },
+
   updateGitConfig: (userId, gitName, gitEmail) => {
     try {
       const stmt = db.prepare('UPDATE users SET git_name = ?, git_email = ? WHERE id = ?');

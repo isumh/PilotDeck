@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { isImeEnterEvent } from "../../../../../utils/ime";
 import { cn } from "../../../../../lib/utils";
 import {
+  BUILTIN_PROVIDER_ID,
   findCatalogProviderById,
   type CatalogModel,
   type CatalogProvider,
@@ -465,7 +466,7 @@ export default function ProviderCard({
             className="button destructive-outline compact"
             type="button"
             onClick={() => openDeleteDialog("provider")}
-            disabled={saving || ownBusy}
+            disabled={saving || ownBusy || providerId === BUILTIN_PROVIDER_ID}
           >
             <TrashIcon /> {t("eastYunDeskConfig.actions.remove")}
           </button>

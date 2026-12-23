@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import {
+  BUILTIN_PROVIDER_ID,
   CATALOG_PROVIDERS,
   type CatalogProvider,
 } from "../../../../../shared/catalogProviders";
@@ -24,7 +25,7 @@ export default function CatalogPicker({
   const { t } = useTranslation("settings");
   if (!open) return null;
 
-  const available = CATALOG_PROVIDERS.filter((p) => !existingIds.has(p.id));
+  const available = CATALOG_PROVIDERS.filter((p) => !existingIds.has(p.id) && p.id !== BUILTIN_PROVIDER_ID);
 
   return (
     <div

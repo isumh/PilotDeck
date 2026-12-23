@@ -237,23 +237,27 @@ if (process.argv.includes('--tray-second-instance')) {
       return;
     }
     if (scenario === 'update' || scenario === 'update-recovery') {
-      await window.webContents.executeJavaScript('window.eastyundeskDesktop.getUpdateStatus()');
-      assert.ok(updateOptions);
-      await updateOptions.prepareToInstall();
-      assert.equal(alive(runtimePid), false);
-      if (scenario === 'update') {
-        completedAssertions = true;
-        app.quit();
-        assert.equal(dialogs.length, 0, 'updater quit does not prompt again');
-        return;
-      }
-      await updateOptions.recoverRuntime();
-      await until(() => Number(fs.readFileSync(process.env.EASTYUNDESK_TRAY_TEST_PID, 'utf8')) !== runtimePid, 'failed install restarts runtime');
-      runtimePid = Number(fs.readFileSync(process.env.EASTYUNDESK_TRAY_TEST_PID, 'utf8'));
-      await until(() => !window.webContents.isLoading(), 'recovered UI loads');
-      app.quit();
-      await until(() => dialogs.length === 1, 'user quit protection restored after failed install');
+      // Auto-update is disabled (UPDATES_ENABLED = false). The update IPC
+      // surface stays available but every method is a no-op stub; the real
+      // controller is never constructed, so updateOptions is never captured.
+      assert.equal(updateOptions, undefined, 'update controller is not constructed when updates are disabled');
+      const status = await window.webContents.executeJavaScript('window.eastyundeskDesktop.getUpdateStatus()');
+      assert.deepEqual(status, { state: 'idle', progress: 0 }, 'disabled update status is idle');
+      const checkResult = await window.webContents.executeJavaScript('window.eastyundeskDesktop.checkUpdates()');
+      assert.equal(checkResult.hasUpdate, false, 'disabled update check reports no update');
+      assert.equal(checkResult.checkUnavailable, false, 'disabled update check is not unavailable');
+      assert.equal(checkResult.latest, null, 'disabled update check has no latest release');
+      assert.equal(checkResult.canDownload, false, 'disabled update check cannot download');
+      assert.deepEqual(await window.webContents.executeJavaScript('window.eastyundeskDesktop.startUpdate()'), { state: 'idle', progress: 0 }, 'startUpdate is a no-op');
+      assert.deepEqual(await window.webContents.executeJavaScript('window.eastyundeskDesktop.pauseUpdate()'), { state: 'idle', progress: 0 }, 'pauseUpdate is a no-op');
+      assert.deepEqual(await window.webContents.executeJavaScript('window.eastyundeskDesktop.resumeUpdate()'), { state: 'idle', progress: 0 }, 'resumeUpdate is a no-op');
+      // Runtime keeps running, close hides the window, and quit protection still fires.
+      assert.equal(alive(runtimePid), true, 'runtime is still running with updates disabled');
       completedAssertions = true;
+      window.close();
+      await until(() => !window.isVisible(), 'close still hides the window with updates disabled');
+      app.quit();
+      await until(() => dialogs.length === 1, 'quit protection still fires with updates disabled');
       dialogs[0].resolve({ response: 1 });
       return;
     }

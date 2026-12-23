@@ -1,0 +1,100 @@
+name: Build Installer
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  EASTYUNDESK_UPDATE_REPOSITORY: ${{ github.repository }}
+  EASTYUNDESK_RELEASE_DATE: ${{ github.event.head_commit.timestamp || '' }}
+  EASTYUNDESK_COMMIT_SHA: ${{ github.sha }}
+
+jobs:
+  build:
+    name: ${{ matrix.os }}-${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            arch: x64
+            artifact-name: eastyundesk-installer-windows-x64
+            dist-script: dist:win:x64
+          - os: macos
+            runner: macos-latest
+            arch: arm64
+            artifact-name: eastyundesk-installer-macos-arm64
+            dist-script: dist:mac:arm64
+          - os: ubuntu
+            runner: ubuntu-latest
+            arch: x64
+            artifact-name: eastyundesk-installer-linux-x64
+            dist-script: dist:linux:x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      EASTYUNDESK_DESKTOP_NODE_ARCH: ${{ matrix.arch }}
+      EASTYUNDESK_DESKTOP_PREBUILT_UI: "true"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # node-pty has no prebuild for Linux CI runners; rebuild it so the
+      # Web Regression gateway does not crash on a missing pty.node binary.
+      - name: Rebuild node-pty (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pnpm --filter eastyun-desk-ui rebuild node-pty
+          node apps/desktop/scripts/verify-runtime-pty.cjs ui
+
+      - name: Build Web UI
+        run: pnpm -C ui run build
+
+      - name: Set desktop release metadata
+        working-directory: apps/desktop
+        run: node scripts/set-ci-version.mjs
+
+      - name: Package desktop installer
+        working-directory: apps/desktop
+        run: pnpm run ${{ matrix.dist-script }}
+
+      - name: Upload installer artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact-name }}
+          path: |
+            apps/desktop/dist-electron/*-setup.exe
+            apps/desktop/dist-electron/*.exe.blockmap
+            apps/desktop/dist-electron/latest.yml
+            apps/desktop/dist-electron/*.dmg
+            apps/desktop/dist-electron/*.dmg.blockmap
+            apps/desktop/dist-electron/*.zip
+            apps/desktop/dist-electron/*.zip.blockmap
+            apps/desktop/dist-electron/latest-mac.yml
+            apps/desktop/dist-electron/*.deb
+            apps/desktop/dist-electron/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 30

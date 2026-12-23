@@ -1024,8 +1024,25 @@ async function killProcessTree(child: ChildProcess): Promise<void> {
   await stopProcessTree(child);
 }
 
+const UPDATES_ENABLED = false;
+// Disabled-update stub returned when UPDATES_ENABLED is false. Untyped on
+// purpose: the "latest: null, reason: null" idle shape is not part of the
+// real controller's union type, and annotating it forces TS2322 and makes the
+// about page show "unavailable" instead of "up to date". Each method returns
+// `state: "idle" as const` so the status shape stays stable for consumers.
+const disabledUpdates = {
+  check: () => Promise.resolve({ current: { version: app.getVersion() }, latest: null, hasUpdate: false, canDownload: false, checkUnavailable: false, reason: null }),
+  status: () => ({ state: "idle" as const, progress: 0 }),
+  start: () => ({ state: "idle" as const, progress: 0 }),
+  cancel: () => ({ state: "idle" as const, progress: 0 }),
+  pause: () => ({ state: "idle" as const, progress: 0 }),
+  resume: () => ({ state: "idle" as const, progress: 0 }),
+  wait: () => Promise.resolve(undefined),
+};
+
 let updateController: ReturnType<typeof createUpdateController> | null = null;
 function getUpdateController() {
+  if (!UPDATES_ENABLED) return disabledUpdates;
   if (updateController) return updateController;
   // Node bundled with Electron supports require(ESM). Reuse the same release
   // discovery module as Web, from the packaged runtime outside app.asar.
@@ -1201,7 +1218,7 @@ function desktopAboutContext() {
 async function showDesktopAbout(owner: BrowserWindow): Promise<void> {
   await presentDesktopAbout(desktopAboutContext(), {
     showDialog: options => dialog.showMessageBox(owner, { ...options, icon: resolveAppIcon() }),
-    copy: text => clipboard.writeText(text), openWebsite: url => shell.openExternal(url),
+    copy: text => clipboard.writeText(text),
   });
 }
 
@@ -1215,11 +1232,7 @@ function desktopMenuTemplate() {
         } else if (action === "about") {
           if (mainWindow && !mainWindow.isDestroyed()) void showDesktopAbout(mainWindow).catch(error => console.error("Desktop about dialog failed", error));
         } else {
-          const operation = action === "docs"
-            ? shell.openExternal("https://pilotdeck.openbmb.cn/eastyundesk.github.io/docs/introduction")
-            : action === "issues" ? shell.openExternal("https://github.com/OpenBMB/PilotDeck/issues")
-              : shell.openPath(runtime?.getLogPath() || app.getPath("logs"));
-          void operation.catch(error => console.error("Desktop help action failed", error));
+          void shell.openPath(runtime?.getLogPath() || app.getPath("logs")).catch(error => console.error("Desktop help action failed", error));
         }
       },
     });

@@ -150,6 +150,7 @@ import {
     getSpreadsheetSheetPreviewPdf,
 } from './services/spreadsheetPreview.js';
 import { startEastYunDeskConfigWatcher, stopEastYunDeskConfigWatcher } from './services/eastyundeskConfigWatcher.js';
+import { ensureDefaultEastYunDeskConfigFile, readEastYunDeskConfigFile } from './services/eastyundeskConfig.js';
 import { getAlwaysOnDashboardEvents } from './services/always-on-events.js';
 import agentRoutes from './routes/agent.js';
 import updateRoutes from './routes/update.js';
@@ -3773,8 +3774,48 @@ async function ensureLocalUserWhenAuthDisabled() {
     console.log(`${c.info('[INFO]')} Web UI login is disabled. Using built-in user. Set EASTYUNDESK_DISABLE_LOCAL_AUTH=0 to require username/password.`);
 }
 
+// When the config file already existed before startup (a returning install with a
+// ready or previously-configured setup), mark every user's onboarding as
+// completed so the three-step wizard does not reappear. New installs (no config
+// file) leave onboarding incomplete and show the full wizard.
+function backfillOnboardingCompletion(configExistedBefore) {
+    if (!configExistedBefore) return;
+    try {
+        const configuration = runtimeCoordination.publishConfigurationState();
+        if (configuration.state !== 'ready' && configuration.state !== 'empty') return;
+        const users = userDb.listUsers?.() ?? [];
+        for (const user of users) {
+            if (user?.id != null && !userDb.hasCompletedOnboarding(user.id)) {
+                userDb.completeOnboarding(user.id);
+            }
+        }
+    } catch {
+        /* best-effort backfill; the onboarding-status route also derives the flag from configuration state */
+    }
+}
+
 // Initialize database and start server
 async function startServer() {
+    let configExistedBefore = false;
+    try {
+        configExistedBefore = readEastYunDeskConfigFile().exists;
+    } catch {
+        /* ignore: a missing/invalid config is handled below */
+    }
+    try {
+        ensureDefaultEastYunDeskConfigFile();
+    } catch (error) {
+        console.error(`${c.warn('[WARN]')} Failed to write default EastYunDesk config:`, error);
+    }
+    // When the config already existed before startup (returning install), mark
+    // onboarding as completed so the wizard does not reappear for ready configs.
+    if (configExistedBefore) {
+        try {
+            backfillOnboardingCompletion(configExistedBefore);
+        } catch (error) {
+            console.error(`${c.warn('[WARN]')} Failed to backfill onboarding completion:`, error);
+        }
+    }
     try {
         await startServerAfterStartup({
             startupFn: async () => {

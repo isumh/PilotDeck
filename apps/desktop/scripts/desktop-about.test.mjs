@@ -18,32 +18,29 @@ const { desktopAboutInfo, desktopAboutInformation, presentDesktopAbout } = load(
 const { buildApplicationMenu } = load('applicationMenu');
 const context = { language: 'en', appVersion: '1.0.0', metadata: { version: '2026.930.0', buildTime: '2026-09-30T04:00:00Z', commitSha: 'a'.repeat(40) },
   platform: 'win32', arch: 'x64', osRelease: '10.0.test', versions: { electron: '42', chrome: '142', node: '22' } };
-test('about information is localized and identifies the running build and license', () => {
+test('about information is localized and identifies the running build', () => {
   for (const language of ['en', 'zh-CN']) {
     const { dialog, versionInformation } = desktopAboutInformation({ ...context, language });
     assert.match(dialog.detail, /2026\.930\.0/);
-    assert.match(dialog.detail, /AGPL-3\.0-only/);
     assert.match(dialog.detail, /Windows 10\.0\.test \(x64\)/);
     assert.ok(dialog.detail.includes('a'.repeat(12)));
     assert.ok(versionInformation.includes('a'.repeat(40)));
     assert.match(versionInformation, /electron: 42/);
     assert.match(dialog.title, language === 'en' ? /About/ : /关于/);
-    assert.equal(dialog.buttons.length, 3);
+    assert.equal(dialog.buttons.length, 2);
   }
   const fallback = desktopAboutInformation({ ...context, metadata: { buildTime: 'invalid' }, platform: 'linux' });
   assert.match(fallback.dialog.detail, /Version: 1\.0\.0/);
   assert.match(fallback.dialog.detail, /Linux/);
   assert.doesNotMatch(fallback.dialog.detail, /Invalid|undefined|Built:/);
 });
-test('about only copies or opens the project when the corresponding button is selected', async () => {
-  for (const response of [0, 1, 2]) {
-    const copies = [], websites = [];
+test('about only copies version information when the copy button is selected', async () => {
+  for (const response of [0, 1]) {
+    const copies = [];
     await presentDesktopAbout(context, { showDialog: async options => { assert.equal(options.cancelId, 0); return { response }; },
-      copy: text => copies.push(text), openWebsite: async url => websites.push(url) });
+      copy: text => copies.push(text) });
     assert.equal(copies.length, response === 1 ? 1 : 0);
-    assert.equal(websites.length, response === 2 ? 1 : 0);
     if (response === 1) assert.match(copies[0], /chrome: 142/);
-    if (response === 2) assert.equal(websites[0], 'https://github.com/OpenBMB/PilotDeck');
   }
 });
 test('Windows and Linux Help route to the rich dialog while macOS keeps its native about role', () => {
@@ -61,7 +58,7 @@ test('settings build information stays local, complete and independent of update
     const info = desktopAboutInfo({ ...context, platform });
     assert.equal(info.platform, label); assert.equal(info.version, context.metadata.version);
     assert.deepEqual(info.versions, context.versions); assert.equal(info.commitSha, context.metadata.commitSha);
-    assert.equal(info.license, 'AGPL-3.0-only'); assert.match(info.versionInformation, /electron: 42/);
+    assert.match(info.versionInformation, /electron: 42/);
     assert.doesNotMatch(JSON.stringify(info), /runtimeRoot|userData|apiKey/);
   }
 });

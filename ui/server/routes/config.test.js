@@ -2484,6 +2484,10 @@ describe('first-run config creation', () => {
     const initial = await request('/api/config');
     expect(initial.body.exists).toBe(false);
     const config = initial.body.config;
+    // Strip the built-in provider so the config has no model at all, matching
+    // the pre-built-in-provider first-run state that this guard rejects.
+    config.agent.model = '';
+    config.model.providers = {};
     config.alwaysOn.language = 'zh-CN';
 
     const response = await request('/api/config', {
@@ -2504,8 +2508,8 @@ describe('first-run config creation', () => {
     const { request, configPath } = await createDiskConfigApp(null);
     const config = (await request('/api/config')).body.config;
     config.agent.model = 'ollama/qwen3:0.6b';
-    config.model.providers.ollama = {
-      protocol: 'openai', url: 'http://localhost:11434/v1', models: { 'qwen3:0.6b': {} },
+    config.model.providers = {
+      ollama: { protocol: 'openai', url: 'http://localhost:11434/v1', models: { 'qwen3:0.6b': {} } },
     };
     config.alwaysOn.language = 'zh-CN';
 

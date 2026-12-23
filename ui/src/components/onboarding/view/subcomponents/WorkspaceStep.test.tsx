@@ -25,10 +25,6 @@ vi.mock('react-i18next', async () => {
   };
 });
 
-vi.mock('../../../project-creation-wizard/hooks/useGithubTokens', () => ({
-  useGithubTokens: () => ({ tokens: [], loading: false, loadError: null }),
-}));
-
 vi.mock('../../../project-creation-wizard/components/FolderBrowserModal', () => ({
   default: ({ isOpen, onFolderSelected }: { isOpen: boolean; onFolderSelected: (path: string) => void }) => (
     isOpen ? <button onClick={() => onFolderSelected('/tmp/from-browser')}>Use test folder</button> : null
@@ -56,10 +52,6 @@ function renderStep(overrides: Partial<Omit<OnboardingWorkspaceStepProps, 'varia
       progress=""
       isCreating={false}
       onWorkspacePathChange={vi.fn()}
-      onGithubUrlChange={vi.fn()}
-      onTokenModeChange={vi.fn()}
-      onSelectedGithubTokenChange={vi.fn()}
-      onNewGithubTokenChange={vi.fn()}
       onBack={vi.fn()}
       onSkipChat={onSkipChat}
       onFinish={onFinish}
@@ -75,7 +67,7 @@ describe('WorkspaceStep', () => {
     delete window.eastyundeskDesktop;
   });
 
-  it('lets Start chatting skip workspace and GitHub validation', () => {
+  it('lets Start chatting skip workspace validation', () => {
     const { onFinish, onSkipChat } = renderStep();
 
     fireEvent.click(screen.getByRole('button', { name: 'Start chatting' }));
@@ -114,10 +106,6 @@ describe('WorkspaceStep', () => {
         progress=""
         isCreating={false}
         onWorkspacePathChange={vi.fn()}
-        onGithubUrlChange={vi.fn()}
-        onTokenModeChange={vi.fn()}
-        onSelectedGithubTokenChange={vi.fn()}
-        onNewGithubTokenChange={vi.fn()}
         onCancel={onCancel}
         onFinish={vi.fn()}
       />,

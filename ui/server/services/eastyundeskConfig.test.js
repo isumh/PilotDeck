@@ -95,6 +95,10 @@ describe('first-run background config writes', () => {
         const configPath = useTempConfig(null);
 
         await expect(updateEastYunDeskConfig((config) => {
+            // Strip the built-in provider so no model is configured; a
+            // background preferences update must not create a file in this state.
+            delete config.model;
+            delete config.agent;
             config.alwaysOn = { language: 'zh-CN' };
         }, { paths: [['alwaysOn', 'language']], settleMs: 0 })).rejects.toMatchObject({
             code: 'MODEL_CONFIGURATION_REQUIRED',
@@ -150,6 +154,8 @@ describe('readEastYunDeskConfigFile fallback behavior', () => {
         expect(record.exists).toBe(true);
         expect(record.parseError).toBeNull();
         expect(record.rawYaml).toMatchObject({ schemaVersion: 1, model: { providers: {} } });
+        // An explicitly empty providers object replaces the built-in default;
+        // the built-in provider is seeded only by ensureDefaultEastYunDeskConfigFile.
         expect(record.config.model.providers).toEqual({});
         expect(record.config.memory.enabled).toBe(false);
     });
@@ -165,7 +171,10 @@ describe('readEastYunDeskConfigFile fallback behavior', () => {
         expect(record.rawYaml).toBeNull();
         expect(record.parseError).toEqual(expect.any(String));
         expect(record.config.schemaVersion).toBe(1);
-        expect(record.config.model.providers).toEqual({});
+        // Invalid YAML falls back to defaults, which include the built-in provider.
+        expect(record.config.model.providers).toMatchObject({
+            'yna-llm': { protocol: 'openai-responses', url: 'http://ai-gw.ceairyn.com/v1' },
+        });
     });
 
     it('changes the revision for secret-only disk edits while keeping the response masked', () => {

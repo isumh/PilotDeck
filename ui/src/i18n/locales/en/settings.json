@@ -276,8 +276,8 @@
       },
       "currentVersion": "Current version:",
       "latestVersion": "Latest version:",
-      "webReleaseHint": "Update the Web deployment using its deployment method. Releases and installation notes are available on GitHub.",
-      "webReleaseLink": "View GitHub Releases",
+      "webReleaseHint": "Information Management Department 2026",
+      "webReleaseLink": "www.ceairyn.com",
       "desktopUpdate": {
         "pause": "Pause",
         "resume": "Resume download",

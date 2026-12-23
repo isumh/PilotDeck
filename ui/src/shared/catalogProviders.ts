@@ -229,3 +229,9 @@ export function findCatalogProviderById(id: string): CatalogProvider | undefined
 export function findCatalogProviderByUrl(url: string): CatalogProvider | undefined {
   return CATALOG_PROVIDERS.find((p) => p.defaultUrl === url);
 }
+
+// Built-in provider shipped with every installation. Mirrors the server-side
+// BUILTIN_PROVIDER_ID / BUILTIN_PROVIDER_URL in eastyundeskConfig.js. The
+// built-in provider is always present and cannot be removed from the model
+// pool UI; the user supplies the API key during onboarding.
+export const BUILTIN_PROVIDER_ID = 'yna-llm';
