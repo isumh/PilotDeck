@@ -82,7 +82,7 @@ function configSaveError(data: unknown): string {
   return 'Failed to save config';
 }
 
-function usePilotDeckConfigState() {
+function useEastYunDeskConfigState() {
   const [path, setPath] = useState('');
   const [raw, setRaw] = useState('');
   const [revision, setRevision] = useState('');
@@ -487,23 +487,23 @@ function usePilotDeckConfigState() {
   };
 }
 
-type PilotDeckConfigController = ReturnType<typeof usePilotDeckConfigState>;
+type EastYunDeskConfigController = ReturnType<typeof useEastYunDeskConfigState>;
 
-const PilotDeckConfigContext = createContext<PilotDeckConfigController | null>(null);
+const EastYunDeskConfigContext = createContext<EastYunDeskConfigController | null>(null);
 
-export function PilotDeckConfigProvider({ children }: { children: ReactNode }) {
-  const controller = usePilotDeckConfigState();
+export function EastYunDeskConfigProvider({ children }: { children: ReactNode }) {
+  const controller = useEastYunDeskConfigState();
   return createElement(
-    PilotDeckConfigContext.Provider,
+    EastYunDeskConfigContext.Provider,
     { value: controller },
     children,
   );
 }
 
-export function usePilotDeckConfig(): PilotDeckConfigController {
-  const controller = useContext(PilotDeckConfigContext);
+export function useEastYunDeskConfig(): EastYunDeskConfigController {
+  const controller = useContext(EastYunDeskConfigContext);
   if (!controller) {
-    throw new Error('usePilotDeckConfig must be used within PilotDeckConfigProvider');
+    throw new Error('useEastYunDeskConfig must be used within EastYunDeskConfigProvider');
   }
   return controller;
 }

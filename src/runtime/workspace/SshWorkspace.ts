@@ -77,7 +77,7 @@ export class SshConnection {
     });
   }
   private async install(): Promise<string> {
-    let directory = this.workerDirectory ?? process.env.PILOTDECK_WORKER_DIR;
+    let directory = this.workerDirectory ?? process.env.EASTYUNDESK_WORKER_DIR;
     if (!directory) {
       for (const levels of ["../../../", "../../../../"]) {
         const candidate = resolve(dirname(fileURLToPath(import.meta.url)), levels, "resources/remote-worker");
@@ -86,24 +86,24 @@ export class SshConnection {
     }
     if (!directory) throw new Error("Remote worker assets are missing. Run pnpm build:remote-worker before using SSH workspaces.");
     const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"));
-    const server = this.serverDirectory ? "'" + this.serverDirectory.replace(/'/g, "'\"'\"'") + "'" : '"$HOME/.pilotdeck-server"';
+    const server = this.serverDirectory ? "'" + this.serverDirectory.replace(/'/g, "'\"'\"'") + "'" : '"$HOME/.eastyundesk-server"';
     // Probe the platform and installed digest in one authenticated round trip.
     const probe = (arch: string) => {
       const sha = manifest[`linux-${arch}`]?.sha256;
       if (typeof sha !== 'string' || !/^[a-f0-9]{64}$/.test(sha)) return 'printf missing';
-      const file = `${server}/bin/${sha}/pilotdeck-worker`;
+      const file = `${server}/bin/${sha}/eastyundesk-worker`;
       return `test -x ${file} && test "$(sha256sum ${file} | cut -d ' ' -f 1)" = "${sha}" && printf ready || printf missing`;
     };
-    const output = await this.short(`platform=$(uname -sm); printf '\nPILOTDECK_PLATFORM=%s\n' "$platform"; ` +
+    const output = await this.short(`platform=$(uname -sm); printf '\nEASTYUNDESK_PLATFORM=%s\n' "$platform"; ` +
       `case "$platform" in 'Linux x86_64') ${probe("x64")} ;; 'Linux aarch64') ${probe("arm64")} ;; *) printf unsupported ;; esac`);
-    const [platform, present] = output.split("PILOTDECK_PLATFORM=").at(-1)!.trim().split(/\r?\n/);
+    const [platform, present] = output.split("EASTYUNDESK_PLATFORM=").at(-1)!.trim().split(/\r?\n/);
     const arch = platform === "Linux x86_64" ? "x64" : platform === "Linux aarch64" ? "arm64" : undefined;
     if (!arch) throw new Error(`Remote workspaces require Linux x64 or ARM64; received ${platform}.`);
     const asset = manifest[`linux-${arch}`];
     if (!asset || !/^[a-f0-9]{64}$/.test(asset.sha256) || !/^[a-zA-Z0-9_.-]+$/.test(asset.file)) throw new Error(`Missing verified Linux ${arch} worker. Build or install the remote-worker release assets.`);
     const bytes = await readFile(join(directory, asset.file));
     if (createHash("sha256").update(bytes).digest("hex") !== asset.sha256) throw new Error("Worker checksum mismatch.");
-    const bin = `${server}/bin/${asset.sha256}`, executable = `${bin}/pilotdeck-worker`;
+    const bin = `${server}/bin/${asset.sha256}`, executable = `${bin}/eastyundesk-worker`;
     if (present !== "ready") {
       const temporary = `${executable}.${randomUUID()}.tmp`;
       await this.short(`umask 077; mkdir -p ${bin} && cat > ${temporary} && test "$(sha256sum ${temporary} | cut -d ' ' -f 1)" = "${asset.sha256}" && chmod 700 ${temporary} && mv ${temporary} ${executable}`, bytes);

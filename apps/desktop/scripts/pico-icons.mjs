@@ -32,7 +32,7 @@ function skyIcon(size, { square = false, maskable = false, helper = false } = {}
   // Distinguish the Computer Use helper in macOS permission prompts.
   const pointer = helper ? `
   <path d="M349 302L470 384L412 396L385 449Z" fill="#0B2353" stroke="white" stroke-width="15" stroke-linejoin="round"/>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512" role="img" aria-label="PilotDeck">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512" role="img" aria-label="EastYunDesk">
   <defs>
     <linearGradient id="picoSky" x1="30.53%" y1="-9.92%" x2="69.47%" y2="109.92%">
       <stop stop-color="#96C5FF"/>
@@ -100,7 +100,7 @@ export async function writeBrandAssets(root) {
   writeFileSync(join(web, 'logo.svg'), skyIcon(512));
   writeFileSync(join(web, 'favicon.svg'), skyIcon(16));
   await save('favicon.png', renderIcon(32));
-  await save('pilotdeck-icon-128.png', renderIcon(128));
+  await save('eastyundesk-icon-128.png', renderIcon(128));
   for (const size of [128, 256]) await save(`logo-${size}.png`, renderIcon(size));
 
   // OS masks need opaque edges and extra breathing room around the scarf.
@@ -114,10 +114,10 @@ export async function writeBrandAssets(root) {
   await save('icons/badge.png', sharp(tray, { density: 384 }).png().toBuffer());
 
   // Preserve existing public URLs and source-install assets for older clients.
-  await save('pilotdeck-logo-lockup-transparent.png', raster(wordmarkSvg(false), 844));
+  await save('eastyundesk-logo-lockup-transparent.png', raster(wordmarkSvg(false), 844));
   for (const name of ['transparent', 'transparent-v2', 'compact']) {
-    await save(`pilotdeck-p-mark-${name}.png`, renderIcon(name === 'compact' ? 128 : 512));
+    await save(`eastyundesk-p-mark-${name}.png`, renderIcon(name === 'compact' ? 128 : 512));
   }
-  writeFileSync(join(assets, 'pilotdeck-logo.png'), await raster(wordmarkSvg(false), 844));
-  writeFileSync(join(assets, 'pilotdeck-logo-white.png'), await raster(wordmarkSvg(true), 844));
+  writeFileSync(join(assets, 'eastyundesk-logo.png'), await raster(wordmarkSvg(false), 844));
+  writeFileSync(join(assets, 'eastyundesk-logo-white.png'), await raster(wordmarkSvg(true), 844));
 }

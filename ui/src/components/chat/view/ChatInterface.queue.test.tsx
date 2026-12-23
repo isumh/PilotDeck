@@ -105,8 +105,8 @@ const createChatSessionState = (overrides: Record<string, unknown> = {}) => ({
   canAbortSession: true, setCanAbortSession: vi.fn(), isAborting: false, setIsAborting: vi.fn(),
   setIsUserScrolledUp: vi.fn(), tokenBudget: null, setTokenBudget: vi.fn(), visibleMessageCount: 0,
   visibleMessages: [], loadEarlierMessages: vi.fn(), loadAllMessages: vi.fn(), allMessagesLoaded: true,
-  isLoadingAllMessages: false, claudeStatus: null, pilotDeckStatus: null, setClaudeStatus: vi.fn(),
-  setPilotDeckStatus: vi.fn(), createDiff: vi.fn(), scrollContainerRef: { current: null },
+  isLoadingAllMessages: false, claudeStatus: null, eastYunDeskStatus: null, setClaudeStatus: vi.fn(),
+  setEastYunDeskStatus: vi.fn(), createDiff: vi.fn(), scrollContainerRef: { current: null },
   scrollToBottom: vi.fn(), scheduleScrollToBottom: vi.fn(), handleScroll: vi.fn(),
   ...overrides,
 });
@@ -124,7 +124,7 @@ describe('ChatInterface queue integration', () => {
     queueMocks.useSessionInputQueue.mockReturnValue(queue);
     const props = {
       selectedProject: { name: 'fixture', displayName: 'fixture', fullPath: '/fixture' },
-      selectedSession: { id: 'web:s_queue', provider: 'pilotdeck' as const },
+      selectedSession: { id: 'web:s_queue', provider: 'eastyundesk' as const },
       ws: null, sendMessage: vi.fn(),
     };
     const view = render(<ChatInterface {...props} sendByCtrlEnter />);
@@ -147,7 +147,7 @@ describe('ChatInterface queue integration', () => {
     queueMocks.useChatSessionState.mockReturnValue(createChatSessionState({ isLoading: false, currentSessionId: 'cron:task' }));
     const props = {
       selectedProject: { name: 'fixture', displayName: 'fixture', fullPath: '/fixture' },
-      selectedSession: { id: 'cron:task', provider: 'pilotdeck' as const },
+      selectedSession: { id: 'cron:task', provider: 'eastyundesk' as const },
       ws: null, sendMessage: vi.fn(), sessionScope: 'task' as const,
     };
     const view = render(<ChatInterface {...props} emptyState={<p>Waiting for the first run</p>} />);
@@ -202,7 +202,7 @@ describe('ChatInterface queue integration', () => {
     const fork = vi.spyOn(api, 'forkSession').mockResolvedValue({ ok: true, json: async () => ({ newSessionId: 'web:fork', prefillText: 'Continue drawing' }) } as Response);
     const navigate = vi.fn();
     try {
-      render(<ChatInterface {...({ selectedProject: { name: 'PilotDeck', fullPath: '/workspace/PilotDeck' },
+      render(<ChatInterface {...({ selectedProject: { name: 'EastYunDesk', fullPath: '/workspace/EastYunDesk' },
         selectedSession: { id: 'web:s_queue' }, ws: { readyState: WebSocket.OPEN }, sendMessage: vi.fn(), onNavigateToSession: navigate,
       } as any)} />);
       expect(screen.getByRole('button', { name: 'Edit message' })).toBeTruthy();
@@ -228,7 +228,7 @@ describe('ChatInterface queue integration', () => {
 
   it('keeps Stop pending while the turn drains and does not send duplicate stops', async () => {
     queueMocks.useChatSessionState.mockReturnValue(createChatSessionState());
-    const chat = () => <ChatInterface {...({ selectedProject: { name: 'PilotDeck', fullPath: '/workspace/PilotDeck' },
+    const chat = () => <ChatInterface {...({ selectedProject: { name: 'EastYunDesk', fullPath: '/workspace/EastYunDesk' },
       selectedSession: { id: 'web:s_queue' }, ws: { readyState: WebSocket.OPEN }, sendMessage: vi.fn() } as any)} />;
     const view = render(chat());
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } });
@@ -257,7 +257,7 @@ describe('ChatInterface queue integration', () => {
       const onClose = () => { close(); setOpen(false); };
       return <>
         <ChatInterface {...({
-          selectedProject: { name: 'PilotDeck', fullPath: '/workspace/PilotDeck' },
+          selectedProject: { name: 'EastYunDesk', fullPath: '/workspace/EastYunDesk' },
           selectedSession: { id: 'web:s_queue' }, ws: { readyState: WebSocket.OPEN },
           sendMessage: vi.fn(), processingSessions: new Set(['web:s_queue']),
         } as any)} />
@@ -299,7 +299,7 @@ describe('ChatInterface queue integration', () => {
     });
 
     render(<ChatInterface {...({
-      selectedProject: { name: 'PilotDeck', path: '/workspace/PilotDeck', fullPath: '/workspace/PilotDeck' },
+      selectedProject: { name: 'EastYunDesk', path: '/workspace/EastYunDesk', fullPath: '/workspace/EastYunDesk' },
       selectedSession: { id: 'web:s_queue' },
       ws: { readyState: WebSocket.OPEN },
       sendMessage: vi.fn(),
@@ -308,7 +308,7 @@ describe('ChatInterface queue integration', () => {
 
     expect(queueMocks.useSessionInputQueue).toHaveBeenCalledWith(expect.objectContaining({
       sessionId: 'web:s_queue',
-      projectPath: '/workspace/PilotDeck',
+      projectPath: '/workspace/EastYunDesk',
     }));
     expect(screen.getByRole('region', { name: 'Queued messages' })).toBeTruthy();
     expect(screen.getByText('Keep the main queue')).toBeTruthy();
@@ -334,10 +334,10 @@ describe('ChatInterface queue integration', () => {
 
     const props = {
       selectedProject: {
-        name: 'PilotDeck',
-        displayName: 'PilotDeck',
-        path: '/workspace/PilotDeck',
-        fullPath: '/workspace/PilotDeck',
+        name: 'EastYunDesk',
+        displayName: 'EastYunDesk',
+        path: '/workspace/EastYunDesk',
+        fullPath: '/workspace/EastYunDesk',
       },
       selectedSession: { id: 'web:s_queue' },
       ws: null,
@@ -365,8 +365,8 @@ describe('ChatInterface queue integration', () => {
 
   it.each([
     { kind: 'bound workspace', selectedProject: null,
-      workspaceBinding: { name: 'pilotdeck', displayName: 'PilotDeck', fullPath: '/workspace/PilotDeck' },
-      greeting: 'What do you want us to build in PilotDeck?' },
+      workspaceBinding: { name: 'eastyundesk', displayName: 'EastYunDesk', fullPath: '/workspace/EastYunDesk' },
+      greeting: 'What do you want us to build in EastYunDesk?' },
     { kind: 'general conversation',
       selectedProject: { name: 'general', displayName: 'general', fullPath: '/workspace/general' },
       workspaceBinding: undefined, greeting: "What's on the plan today?" },

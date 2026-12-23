@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { probeMacPermissions } from './macComputerUsePermissions.js';
-const runtime = { app: '/fixture/PilotDeck Computer Use.app', bundleId: 'cn.pilotdeck.computer-use', probeSupported: true };
+const runtime = { app: '/fixture/EastYunDesk Computer Use.app', bundleId: 'cn.pilotdeck.computer-use', probeSupported: true };
 afterEach(() => vi.useRealTimers());
 
 it('waits for native results without the process-exit watcher that races a short-lived helper', async () => {

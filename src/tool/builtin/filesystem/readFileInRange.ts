@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import type { Stats } from "node:fs";
 import { createInterface } from "node:readline";
 import { open, readFile, stat } from "node:fs/promises";
-import { PilotDeckToolRuntimeError } from "../../protocol/errors.js";
+import { EastYunDeskToolRuntimeError } from "../../protocol/errors.js";
 
 export type ReadFileRangeResult = {
   content: string;
@@ -38,7 +38,7 @@ async function indexedRange(
       const buffer = chunk as Buffer;
       if (buffer.includes(0)) {
         stream.destroy();
-        throw new PilotDeckToolRuntimeError("invalid_tool_input", `${filePath} appears to be a binary file.`);
+        throw new EastYunDeskToolRuntimeError("invalid_tool_input", `${filePath} appears to be a binary file.`);
       }
       for (let byte = 0; byte < buffer.length; byte += 1) {
         const position = offset + byte;
@@ -56,7 +56,7 @@ async function indexedRange(
     index = { version, starts };
     const after = await stat(filePath);
     if (after.mtimeMs !== fileStat.mtimeMs || after.ctimeMs !== fileStat.ctimeMs || after.size !== fileStat.size) {
-      throw new PilotDeckToolRuntimeError("file_conflict", "File changed while reading; read it again.");
+      throw new EastYunDeskToolRuntimeError("file_conflict", "File changed while reading; read it again.");
     }
     if (starts.length * 8 <= MAX_INDEX_CACHE_BYTES) lineIndexes.set(filePath, index);
     let bytes = [...lineIndexes.values()].reduce((sum, value) => sum + value.starts.length * 8, 0);
@@ -84,7 +84,7 @@ async function indexedRange(
         throwIfAborted(signal);
         const result = await handle.read(buffer, read, buffer.length - read, begin + read);
         if (result.bytesRead === 0) {
-          throw new PilotDeckToolRuntimeError("file_conflict", "File changed while reading; read it again.");
+          throw new EastYunDeskToolRuntimeError("file_conflict", "File changed while reading; read it again.");
         }
         read += result.bytesRead;
       }
@@ -93,7 +93,7 @@ async function indexedRange(
       }
       const after = await handle.stat();
       if (after.size !== fileStat.size || after.mtimeMs !== fileStat.mtimeMs || after.ctimeMs !== fileStat.ctimeMs) {
-        throw new PilotDeckToolRuntimeError("file_conflict", "File changed while reading; read it again.");
+        throw new EastYunDeskToolRuntimeError("file_conflict", "File changed while reading; read it again.");
       }
     } finally {
       await handle.close();
@@ -120,12 +120,12 @@ export async function readFileInRange(
   throwIfAborted(signal);
   const fileStat = await stat(filePath).catch((error: unknown) => {
     if (isNodeError(error) && error.code === "ENOENT") {
-      throw new PilotDeckToolRuntimeError("file_not_found", `File ${filePath} does not exist.`);
+      throw new EastYunDeskToolRuntimeError("file_not_found", `File ${filePath} does not exist.`);
     }
     throw error;
   });
   if (!fileStat.isFile()) {
-    throw new PilotDeckToolRuntimeError("file_conflict", `${filePath} is not a regular file.`);
+    throw new EastYunDeskToolRuntimeError("file_conflict", `${filePath} is not a regular file.`);
   }
 
   if (limit !== undefined) {
@@ -139,7 +139,7 @@ export async function readFileInRange(
     throw error;
   });
   if (buffer.includes(0)) {
-    throw new PilotDeckToolRuntimeError("invalid_tool_input", `${filePath} appears to be a binary file.`);
+    throw new EastYunDeskToolRuntimeError("invalid_tool_input", `${filePath} appears to be a binary file.`);
   }
 
   const text = stripBom(buffer.toString("utf8"));
@@ -226,7 +226,7 @@ async function readFileLineRange(
   }
 
   if (sawNul) {
-    throw new PilotDeckToolRuntimeError("invalid_tool_input", `${filePath} appears to be a binary file.`);
+    throw new EastYunDeskToolRuntimeError("invalid_tool_input", `${filePath} appears to be a binary file.`);
   }
 
   const content = selected.join("\n");
@@ -260,6 +260,6 @@ function throwIfAborted(signal?: AbortSignal): void {
   }
 }
 
-function abortedReadError(): PilotDeckToolRuntimeError {
-  return new PilotDeckToolRuntimeError("tool_aborted", "File reading was aborted.");
+function abortedReadError(): EastYunDeskToolRuntimeError {
+  return new EastYunDeskToolRuntimeError("tool_aborted", "File reading was aborted.");
 }

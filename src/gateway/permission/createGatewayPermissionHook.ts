@@ -2,15 +2,15 @@ import { grantScope, proposeProjectRules, saveProjectGrant } from "../../permiss
 import { approvalScope, type ApprovalReviewer } from "../../permission/review/ApprovalReviewer.js";
 import { randomUUID } from "node:crypto";
 import type { CallbackHookHandler } from "../../extension/hooks/execution/CallbackHookExecutor.js";
-import type { PilotDeckHookSyncOutput } from "../../extension/hooks/protocol/output.js";
+import type { EastYunDeskHookSyncOutput } from "../../extension/hooks/protocol/output.js";
 import type { PermissionRule } from "../../permission/protocol/types.js";
 import type { GatewayEvent } from "../protocol/types.js";
 import type { GatewayPermissionBus, GatewayPermissionDecision } from "./GatewayPermissionBus.js";
 
-export const GATEWAY_PERMISSION_CALLBACK_NAME = "pilotdeck.gateway.permission";
+export const GATEWAY_PERMISSION_CALLBACK_NAME = "eastyundesk.gateway.permission";
 
 export type CreateGatewayPermissionHookOptions = {
-  /** PilotDeck session this hook owns. Used to scope bus pending entries. */
+  /** EastYunDesk session this hook owns. Used to scope bus pending entries. */
   sessionKey: string;
   /** Shared permission bus where decisions arrive from the Web UI. */
   bus: GatewayPermissionBus;
@@ -81,11 +81,11 @@ export function createGatewayPermissionHook(
       if (review.reason === "denied") {
         return { type: "sync", specific: { hookEventName: "PermissionRequest",
           decision: { behavior: "deny", message: "Guardian denied the proposed action." },
-        } } satisfies PilotDeckHookSyncOutput;
+        } } satisfies EastYunDeskHookSyncOutput;
       }
       if (review.reason === "approved") {
         // A review is strictly one-shot. Never create a session or personal grant.
-        return { type: "sync", specific: { hookEventName: "PermissionRequest", decision: { behavior: "allow" } } } satisfies PilotDeckHookSyncOutput;
+        return { type: "sync", specific: { hookEventName: "PermissionRequest", decision: { behavior: "allow" } } } satisfies EastYunDeskHookSyncOutput;
       }
     }
     const requestId = options.uuid ? options.uuid() : randomUUID();
@@ -114,7 +114,7 @@ export function createGatewayPermissionHook(
             message: "Permission prompt could not be delivered to the Web UI.",
           },
         },
-      } satisfies PilotDeckHookSyncOutput;
+      } satisfies EastYunDeskHookSyncOutput;
     }
 
     let onAbort: (() => void) | undefined;
@@ -151,7 +151,7 @@ export function createGatewayPermissionHook(
         type: "sync", specific: { hookEventName: "PermissionRequest", decision: {
           behavior: "deny", message: "The project permission could not be saved. Check the current rules and retry.",
         } },
-      } satisfies PilotDeckHookSyncOutput;
+      } satisfies EastYunDeskHookSyncOutput;
     } else if (!grant && decision.decision === "allow" && decision.remember) {
       // Mutate the live array shared with PermissionContext.rules.allow
       // so the next tool.checkPermissions() / decide() in this same turn
@@ -184,7 +184,7 @@ export function createGatewayPermissionHook(
             ? { behavior: "allow" }
             : { behavior: "deny", message: decision.reason },
       },
-    } satisfies PilotDeckHookSyncOutput;
+    } satisfies EastYunDeskHookSyncOutput;
   };
 }
 

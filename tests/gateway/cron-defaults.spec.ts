@@ -34,17 +34,17 @@ for (const [name, yaml, enabled] of [
   ["explicitly disabled Cron", "cron: { enabled: false }\n", false],
 ] as const) {
   test(`${name}: Gateway creation and agent Cron tools agree`, async (t) => {
-    const home = await mkdtemp(join(tmpdir(), "pilotdeck-cron-defaults-"));
+    const home = await mkdtemp(join(tmpdir(), "eastyundesk-cron-defaults-"));
     t.after(() => rm(home, { recursive: true, force: true }));
     const project = join(home, "workspace");
     await mkdir(project);
     const projectRecord = join(home, "projects", createProjectId(project));
     await mkdir(projectRecord, { recursive: true });
     await writeFile(join(projectRecord, ".cwd"), project);
-    const configPath = join(home, "pilotdeck.yaml");
+    const configPath = join(home, "eastyundesk.yaml");
     await writeFile(configPath, BASE + yaml);
     await mkdir(join(home, "skills"));
-    const env = { PILOT_HOME: home, PILOTDECK_CONFIG_PATH: configPath };
+    const env = { EASTYUN_HOME: home, EASTYUNDESK_CONFIG_PATH: configPath };
     const config = loadPilotConfig({ env }).config.cron;
     assert.ok(config);
     const cron = createCronManager({ config, pilotHome: home });

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, expect, it, vi } from "vitest";
 import { createInstance } from "i18next";
 import { I18nextProvider } from "react-i18next";
-import type { PilotDeckConfig } from "../../modelPool/types";
+import type { EastYunDeskConfig } from "../../modelPool/types";
 import en from "../../../../../i18n/locales/en/settings.json";
 import zh from "../../../../../i18n/locales/zh-CN/settings.json";
 import { SERPAPI_ENGINES, WEB_SEARCH_DOCS, WEB_SEARCH_PROVIDERS } from "../../../../../../../src/pilot/config/webSearchProviders.js";
@@ -12,7 +12,7 @@ const fetch = vi.hoisted(() => vi.fn());
 vi.mock("../../../../../utils/api", () => ({ authenticatedFetch: fetch }));
 afterEach(() => { cleanup(); fetch.mockReset(); });
 
-async function mount(initial: PilotDeckConfig, lng = "en") {
+async function mount(initial: EastYunDeskConfig, lng = "en") {
   const i18n = createInstance();
   await i18n.init({
     lng, defaultNS: "settings", interpolation: { escapeValue: false },
@@ -51,7 +51,7 @@ it.each(["en", "zh-CN"])("shows readable provider/engine labels in %s and tests 
   fireEvent.keyDown(help, { key: "Escape" });
   expect(screen.queryByRole("tooltip")).toBe(null);
   expect(Array.from(provider.querySelectorAll("option"), option => option.value)).toEqual(WEB_SEARCH_PROVIDERS);
-  for (const option of provider.querySelectorAll("option")) expect(option.textContent).not.toContain("pilotDeckConfig.");
+  for (const option of provider.querySelectorAll("option")) expect(option.textContent).not.toContain("eastYunDeskConfig.");
   expect(screen.getByRole("option", { name: "Serper (Google)" })).toBeTruthy();
   expect(screen.getByRole("option", { name: "Brave Search" })).toBeTruthy();
   const engine = () => screen.getByLabelText<HTMLSelectElement>(lng === "en" ? "Search engine" : "搜索引擎");

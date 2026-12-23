@@ -13,9 +13,9 @@ import {
   resolveCatalogProviderDefaultUrl,
 } from '../../../src/model/config/providerCredentialScope.js';
 import { findModelReferences } from './modelReferences.js';
-import { normalizeLogRetentionDays, setRuntimeLogRetention } from '@pilotdeck/config';
+import { normalizeLogRetentionDays, setRuntimeLogRetention } from '@eastyundesk/config';
 
-// Source of truth: ~/.pilotdeck/pilotdeck.yaml. The disk format and the
+// Source of truth: ~/.eastyundesk/eastyundesk.yaml. The disk format and the
 // "internal" config object are the same V2 schema — no more adapter layer.
 //
 // Top-level shape:
@@ -34,8 +34,8 @@ import { normalizeLogRetentionDays, setRuntimeLogRetention } from '@pilotdeck/co
 // schemas. UI server just round-trips them.
 
 const CONFIG_VERSION = 1;
-const PILOT_HOME_DIR = process.env.PILOT_HOME || path.join(os.homedir(), '.pilotdeck');
-const DEFAULT_CONFIG_PATH = path.join(PILOT_HOME_DIR, 'pilotdeck.yaml');
+const EASTYUN_HOME_DIR = process.env.EASTYUN_HOME || path.join(os.homedir(), '.eastyundesk');
+const DEFAULT_CONFIG_PATH = path.join(EASTYUN_HOME_DIR, 'eastyundesk.yaml');
 const MASK = '********';
 const ENV_REFERENCE_PATTERN = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
 
@@ -61,7 +61,7 @@ const DEFAULT_CONFIG_WRITE_ATTEMPTS = 3;
 
 // Serialize every read-modify-write caller against the same local YAML file.
 // The callback must read the config inside this critical section.
-export function withPilotDeckConfigWrite(operation) {
+export function withEastYunDeskConfigWrite(operation) {
   const run = configWriteQueue.then(operation, operation);
   configWriteQueue = run.catch(() => undefined);
   return run;
@@ -104,7 +104,7 @@ function deepMerge(base, override) {
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 
-export function buildDefaultPilotDeckConfig() {
+export function buildDefaultEastYunDeskConfig() {
   return {
     schemaVersion: CONFIG_VERSION,
     runtime: { python: { enabled: true } },
@@ -142,7 +142,7 @@ export function buildDefaultPilotDeckConfig() {
         vitePort: 5173,
         apiTimeoutMs: 120000,
         logRetentionDays: 7,
-        databasePath: path.join(PILOT_HOME_DIR, 'auth.db'),
+        databasePath: path.join(EASTYUN_HOME_DIR, 'auth.db'),
         workspacesRoot: os.homedir(),
         generalWorkspaceDirectory: '',
       },
@@ -156,9 +156,9 @@ export function buildDefaultPilotDeckConfig() {
 
 // Fill in missing sections and migrate legacy Office preview settings into the
 // current schema. The migration is idempotent.
-export function normalizePilotDeckConfig(input) {
+export function normalizeEastYunDeskConfig(input) {
   const source = isRecord(input) ? input : {};
-  const normalized = deepMerge(buildDefaultPilotDeckConfig(), source);
+  const normalized = deepMerge(buildDefaultEastYunDeskConfig(), source);
   if (isRecord(normalized.memory)) Object.assign(normalized.memory, resolveMemoryScheduleConfig(source.memory));
   if (isRecord(normalized.webui?.runtime)) {
     normalized.webui.runtime.logRetentionDays = normalizeLogRetentionDays(normalized.webui.runtime.logRetentionDays);
@@ -207,7 +207,7 @@ export function normalizePilotDeckConfig(input) {
 // Match the Gateway's nested schedule precedence, including partial schedules.
 // Flat fields remain the Web settings projection and legacy config format.
 export function resolveMemoryScheduleConfig(memory = {}) {
-  const defaults = buildDefaultPilotDeckConfig().memory;
+  const defaults = buildDefaultEastYunDeskConfig().memory;
   const keys = ['reasoningMode', 'autoIndexIntervalMinutes', 'autoDreamIntervalMinutes'];
   const nested = isRecord(memory?.schedule) && keys.some(key => memory.schedule[key] !== undefined);
   const source = nested ? memory.schedule : memory;
@@ -513,8 +513,8 @@ function validateToolsConfig(config, errors, warnings) {
   }
 }
 
-export function validatePilotDeckConfig(config) {
-  const normalized = normalizePilotDeckConfig(config);
+export function validateEastYunDeskConfig(config) {
+  const normalized = normalizeEastYunDeskConfig(config);
   const errors = [];
   const warnings = [];
 
@@ -661,7 +661,7 @@ export function resolveConfiguredProviderApiKey(providerId, provider, env = proc
 }
 
 export function buildRuntimeEnv(config) {
-  const normalized = normalizePilotDeckConfig(config);
+  const normalized = normalizeEastYunDeskConfig(config);
   const main = resolveModel(normalized, normalized.agent.model, { allowMissing: true });
   const runtime = normalized.webui?.runtime ?? {};
 
@@ -670,11 +670,11 @@ export function buildRuntimeEnv(config) {
     VITE_PORT: process.env.VITE_PORT || String(runtime.vitePort ?? 5173),
     HOST: process.env.HOST || String(runtime.host ?? '0.0.0.0'),
     API_TIMEOUT_MS: String(runtime.apiTimeoutMs ?? 120000),
-    PILOTDECK_MEMORY_ENABLED: normalized.memory?.enabled ? '1' : '0',
+    EASTYUNDESK_MEMORY_ENABLED: normalized.memory?.enabled ? '1' : '0',
     // Always assign the empty value as well, so resetting to the default clears
     // a previous directory during config hot reload.
-    PILOTDECK_GENERAL_WORKSPACE_DIRECTORY: runtime.generalWorkspaceDirectory?.trim() || '',
-    PILOTDECK_GENERAL_WORKSPACE_ID: runtime.generalWorkspaceId || '',
+    EASTYUNDESK_GENERAL_WORKSPACE_DIRECTORY: runtime.generalWorkspaceDirectory?.trim() || '',
+    EASTYUNDESK_GENERAL_WORKSPACE_ID: runtime.generalWorkspaceId || '',
   };
 
   if (runtime.databasePath) env.DATABASE_PATH = expandTilde(runtime.databasePath);
@@ -690,9 +690,9 @@ export function buildRuntimeEnv(config) {
   if (main) {
     const mainUrl = resolveConfiguredProviderUrl(main.providerId, main.provider);
     const mainApiKey = resolveConfiguredProviderApiKey(main.providerId, main.provider);
-    env.PILOTDECK_API_BASE_URL = mainUrl;
-    env.PILOTDECK_API_KEY = mainApiKey;
-    env.PILOTDECK_MODEL = main.model;
+    env.EASTYUNDESK_API_BASE_URL = mainUrl;
+    env.EASTYUNDESK_API_KEY = mainApiKey;
+    env.EASTYUNDESK_MODEL = main.model;
     env.OPENAI_BASE_URL = mainUrl;
     // Standard provider credential variables are user-controlled inputs. Do
     // not replace them with the active provider's key: config reloads happen
@@ -716,9 +716,9 @@ export function buildRuntimeEnv(config) {
     10,
   );
   if (Number.isFinite(requestedMaxOutput) && requestedMaxOutput > 0) {
-    env.PILOTDECK_MAX_OUTPUT_TOKENS = String(requestedMaxOutput);
-  } else if (process.env.PILOTDECK_MAX_OUTPUT_TOKENS) {
-    env.PILOTDECK_MAX_OUTPUT_TOKENS = process.env.PILOTDECK_MAX_OUTPUT_TOKENS;
+    env.EASTYUNDESK_MAX_OUTPUT_TOKENS = String(requestedMaxOutput);
+  } else if (process.env.EASTYUNDESK_MAX_OUTPUT_TOKENS) {
+    env.EASTYUNDESK_MAX_OUTPUT_TOKENS = process.env.EASTYUNDESK_MAX_OUTPUT_TOKENS;
   }
 
   const tavilyKey = mainParams.tavilyApiKey ?? mainParams.tavily_api_key ?? process.env.TAVILY_API_KEY;
@@ -728,14 +728,14 @@ export function buildRuntimeEnv(config) {
   const memoryRef = normalizeString(normalized.memory?.model) || normalized.agent.model;
   const memory = resolveModel(normalized, memoryRef, { allowMissing: true });
   if (memory) {
-    env.PILOTDECK_MEMORY_MODEL = memory.model;
-    env.PILOTDECK_MEMORY_PROVIDER = memory.providerId;
-    env.PILOTDECK_MEMORY_BASE_URL = resolveConfiguredProviderUrl(memory.providerId, memory.provider);
-    env.PILOTDECK_MEMORY_API_KEY = resolveConfiguredProviderApiKey(
+    env.EASTYUNDESK_MEMORY_MODEL = memory.model;
+    env.EASTYUNDESK_MEMORY_PROVIDER = memory.providerId;
+    env.EASTYUNDESK_MEMORY_BASE_URL = resolveConfiguredProviderUrl(memory.providerId, memory.provider);
+    env.EASTYUNDESK_MEMORY_API_KEY = resolveConfiguredProviderApiKey(
       memory.providerId,
       memory.provider,
     );
-    env.PILOTDECK_MEMORY_API_TYPE = normalizeString(normalized.memory?.apiType)
+    env.EASTYUNDESK_MEMORY_API_TYPE = normalizeString(normalized.memory?.apiType)
       || providerProtocolToMemoryApi(memory.provider.protocol);
   }
 
@@ -753,14 +753,14 @@ export function applyConfigToProcessEnv(config) {
   Object.assign(process.env, buildRuntimeEnv(config));
   const days = setRuntimeLogRetention(config?.webui?.runtime?.logRetentionDays);
   if (process.connected && typeof process.send === 'function') {
-    process.send({ type: 'pilotdeck:log-retention', days }, () => {});
+    process.send({ type: 'eastyundesk:log-retention', days }, () => {});
   }
 }
 
 // ─── Memory service options ──────────────────────────────────────────────────
 
 export function buildMemoryLlmOptions(config) {
-  const normalized = normalizePilotDeckConfig(config);
+  const normalized = normalizeEastYunDeskConfig(config);
   const ref = normalizeString(normalized.memory?.model) || normalized.agent.model;
   const memory = resolveModel(normalized, ref, { allowMissing: true });
   if (!memory) return undefined;
@@ -776,7 +776,7 @@ export function buildMemoryLlmOptions(config) {
 }
 
 export function buildMemoryDefaults(config) {
-  const memory = normalizePilotDeckConfig(config).memory ?? {};
+  const memory = normalizeEastYunDeskConfig(config).memory ?? {};
   return {
     llm: buildMemoryLlmOptions(config),
     defaultIndexingSettings: {
@@ -793,21 +793,21 @@ export function buildMemoryDefaults(config) {
 
 // ─── File I/O ────────────────────────────────────────────────────────────────
 
-export function getPilotDeckConfigPath() {
-  if (process.env.PILOTDECK_CONFIG_PATH?.trim()) {
-    return process.env.PILOTDECK_CONFIG_PATH.trim();
+export function getEastYunDeskConfigPath() {
+  if (process.env.EASTYUNDESK_CONFIG_PATH?.trim()) {
+    return process.env.EASTYUNDESK_CONFIG_PATH.trim();
   }
   return DEFAULT_CONFIG_PATH;
 }
 
-export function readPilotDeckConfigFile() {
-  const configPath = getPilotDeckConfigPath();
+export function readEastYunDeskConfigFile() {
+  const configPath = getEastYunDeskConfigPath();
   if (!fs.existsSync(configPath)) {
     return {
       exists: false,
       configPath,
       raw: '',
-      config: buildDefaultPilotDeckConfig(),
+      config: buildDefaultEastYunDeskConfig(),
       rawYaml: {},
       parseError: null,
     };
@@ -821,12 +821,12 @@ export function readPilotDeckConfigFile() {
       exists: true,
       configPath,
       raw,
-      config: buildDefaultPilotDeckConfig(),
+      config: buildDefaultEastYunDeskConfig(),
       rawYaml: null,
       parseError: error instanceof Error ? error.message : String(error),
     };
   }
-  const config = normalizePilotDeckConfig(parsed);
+  const config = normalizeEastYunDeskConfig(parsed);
   return { exists: true, configPath, raw, config, rawYaml: parsed, parseError: null };
 }
 
@@ -837,7 +837,7 @@ export function configRevision(raw) {
 // Keep every config publisher on the same masked representation. The opaque
 // revision is derived from the actual disk bytes so secret-only external edits
 // still invalidate an older settings draft.
-export function serializePilotDeckConfigResponse(record, reloadResult = null) {
+export function serializeEastYunDeskConfigResponse(record, reloadResult = null) {
   if (record.parseError) {
     return {
       exists: record.exists,
@@ -856,7 +856,7 @@ export function serializePilotDeckConfigResponse(record, reloadResult = null) {
     };
   }
 
-  const validation = validatePilotDeckConfig(record.config);
+  const validation = validateEastYunDeskConfig(record.config);
   const maskedConfig = maskSecrets(record.config);
   const hasDiskYaml = record.rawYaml
     && typeof record.rawYaml === 'object'
@@ -879,14 +879,14 @@ export function serializePilotDeckConfigResponse(record, reloadResult = null) {
   };
 }
 
-async function readStablePilotDeckConfigFile({
+async function readStableEastYunDeskConfigFile({
   settleMs = DEFAULT_CONFIG_SETTLE_MS,
   maxAttempts = DEFAULT_CONFIG_WRITE_ATTEMPTS,
 } = {}) {
-  let previous = readPilotDeckConfigFile();
+  let previous = readEastYunDeskConfigFile();
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     if (settleMs > 0) await sleep(settleMs);
-    const current = readPilotDeckConfigFile();
+    const current = readEastYunDeskConfigFile();
     if (current.exists === previous.exists && current.raw === previous.raw) {
       if (current.parseError) {
         throw configFileError(
@@ -962,8 +962,8 @@ async function resolveConfigWritePath(configPath) {
 }
 
 function requireInitialModelConfiguration(raw) {
-  const validation = validatePilotDeckConfig(parseYaml(raw));
-  const modelRef = normalizeString(process.env.PILOT_AGENT_MODEL) || validation.config.agent.model;
+  const validation = validateEastYunDeskConfig(parseYaml(raw));
+  const modelRef = normalizeString(process.env.EASTYUN_AGENT_MODEL) || validation.config.agent.model;
   const selected = resolveModel(validation.config, modelRef, { allowMissing: true });
   if (!validation.valid || !selected || isBootstrapPlaceholderProvider(selected.providerId, selected.provider)) {
     throw configFileError(
@@ -973,12 +973,12 @@ function requireInitialModelConfiguration(raw) {
   }
 }
 
-async function atomicWritePilotDeckYaml(raw, {
+async function atomicWriteEastYunDeskYaml(raw, {
   expectedRevision,
   beforeWrite,
   onWriteCommitted,
 } = {}) {
-  const configPath = getPilotDeckConfigPath();
+  const configPath = getEastYunDeskConfigPath();
   const writePath = await resolveConfigWritePath(configPath);
   const configDir = path.dirname(writePath);
   await fsPromises.mkdir(configDir, { recursive: true });
@@ -1045,7 +1045,7 @@ async function atomicWritePilotDeckYaml(raw, {
   }
 }
 
-export async function updatePilotDeckConfig(
+export async function updateEastYunDeskConfig(
   mutate,
   {
     paths,
@@ -1056,12 +1056,12 @@ export async function updatePilotDeckConfig(
   } = {},
 ) {
   if (!Array.isArray(paths) || paths.length === 0) {
-    throw new TypeError('updatePilotDeckConfig requires at least one changed path');
+    throw new TypeError('updateEastYunDeskConfig requires at least one changed path');
   }
-  return withPilotDeckConfigWrite(async () => {
+  return withEastYunDeskConfigWrite(async () => {
     let lastConflict;
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      const disk = await readStablePilotDeckConfigFile({ settleMs, maxAttempts });
+      const disk = await readStableEastYunDeskConfigFile({ settleMs, maxAttempts });
       const next = clone(disk.rawYaml ?? {});
       if (await mutate(next) === false) {
         return { changed: false, config: disk.config, raw: disk.raw, configPath: disk.configPath };
@@ -1088,17 +1088,17 @@ export async function updatePilotDeckConfig(
       }
 
       try {
-        await atomicWritePilotDeckYaml(raw, {
+        await atomicWriteEastYunDeskYaml(raw, {
           expectedRevision: configRevision(disk.raw),
           beforeWrite,
           onWriteCommitted,
         });
-        const saved = readPilotDeckConfigFile();
+        const saved = readEastYunDeskConfigFile();
         return {
           changed: true,
           configPath: saved.configPath,
           raw: saved.raw,
-          validation: validatePilotDeckConfig(saved.config),
+          validation: validateEastYunDeskConfig(saved.config),
           config: saved.config,
         };
       } catch (error) {
@@ -1275,7 +1275,7 @@ function finalizeBootstrapPlaceholder(config) {
 // after running through validation. UI-internal === disk schema, so
 // there's no read-modify-write needed anymore (the previous translation
 // layer existed only to bridge an older internal schema).
-export async function writePilotDeckConfig(config, {
+export async function writeEastYunDeskConfig(config, {
   previousConfig,
   expectedRevision,
   beforeWrite,
@@ -1284,7 +1284,7 @@ export async function writePilotDeckConfig(config, {
   let previous = previousConfig;
   if (!isRecord(previous)) {
     try {
-      const diskRecord = readPilotDeckConfigFile();
+      const diskRecord = readEastYunDeskConfigFile();
       if (!diskRecord.parseError) previous = diskRecord.config;
     } catch {
       // A missing/unreadable previous config is not a migration candidate.
@@ -1306,13 +1306,13 @@ export async function writePilotDeckConfig(config, {
       delete sanitized.memory.model;
     }
   }
-  const validation = validatePilotDeckConfig(sanitized);
+  const validation = validateEastYunDeskConfig(sanitized);
   if (!validation.valid) {
-    const error = new Error('Invalid PilotDeck config');
+    const error = new Error('Invalid EastYunDesk config');
     error.validation = validation;
     throw error;
   }
-  const configPath = getPilotDeckConfigPath();
+  const configPath = getEastYunDeskConfigPath();
   await fsPromises.mkdir(path.dirname(configPath), { recursive: true });
   const yamlObj = validation.config;
   if (isRecord(yamlObj.memory)) {
@@ -1322,15 +1322,15 @@ export async function writePilotDeckConfig(config, {
     }
   }
   const raw = stringifyYaml(yamlObj, { lineWidth: 0 });
-  await atomicWritePilotDeckYaml(raw, { expectedRevision, beforeWrite, onWriteCommitted });
+  await atomicWriteEastYunDeskYaml(raw, { expectedRevision, beforeWrite, onWriteCommitted });
   return { configPath, raw, validation, config: yamlObj };
 }
 
 // Kept as a thin alias for callers that supply an already-parsed YAML
 // object (Raw YAML editor path). Behaviour is identical to
-// writePilotDeckConfig now that internal === disk.
-export async function writeRawPilotDeckYaml(yamlObj, options) {
-  return writePilotDeckConfig(yamlObj, options);
+// writeEastYunDeskConfig now that internal === disk.
+export async function writeRawEastYunDeskYaml(yamlObj, options) {
+  return writeEastYunDeskConfig(yamlObj, options);
 }
 
 export function expandTilde(value) {
@@ -1341,7 +1341,7 @@ export function expandTilde(value) {
 }
 
 export function configToYaml(config) {
-  const normalized = normalizePilotDeckConfig(config);
+  const normalized = normalizeEastYunDeskConfig(config);
   return stringifyYaml(normalized, { lineWidth: 0 });
 }
 
@@ -1353,5 +1353,5 @@ export function rawYamlToMaskedString(rawYaml) {
 }
 
 export function parseConfigYaml(raw) {
-  return normalizePilotDeckConfig(parseYaml(raw) || {});
+  return normalizeEastYunDeskConfig(parseYaml(raw) || {});
 }

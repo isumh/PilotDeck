@@ -69,7 +69,7 @@ vi.mock('../../cron/view/CronPanel', () => ({ default: () => <div data-testid="c
 
 vi.mock('../../../contexts/TaskMasterContext', () => ({
   useTaskMaster: () => ({
-    currentProject: { name: 'pilotdeck' },
+    currentProject: { name: 'eastyundesk' },
     setCurrentProject: vi.fn(),
   }),
 }));
@@ -112,7 +112,7 @@ vi.mock('../../code-editor/view/subcomponents/CodeEditorBinaryFile', () => ({
 
 vi.mock('../../chat/view/ChatInterface', () => ({
   default: ({ onFileOpen }: { onFileOpen: (filePath: string) => void }) => (
-    <button type="button" onClick={() => onFileOpen('/workspace/PilotDeck/generated.pptx')}>
+    <button type="button" onClick={() => onFileOpen('/workspace/EastYunDesk/generated.pptx')}>
       Open workspace file
     </button>
   ),
@@ -129,9 +129,9 @@ class ResizeObserverMock {
 }
 
 const project: Project = {
-  name: 'pilotdeck',
-  displayName: 'PilotDeck',
-  fullPath: '/workspace/PilotDeck',
+  name: 'eastyundesk',
+  displayName: 'EastYunDesk',
+  fullPath: '/workspace/EastYunDesk',
 };
 
 // Standalone layout tests use a persistent owner, as AppShell does in the app.
@@ -210,7 +210,7 @@ async function chooseFiles(container: HTMLElement, files: File[]) {
 describe('AppShell upload lifetime across dedicated routes', () => {
 
   async function startShellUpload(files = [new File(['upload contents'], 'large.txt')]) {
-    const view = render(<MemoryRouter initialEntries={['/p/pilotdeck']}><AppShell /><RouteLocation /></MemoryRouter>);
+    const view = render(<MemoryRouter initialEntries={['/p/eastyundesk']}><AppShell /><RouteLocation /></MemoryRouter>);
     await chooseFiles(view.container, files);
     return { ...view, files };
   }
@@ -230,7 +230,7 @@ describe('AppShell upload lifetime across dedicated routes', () => {
     const signal = mocks.check.mock.calls[0][2];
     fireEvent.click(screen.getByRole('button', { name: `Go to ${route}` }));
     expect(await screen.findByTestId(page)).toBeTruthy();
-    expect(screen.getByTestId('route-location').textContent).not.toBe('/p/pilotdeck');
+    expect(screen.getByTestId('route-location').textContent).not.toBe('/p/eastyundesk');
     expect(container.querySelector('input[type="file"]')).toBeNull();
     expect(signal.aborted).toBe(false);
     if (phase === 'preparing') await act(async () => finishCheck({ ok: true, json: async () => ({ success: true }) }));
@@ -239,7 +239,7 @@ describe('AppShell upload lifetime across dedicated routes', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to workspace' }));
     await openExplorer();
     expect((await screen.findByRole('progressbar')).getAttribute('aria-valuenow')).toBe('45');
-    expect(screen.getByTestId('route-location').textContent).toBe('/p/pilotdeck');
+    expect(screen.getByTestId('route-location').textContent).toBe('/p/eastyundesk');
     await act(async () => finishUpload({ ok: true, body: { files: files.map(file => ({ name: file.name, size: file.size })), errors: [] } }));
     expect(screen.getByRole('status').textContent).toContain('fileTree.uploadStatus.completed');
   });
@@ -319,7 +319,7 @@ describe('workspace uploads across panel visibility changes', () => {
     const { toggle, file, options } = await startUpload();
     fireEvent.click(toggle);
     expect(options.signal.aborted).toBe(false);
-    mocks.getFiles.mockResolvedValue({ ok: true, json: async () => [{ name: file.name, path: `/workspace/PilotDeck/${file.name}`, type: 'file' }] });
+    mocks.getFiles.mockResolvedValue({ ok: true, json: async () => [{ name: file.name, path: `/workspace/EastYunDesk/${file.name}`, type: 'file' }] });
     await act(async () => finish({ ok: true, body: { files: [{ name: file.name, size: file.size }], errors: [] } }));
     fireEvent.click(toggle);
     expect(await screen.findByRole('status')).toHaveProperty('textContent', 'fileTree.uploadStatus.completed');
@@ -352,7 +352,7 @@ afterEach(() => {
 
 describe('MainContent file workspace routing', () => {
   it('resizes along the visible vertical axis when a horizontal preference falls back to a narrow overlay', async () => {
-    localStorage.setItem('pilotdeck:files-panel-layout', 'horizontal');
+    localStorage.setItem('eastyundesk:files-panel-layout', 'horizontal');
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ x: 0, y: 0, left: 0, right: 900, top: 0, bottom: 900, width: 900, height: 900, toJSON() {} });
     try {
       render(<MainContent {...propsFor('files')} />);
@@ -391,7 +391,7 @@ describe('MainContent file workspace routing', () => {
 
   it.each([false, true])('keeps the unsaved file buffer across Files → Chat → Files (mobile %s)', async isMobile => {
     mocks.getFiles.mockImplementation(async () => Response.json([
-      { name: 'draft.txt', path: '/workspace/PilotDeck/draft.txt', type: 'file' },
+      { name: 'draft.txt', path: '/workspace/EastYunDesk/draft.txt', type: 'file' },
     ]));
     const view = (tab: AppTab) => <MainContent {...propsFor(tab)} isMobile={isMobile} />;
     const { rerender } = render(view('files'));
@@ -399,7 +399,7 @@ describe('MainContent file workspace routing', () => {
     fireEvent.click(await screen.findByText('draft.txt'));
     await waitForEditorImport();
     const editor = await screen.findByDisplayValue('On disk');
-    expect(mocks.readFile).toHaveBeenCalledWith('pilotdeck', 'draft.txt');
+    expect(mocks.readFile).toHaveBeenCalledWith('eastyundesk', 'draft.txt');
     fireEvent.change(editor, { target: { value: 'Unsaved draft' } });
     expect(screen.getByLabelText('tabs.modified')).toBeTruthy();
 
@@ -413,7 +413,7 @@ describe('MainContent file workspace routing', () => {
     expect(screen.getByLabelText('tabs.modified')).toBeTruthy();
     expect(mocks.readFile).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(document, { key: 's', ctrlKey: true });
-    expect(mocks.saveFile).toHaveBeenCalledExactlyOnceWith('pilotdeck', 'draft.txt', 'Unsaved draft', 'version-1');
+    expect(mocks.saveFile).toHaveBeenCalledExactlyOnceWith('eastyundesk', 'draft.txt', 'Unsaved draft', 'version-1');
     await waitFor(() => expect(screen.queryByLabelText('tabs.modified')).toBeNull());
   });
 
@@ -425,7 +425,7 @@ describe('MainContent file workspace routing', () => {
     const { rerender } = render(
       <MainContent
         {...propsFor('chat', setActiveTab)}
-        misroutedFileFromUrl={source === 'session URL' ? '/workspace/PilotDeck/report.pdf' : undefined}
+        misroutedFileFromUrl={source === 'session URL' ? '/workspace/EastYunDesk/report.pdf' : undefined}
         onMisroutedFileUrlHandled={mocks.onMisroutedFileUrlHandled}
       />,
     );
@@ -442,7 +442,7 @@ describe('MainContent file workspace routing', () => {
     await waitForEditorImport();
     expect(await screen.findByRole('tab', { name: `${name} — ${name}`, selected: true })).toBeTruthy();
     await waitFor(() => expect(mocks.preview).toHaveBeenCalledWith({
-      name, path: name, projectName: 'pilotdeck', diffInfo: null,
+      name, path: name, projectName: 'eastyundesk', diffInfo: null,
     }));
     rerender(<MainContent {...propsFor('chat', setActiveTab)} />);
     expect(screen.queryByRole('tabpanel')).toBeNull();
@@ -465,7 +465,7 @@ describe('MainContent file workspace routing', () => {
     fireEvent.keyDown(resizeHandle, { key: 'ArrowLeft' });
     expect(resizeHandle.getAttribute('aria-valuenow')).toBe('396');
     await waitFor(() => {
-      expect(localStorage.getItem('pilotdeck:files-assistant-width')).toBe('396');
+      expect(localStorage.getItem('eastyundesk:files-assistant-width')).toBe('396');
     });
 
     const smartChatToggle = screen.getByRole('button', { name: /filesWorkbench\.smartChat|Smart Chat/ });

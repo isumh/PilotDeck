@@ -9,7 +9,7 @@ import { searchChatHistory } from "../../src/session/search/searchChatHistory.js
 import { sanitizeSessionIdForPath } from "../../src/session/storage/ProjectSessionStorage.js";
 
 async function fixture(t: TestContext) {
-  const root = await mkdtemp(join(tmpdir(), "pilotdeck-chat-search-"));
+  const root = await mkdtemp(join(tmpdir(), "eastyundesk-chat-search-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const pilotHome = join(root, "state");
   const projectRoot = join(root, "work");

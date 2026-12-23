@@ -19,7 +19,7 @@ const runEvent = ["ha", "ha", "!"].map((text) => JSON.stringify({
 })).join("\n") + "\n";
 
 async function fixture(t: test.TestContext) {
-  const root = await mkdtemp(join(tmpdir(), "pilotdeck-cron-stores-"));
+  const root = await mkdtemp(join(tmpdir(), "eastyundesk-cron-stores-"));
   const pilotHome = join(root, "state");
   const parent = join(root, "workspace");
   const child = join(parent, "项目甲");
