@@ -10,7 +10,6 @@ import AddSshConnectionForm from '../../../project-creation-wizard/components/Ad
 import { listSshProfiles, remoteFolderSource, remoteJson, type SshProfile } from '../../../project-creation-wizard/data/remoteWorkspaceApi';
 import { createWorkspaceRequest } from '../../../project-creation-wizard/data/workspaceApi';
 import useOnboardingWorkspace from '../hooks/useOnboardingWorkspace';
-import WorkspaceStep from './WorkspaceStep';
 import '../Onboarding.css';
 import '../ProjectCreation.css';
 
@@ -20,8 +19,8 @@ const basename = (path: string) => path.replace(/[\\/]+$/, '').split(/[\\/]/).po
 export default function CreateWorkspaceModal({ onClose, onProjectCreated }: Props) {
   const { t } = useTranslation();
   const label = (key: string, values?: Record<string, unknown>) => t(`projectWizard.creation.${key}`, values);
-  const clone = useOnboardingWorkspace();
-  const [view, setView] = useState<'project' | 'ssh' | 'delete' | 'clone'>('project');
+  const workspace = useOnboardingWorkspace();
+  const [view, setView] = useState<'project' | 'ssh' | 'delete'>('project');
   const [editing, setEditing] = useState<SshProfile>();
   const [hostActions, setHostActions] = useState<string>();
   const [deleting, setDeleting] = useState<SshProfile>();
@@ -46,7 +45,7 @@ export default function CreateWorkspaceModal({ onClose, onProjectCreated }: Prop
     setError('');
   });
   const browsing = picker.browserProps.isOpen;
-  const creating = busy || clone.isCreating;
+  const creating = busy || workspace.isCreating;
   const isBusy = creating || picker.picking;
   const loadProfiles = async () => {
     setLoadingHosts(true); setHostError('');
@@ -108,10 +107,10 @@ export default function CreateWorkspaceModal({ onClose, onProjectCreated }: Prop
     finally { setBusy(false); }
   };
   return <div className="create-workspace-dialog-overlay">
-    <div ref={panel} className={`project-create-dialog create-workspace-dialog${view === 'clone' ? ' project-create-clone' : ''}`} role="dialog" data-dialog-surface aria-modal="true" aria-labelledby="project-create-title" aria-hidden={browsing || undefined}>
+    <div ref={panel} className="project-create-dialog create-workspace-dialog" role="dialog" data-dialog-surface aria-modal="true" aria-labelledby="project-create-title" aria-hidden={browsing || undefined}>
       <header className="project-create-header">
         {view !== 'project' && <button type="button" className="project-icon-button" aria-label={label('back')} disabled={isBusy} onClick={() => setView('project')}><ArrowLeft size={20} /></button>}
-        <h1 id="project-create-title">{label(view === 'ssh' ? editing ? 'editHostTitle' : 'sshTitle' : view === 'delete' ? 'deleteHostTitle' : view === 'clone' ? 'clone' : 'title')}</h1>
+        <h1 id="project-create-title">{label(view === 'ssh' ? editing ? 'editHostTitle' : 'sshTitle' : view === 'delete' ? 'deleteHostTitle' : 'title')}</h1>
         <button type="button" className="project-icon-button" aria-label={label('close')} disabled={isBusy} onClick={onClose}><X size={20} /></button>
       </header>
       {view === 'ssh' ? <AddSshConnectionForm key={editing?.id || 'new'} profile={editing} onBusyChange={setBusy} onCancel={() => setView('project')} onConnected={profile => {
@@ -126,7 +125,6 @@ export default function CreateWorkspaceModal({ onClose, onProjectCreated }: Prop
           {error && <p className="project-create-error" role="alert">{error}</p>}
           <footer className="project-create-actions"><button type="button" disabled={isBusy} onClick={() => { setError(''); setView('project'); }}>{label('cancel')}</button><button type="button" className="project-create-primary" disabled={isBusy || !!references.length} onClick={() => void removeHost()}>{label('deleteHost')}</button></footer>
         </div>
-        : view === 'clone' ? <div className="onboarding-shell"><WorkspaceStep variant="dialog" draft={clone.draft} error={clone.error} progress={clone.progress} isCreating={clone.isCreating} onWorkspacePathChange={clone.setWorkspacePath} onGithubUrlChange={clone.setGithubUrl} onTokenModeChange={clone.setTokenMode} onSelectedGithubTokenChange={clone.setSelectedGithubToken} onNewGithubTokenChange={clone.setNewGithubToken} onCancel={() => setView('project')} onFinish={async () => { try { onProjectCreated?.(await clone.createWorkspace()); } catch { /* Form owns the error. */ } }} /></div>
         : <form onSubmit={event => { event.preventDefault(); void create(); }}>
           <label className="project-name-control"><Folder size={21} /><input autoFocus aria-label={label('name')} placeholder={label('name')} title={label('nameHint')} value={name} maxLength={120} disabled={isBusy} onChange={event => setCustomName(event.target.value)} /></label>
           <h2 className="project-source-title">{label('source')}</h2>
@@ -138,7 +136,6 @@ export default function CreateWorkspaceModal({ onClose, onProjectCreated }: Prop
             <button type="button" className="project-add-folder" disabled={isBusy || (selected !== 'local' && !activeProfile)} onClick={() => void picker.open(selected === 'local' ? 'local' : 'ssh')}><FolderPlus size={18} />{label(path ? 'changeFolder' : 'addFolder')}</button>
             {!path && <p className="project-create-hint">{label('folderHint')}</p>}
           </section>
-          {!activeProfile && <button type="button" className="project-clone-link" disabled={isBusy} onClick={() => setView('clone')}>{label('clone')}</button>}
           {error && <p className="project-create-error" role="alert">{error}</p>}
           <footer className="project-create-actions"><button type="button" disabled={isBusy} onClick={onClose}>{label('cancel')}</button><button type="submit" className="project-create-primary" disabled={isBusy || !path}>{creating && <Loader2 size={16} className="animate-spin" />}{label(creating ? 'creating' : 'create')}</button></footer>
         </form>}

@@ -78,7 +78,9 @@ try {
     else if (url.pathname.includes('models')) body = { models: [] };
     else if (url.pathname.includes('/skills')) body = { skills: [] };
     else if (url.pathname.includes('/plugins')) body = { plugins: [] };
-    else if (url.pathname.includes('/config')) body = { config: { models: {}, agents: {}, tools: {} } };
+    else if (url.pathname === '/api/config/provider') body = { exists: false, provider: null };
+    else if (url.pathname === '/api/config/test-connections') body = { status: 'passed', testId: 'fixture-test' };
+    else if (url.pathname.includes('/config')) body = { config: { models: {}, agents: {}, tools: {} }, raw: '', exists: false, success: true };
     else if (url.pathname.includes('/tasks')) body = { tasks: [] };
     else if (url.pathname.includes('/cron')) body = { jobs: [] };
     else missing.add(url.pathname);
@@ -531,8 +533,9 @@ try {
   expect(compactOnboardingGeometry.frameBottom).toBeLessThanOrEqual(compactOnboardingGeometry.viewportHeight + 1);
   await capturePage(`${platformName}-onboarding-compact.png`);
   await page.locator('.welcome-action button').click();
-  await page.locator('.provider-card.custom-provider').click();
-  await page.locator('.content-page').getByRole('button', { name: /continue|继续/i }).click();
+  // EastYunDesk's wizard preselects the builtin provider, so the connection
+  // step appears immediately after the language step.
+  await page.getByLabel(/API key/i).fill('fixture-key');
   const addModel = page.locator('.add-model-button');
   for (const { width, height, zoom } of [
     { width: 960, height: 740, zoom: 1 },

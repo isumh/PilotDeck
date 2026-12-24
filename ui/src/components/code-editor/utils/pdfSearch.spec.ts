@@ -61,4 +61,14 @@ describe('renderPdfSearchHighlights', () => {
   });
 
   it('restores the original text when search is cleared', () => {
-    const textDiv = document.cr
+    const textDiv = document.createElement('span');
+    const textItems = ['searchable'];
+    const matches = findPdfSearchMatches(textItems, 'search', 1);
+    renderPdfSearchHighlights([textDiv], textItems, matches, matches[0].id);
+
+    renderPdfSearchHighlights([textDiv], textItems, [], null);
+
+    expect(textDiv.textContent).toBe('searchable');
+    expect(textDiv.querySelector('.highlight')).toBeNull();
+  });
+});

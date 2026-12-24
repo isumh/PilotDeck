@@ -182,6 +182,11 @@
   color: var(--settings-panel-ink, rgb(70, 74, 90));
 }
 
+:where(.eastyundesk-settings-app) .nav-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 :where(.eastyundesk-settings-app) .nav-item.active {
   border-color: var(--pd-accent-border, rgb(216, 214, 251));
   background: var(--brand-soft);
@@ -674,6 +679,11 @@
 
 :where(.eastyundesk-settings-app) .add-provider-rail-button:hover {
   background: var(--pd-button-hover, var(--brand-strong));
+}
+
+:where(.eastyundesk-settings-app) .add-provider-rail-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 :where(.eastyundesk-settings-app) .provider-search {

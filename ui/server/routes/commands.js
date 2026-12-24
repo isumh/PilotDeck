@@ -966,8 +966,8 @@ router.post('/load', async (req, res) => {
     // Security: Prevent path traversal. Allow paths under any
     const resolvedPath = path.resolve(commandPath);
     const inHome = resolvedPath.startsWith(path.resolve(os.homedir()));
-    const inPilotdeckSubdir = /\.eastyundesk\/(commands|skills)\//.test(resolvedPath);
-    if (!inHome && !inPilotdeckSubdir) {
+    const inEastyunDeskSubdir = /\.eastyundesk\/(commands|skills)\//.test(resolvedPath);
+    if (!inHome && !inEastyunDeskSubdir) {
       return res.status(403).json({
         error: 'Access denied',
         message: 'Command must be in a .eastyundesk/commands or .eastyundesk/skills directory'

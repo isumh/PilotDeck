@@ -13,7 +13,7 @@ for (const arch of ['x64', 'arm64']) {
       const bin = join(root, 'resources/node/bin');
       mkdirSync(scripts, { recursive: true });
       mkdirSync(bin, { recursive: true });
-      for (const file of ['download-node.mjs', 'download-sources.mjs', 'windows-architecture.cjs']) {
+      for (const file of ['download-node.mjs', 'download-sources.mjs', 'windows-architecture.cjs', 'archive-paths.mjs']) {
         cpSync(new URL(file, import.meta.url), join(scripts, file));
       }
       writeFileSync(join(bin, 'node'), `#!/bin/sh\nif [ "$1" = --version ]; then echo v22.23.1; else echo ${arch}; fi\n`, { mode: 0o755 });
