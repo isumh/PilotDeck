@@ -7,10 +7,10 @@ import { createCronManager, defaultCronConfig, resolveCronPaths } from '../../sr
 import { createProjectId } from '../../src/pilot/paths.js';
 import { createDefaultPermissionContext } from '../../src/permission/index.js';
 import type { Gateway } from '../../src/gateway/index.js';
-import type { PilotDeckToolRuntimeContext } from '../../src/tool/index.js';
+import type { EastYunDeskToolRuntimeContext } from '../../src/tool/index.js';
 
 async function fixture(t: test.TestContext) {
-  const root = await mkdtemp(join(tmpdir(), 'pilotdeck-cron-project-validation-'));
+  const root = await mkdtemp(join(tmpdir(), 'eastyundesk-cron-project-validation-'));
   const home = join(root, 'state'), project = join(root, 'workspace');
   await mkdir(home); await mkdir(project);
   const record = join(home, 'projects', createProjectId(project));
@@ -21,10 +21,10 @@ async function fixture(t: test.TestContext) {
   t.after(async () => { await manager.stop(); await rm(root, { recursive: true, force: true }); });
   const input = { name: 'Meeting', message: 'Attend the meeting', projectKey: project,
     schedule: { type: 'once' as const, runAt: '2030-01-01T09:00:00Z' } };
-  const context = (projectKey = project): PilotDeckToolRuntimeContext => ({
+  const context = (projectKey = project): EastYunDeskToolRuntimeContext => ({
     cwd: project, projectKey, sessionId: 'web:validation', turnId: 'turn-1', permissionMode: 'default',
     permissionContext: createDefaultPermissionContext({ cwd: project, mode: 'default', canPrompt: false, bypassAvailable: false }),
-    env: { PILOT_HOME: home },
+    env: { EASTYUN_HOME: home },
   });
   return { root, home, project, record, register, manager, input, context };
 }

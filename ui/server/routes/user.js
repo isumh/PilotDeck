@@ -104,6 +104,10 @@ router.post('/complete-onboarding', authenticateToken, async (req, res) => {
         configuration,
       });
     }
+    const userId = req.user?.id;
+    if (userId) {
+      userDb.completeOnboarding(userId);
+    }
     res.json({
       success: true,
       message: 'Onboarding completed successfully',
@@ -119,12 +123,14 @@ router.post('/complete-onboarding', authenticateToken, async (req, res) => {
 router.get('/onboarding-status', authenticateToken, async (req, res) => {
   try {
     const configuration = runtimeCoordination.publishConfigurationState();
+    const userId = req.user?.id;
+    const dbCompleted = userId ? userDb.hasCompletedOnboarding(userId) : false;
 
     res.json({
       success: true,
       configuration,
       gateway: runtimeCoordination.getGatewayState(),
-      hasCompletedOnboarding: configuration.state === 'ready' || configuration.state === 'empty'
+      hasCompletedOnboarding: dbCompleted || configuration.state === 'ready' || configuration.state === 'empty'
     });
   } catch (error) {
     console.error('Error checking onboarding status:', error);

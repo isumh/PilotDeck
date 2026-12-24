@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  BUILTIN_PROVIDER_ID,
   findCatalogProviderById,
   type CatalogProvider,
 } from "../../../../../shared/catalogProviders";
 import type {
   ConfigSaveOptions,
   ConfigSaveResult,
-} from "../../../../../hooks/usePilotDeckConfig";
+} from "../../../../../hooks/useEastYunDeskConfig";
 import type { ModelRemovalConfigResponse } from "../utils/modelRemoval";
 import { patch } from "../utils/patch";
-import type { PilotDeckConfig, V2Provider } from "../types";
+import type { EastYunDeskConfig, V2Provider } from "../types";
 import { providerDisplayName } from "../utils/providerRefs";
 import {
   countEnabledModels,
@@ -23,9 +24,9 @@ import ProviderAvatar from "./ProviderAvatar";
 import ProviderCard from "./ProviderCard";
 
 type ModelsSectionProps = {
-  config: PilotDeckConfig;
+  config: EastYunDeskConfig;
   onChange: (
-    next: PilotDeckConfig,
+    next: EastYunDeskConfig,
     options?: ConfigSaveOptions,
   ) => void | ConfigSaveResult | Promise<void | ConfigSaveResult>;
   /** Adopt the config the server wrote after an atomic model/provider removal. */
@@ -81,7 +82,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
   }, [selectedId]);
 
   const applyChange = async (
-    next: PilotDeckConfig,
+    next: EastYunDeskConfig,
     options?: ConfigSaveOptions,
   ): Promise<ConfigSaveResult> => {
     // Adding the first model after an empty pool restores the default in the
@@ -115,7 +116,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
     const trimmed = newId.trim();
     const renamed = buildRenamedConfig(oldId, trimmed);
     if (!renamed.ok) {
-      return { ok: false, error: t("pilotDeckConfig.panels.models.providerIdDuplicate") };
+      return { ok: false, error: t("eastyunDeskConfig.panels.models.providerIdDuplicate") };
     }
     const targetId = trimmed || oldId;
     const nextConfig = patch(renamed.config, ["model", "providers", targetId], provider);
@@ -148,7 +149,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
     const owner = selectionGeneration.current;
     const targetId = newId.trim() || pendingProvider.id;
     if (providers[targetId]) {
-      return { ok: false, error: t("pilotDeckConfig.panels.models.providerIdDuplicate") };
+      return { ok: false, error: t("eastyunDeskConfig.panels.models.providerIdDuplicate") };
     }
     const result = await applyChange(
       patch(config, ["model", "providers", targetId], provider),
@@ -198,6 +199,13 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
     selectProvider(id);
   };
 
+  // §6: The built-in yna-llm provider is the only provider a fresh install
+  // ships with. While it is configured, the model pool runs in single-provider
+  // mode and the "add provider" picker is disabled to keep the built-in
+  // provider as the sole connection (matching the onboarding wizard, which
+  // pre-selects yna-llm and hides the provider picker).
+  const builtinProviderConfigured = Object.prototype.hasOwnProperty.call(providers, BUILTIN_PROVIDER_ID);
+  const addProviderDisabled = builtinProviderConfigured;
   const filteredIds = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return allIds;
@@ -206,7 +214,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
       const name = providerDisplayName(
         id,
         catalog,
-        t("pilotDeckConfig.panels.models.customProvider"),
+        t("eastyunDeskConfig.panels.models.customProvider"),
       );
       return name.toLowerCase().includes(query) || id.toLowerCase().includes(query);
     });
@@ -222,37 +230,38 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
 
   return (
     <div className="model-pool-workspace">
-      <aside className="provider-rail" aria-label={t("pilotDeckConfig.panels.models.providersKicker")}>
+      <aside className="provider-rail" aria-label={t("eastyunDeskConfig.panels.models.providersKicker")}>
         <header className="provider-rail-header">
           <div>
-            <span className="section-kicker">{t("pilotDeckConfig.panels.models.providersKicker")}</span>
-            <strong>{t("pilotDeckConfig.panels.models.connectionCount", { count: allIds.length })}</strong>
+            <span className="section-kicker">{t("eastyunDeskConfig.panels.models.providersKicker")}</span>
+            <strong>{t("eastyunDeskConfig.panels.models.connectionCount", { count: allIds.length })}</strong>
           </div>
           <button
             className="add-provider-rail-button"
             type="button"
-            aria-label={t("pilotDeckConfig.panels.models.addProvider")}
+            aria-label={t("eastyunDeskConfig.panels.models.addProvider")}
             onClick={() => setPickerOpen(true)}
+            disabled={addProviderDisabled}
           >
             <PlusIcon size={17} />
-            {t("pilotDeckConfig.panels.models.addProviderShort")}
+            {t("eastyunDeskConfig.panels.models.addProviderShort")}
           </button>
         </header>
         <label className="provider-search">
           <SearchIcon />
           <input
-            placeholder={t("pilotDeckConfig.panels.models.searchProviders")}
-            aria-label={t("pilotDeckConfig.panels.models.searchProviders")}
+            placeholder={t("eastyunDeskConfig.panels.models.searchProviders")}
+            aria-label={t("eastyunDeskConfig.panels.models.searchProviders")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
         <div className="provider-list">
           {allIds.length === 0 && (
-            <p className="provider-empty">{t("pilotDeckConfig.panels.models.emptyProviders")}</p>
+            <p className="provider-empty">{t("eastyunDeskConfig.panels.models.emptyProviders")}</p>
           )}
           {allIds.length > 0 && filteredIds.length === 0 && (
-            <p className="provider-empty">{t("pilotDeckConfig.panels.models.noMatchingProviders")}</p>
+            <p className="provider-empty">{t("eastyunDeskConfig.panels.models.noMatchingProviders")}</p>
           )}
           {filteredIds.map((id) => {
             const isDraft = pendingProvider?.id === id;
@@ -264,7 +273,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
             const name = providerDisplayName(
               id,
               catalog,
-              t("pilotDeckConfig.panels.models.customProvider"),
+              t("eastyunDeskConfig.panels.models.customProvider"),
             );
             return (
               <button
@@ -277,7 +286,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
                 <span className="provider-row-copy">
                   <strong>{name}</strong>
                   <small>
-                    {t("pilotDeckConfig.panels.models.modelCountShort", {
+                    {t("eastyunDeskConfig.panels.models.modelCountShort", {
                       count: countEnabledModels(provider),
                     })}
                   </small>
@@ -285,8 +294,8 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
                 {pending ? (
                   <span
                     className="connection-dot pending"
-                    title={t("pilotDeckConfig.panels.models.pending")}
-                    aria-label={t("pilotDeckConfig.panels.models.pending")}
+                    title={t("eastyunDeskConfig.panels.models.pending")}
+                    aria-label={t("eastyunDeskConfig.panels.models.pending")}
                   />
                 ) : null}
               </button>
@@ -318,8 +327,8 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
           onPendingChange={setSelectedPending}
         />
       ) : (
-        <section className="provider-detail empty" aria-label={t("pilotDeckConfig.panels.models.title")}>
-          <p>{t("pilotDeckConfig.panels.models.emptyProviders")}</p>
+        <section className="provider-detail empty" aria-label={t("eastyunDeskConfig.panels.models.title")}>
+          <p>{t("eastyunDeskConfig.panels.models.emptyProviders")}</p>
         </section>
       )}
 

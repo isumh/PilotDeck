@@ -17,8 +17,8 @@ test('chat UI keeps full Web and browser regression without unrelated native or 
 });
 
 test('maintained documentation and OBS-only changes do not select application builds', () => {
-  for (const files of [['docs/testing.md', 'README_CN.md', 'ui/README.md'], ['.github/scripts/release_to_obs.py', '.github/workflows/obs-release-retention.yml', '.github/workflows/release-to-obs.yml']]) {
-    // The OBS workflow owns its credential-free tests; it does not need Web or native builds.
+  for (const files of [['docs/testing.md', 'README_CN.md', 'ui/README.md']]) {
+    // Documentation-only changes do not need Web or native builds.
     assert.deepEqual(classifyCiChanges(files), { packaging: false, linux: false, macos: false, windows: false, python_runtime: false, checks: false, checkpoints: false, web: false, browser: false, docker: false });
   }
 });
@@ -52,14 +52,14 @@ test('dependencies and routing changes exercise every selected boundary', () => 
 
 test('runtime Markdown and native updater changes retain packaging gates', () => {
   for (const file of ['skills/example/SKILL.md', 'skills/example/README.md', 'resources/runtime/prompt.md',
-    'apps/desktop/src/updates.ts', 'ui/shared/releaseArtifacts.js', '.github/workflows/release.yml', '.github/workflows/desktop-windows.yml']) {
+    'apps/desktop/src/updates.ts', 'ui/shared/releaseArtifacts.js', '.github/workflows/desktop-windows.yml']) {
     assert.equal(classifyCiChanges([file]).packaging, true, file);
     assert.equal(classifyCiChanges([file]).checks, true, file);
   }
 });
 
 test('CLI uses the PR merge-base and retains the removed side of a rename', () => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), 'pilotdeck-ci-scope-'));
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'eastyundesk-ci-scope-'));
   const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', `core.hooksPath=${path.join(directory, 'hooks')}`, ...args], { cwd: directory, encoding: 'utf8' }).trim();
   try {
     git('init', '--initial-branch=main');
@@ -88,7 +88,7 @@ test('native dependencies, packaging, runtime bootstrap and release workflows re
     'pnpm-lock.yaml', 'package.json', 'ui/package.json', 'tsconfig.json', 'ui/vite.config.ts',
     'scripts/prepare-computer-use.mjs', 'ui/server/services/runtimeCoordination.js', 'ui/server/webRuntimeSupervisor.js',
     'scripts/computer-use/cua-driver.json', 'scripts/lib/mac-computer-use.mjs', 'resources/cua-driver/manifest.json', 'skills/pptx/runtime/package.json',
-    '.github/workflows/desktop-linux.yml', '.github/workflows/release.yml']) {
+    '.github/workflows/desktop-linux.yml', '.github/workflows/desktop-build.yml']) {
     assert.equal(needsNativePackaging([file]), true, file);
   }
 });

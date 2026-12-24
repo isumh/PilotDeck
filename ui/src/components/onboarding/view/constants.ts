@@ -2,7 +2,17 @@ import {
   type CatalogProvider,
 } from '../../../shared/catalogProviders';
 
-export const ONBOARDING_STEP_IDS = ['language', 'provider', 'connection', 'workspace'] as const;
+/**
+ * §6: Three-step onboarding wizard: language → connection → workspace.
+ * The provider picker is removed; the built-in provider is pre-selected.
+ */
+export const ONBOARDING_STEP_IDS = ['language', 'connection', 'workspace'] as const;
+
+/**
+ * §6: When the API key is already configured, onboarding collapses to two
+ * steps (language → workspace), skipping the connection step.
+ */
+export const CONFIGURED_ONBOARDING_STEP_IDS = ['language', 'workspace'] as const;
 
 export type OnboardingStepId = (typeof ONBOARDING_STEP_IDS)[number];
 
@@ -36,7 +46,19 @@ export const CUSTOM_PROVIDER: CatalogProvider = {
   models: [],
 };
 
-export const DEFAULT_PROVIDER = CUSTOM_PROVIDER;
+/**
+ * §6: Built-in default provider used by the onboarding wizard.
+ * openai-responses protocol, no built-in apiKey (user enters their own).
+ */
+export const BUILTIN_PROVIDER: CatalogProvider = {
+  id: 'yna-llm',
+  displayName: 'YNA LLM',
+  protocol: 'openai-responses',
+  defaultUrl: 'http://ai-gw.ceairyn.com/v1',
+  models: [{ id: 'qwen3.8-27b', displayName: 'Qwen3.8 27B' }],
+};
+
+export const DEFAULT_PROVIDER = BUILTIN_PROVIDER;
 
 export const PLACEHOLDER_API_KEY = 'PLACEHOLDER_RUN_ONBOARDING_TO_REPLACE';
 export const MASKED_SECRET = '********';

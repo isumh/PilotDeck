@@ -26,7 +26,7 @@ vi.mock('../../onboarding/view/Onboarding', () => ({
 const readyConfiguration = {
   state: 'ready',
   modelRef: 'openai/gpt-5',
-  configPath: '/tmp/pilotdeck.yaml',
+  configPath: '/tmp/eastyundesk.yaml',
   revision: 'revision',
 };
 
@@ -36,6 +36,7 @@ function authValue(overrides = {}) {
     isLoading: false,
     needsSetup: false,
     modelConfiguration: readyConfiguration,
+    hasCompletedOnboarding: true,
     gatewayRuntime: { state: 'ready' },
     refreshOnboardingStatus: vi.fn(),
     retryGateway: vi.fn(),
@@ -45,7 +46,7 @@ function authValue(overrides = {}) {
 
 afterEach(() => {
   cleanup();
-  delete window.pilotdeckDesktop; delete window.__pilotdeckStartupState;
+  delete window.eastyundeskDesktop; delete window.__eastyundeskStartupState;
 });
 
 describe('ProtectedRoute runtime states', () => {
@@ -85,7 +86,7 @@ describe('ProtectedRoute runtime states', () => {
     const i18n = await createTestI18n();
     const retryGateway = vi.fn();
     const saveRuntimeLogs = vi.fn().mockResolvedValue({ canceled: false });
-    if (desktop) Object.defineProperty(window, 'pilotdeckDesktop', { configurable: true, value: { saveRuntimeLogs } });
+    if (desktop) Object.defineProperty(window, 'eastyundeskDesktop', { configurable: true, value: { saveRuntimeLogs } });
     mocks.auth = authValue({
       gatewayRuntime: { state: 'error', error: 'Gateway crashed' },
       retryGateway,
@@ -96,7 +97,7 @@ describe('ProtectedRoute runtime states', () => {
     expect(screen.getByText('PD_RUNTIME_PROCESS_FAILED')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
     expect(retryGateway).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('PilotDeck could not start')).toBeTruthy();
+    expect(screen.getByText('EastYunDesk could not start')).toBeTruthy();
     if (desktop) {
       fireEvent.click(screen.getByRole('button', { name: 'Download runtime logs' }));
       expect(saveRuntimeLogs).toHaveBeenCalledTimes(1);
@@ -107,7 +108,7 @@ describe('ProtectedRoute runtime states', () => {
 
   it('keeps the runtime log location outside the scrollable stack trace', async () => {
     const i18n = await createTestI18n();
-    const logPath = 'C:\\用户\\PilotDeck\\logs\\runtime.log';
+    const logPath = 'C:\\用户\\EastYunDesk\\logs\\runtime.log';
     mocks.auth = authValue({ gatewayRuntime: { state: 'error', error: `${'native frame\n'.repeat(100)}Runtime log: ${logPath}` } });
     render(<I18nextProvider i18n={i18n}><MemoryRouter><ProtectedRoute><div>application</div></ProtectedRoute></MemoryRouter></I18nextProvider>);
     const location = screen.getByText(`Runtime log: ${logPath}`);
@@ -168,11 +169,11 @@ describe('ProtectedRoute runtime states', () => {
     i18n.addResourceBundle('en', 'settings', enSettings);
     const saveRuntimeLogs = vi.fn().mockResolvedValue({ canceled: false });
     if (desktop) {
-      Object.defineProperty(window, 'pilotdeckDesktop', { configurable: true, value: {
+      Object.defineProperty(window, 'eastyundeskDesktop', { configurable: true, value: {
         getRuntimeInfo: vi.fn().mockResolvedValue({ logPath: '/desktop/runtime.log' }), saveRuntimeLogs,
       } });
     }
-    mocks.auth = authValue({ modelConfiguration: { state: 'invalid', errors: ['Invalid YAML'], configPath: '/config/pilotdeck.yaml', revision: 'original' }, gatewayRuntime: { state: 'stopped' } });
+    mocks.auth = authValue({ modelConfiguration: { state: 'invalid', errors: ['Invalid YAML'], configPath: '/config/eastyundesk.yaml', revision: 'original' }, gatewayRuntime: { state: 'stopped' } });
     render(<I18nextProvider i18n={i18n}><MemoryRouter><ProtectedRoute><div>application</div></ProtectedRoute></MemoryRouter></I18nextProvider>);
     expect(screen.getByText('PD_CONFIG_INVALID')).toBeTruthy();
     expect(screen.getByText('The model configuration could not be read. Check it in Settings and try again.')).toBeTruthy();

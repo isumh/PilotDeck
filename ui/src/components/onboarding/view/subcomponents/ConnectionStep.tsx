@@ -23,6 +23,12 @@ type ConnectionStepProps = {
   llm: LlmSetupController;
   onBack: () => void;
   onContinue: () => void | Promise<void>;
+  /**
+   * §6: When true (onboarding wizard), the continue button is disabled until
+   * at least one model connection test has passed, enforcing the
+   * "test must pass before proceeding" requirement.
+   */
+  requirePassedTest?: boolean;
 };
 
 type ModelChipProps = {
@@ -133,13 +139,20 @@ function SelectedModelRow({
   );
 }
 
-export default function ConnectionStep({ llm, onBack, onContinue }: ConnectionStepProps) {
+export default function ConnectionStep({ llm, onBack, onContinue, requirePassedTest }: ConnectionStepProps) {
   const { t } = useTranslation('onboarding');
   const [showApiKey, setShowApiKey] = useState(false);
   const [extraAvailableIds, setExtraAvailableIds] = useState<string[]>([]);
   const [hiddenAvailableIds, setHiddenAvailableIds] = useState<string[]>([]);
   const [draftAvailableId, setDraftAvailableId] = useState<string | null>(null);
   const [modelQuery, setModelQuery] = useState('');
+
+  // §6: when requirePassedTest is set, at least one model test must pass before
+  // the user can proceed to the workspace step.
+  const hasPassedTest = useMemo(
+    () => Object.values(llm.modelTests).some((state) => state.status === 'success'),
+    [llm.modelTests],
+  );
 
   const providerName = llm.isCustomMode
     ? t('provider.customTitle')
@@ -451,7 +464,7 @@ export default function ConnectionStep({ llm, onBack, onContinue }: ConnectionSt
       <FooterActions
         backLabel={t('actions.back')}
         nextLabel={t('actions.next')}
-        nextDisabled={!llm.canContinue}
+        nextDisabled={!llm.canContinue || (requirePassedTest ? !hasPassedTest : false)}
         nextBusy={llm.saving}
         onBack={onBack}
         onNext={() => {

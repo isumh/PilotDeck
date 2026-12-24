@@ -148,6 +148,8 @@ async function createUserApp(record) {
     userDb: {
       getGitConfig: vi.fn(),
       updateGitConfig: vi.fn(),
+      completeOnboarding: vi.fn(),
+      hasCompletedOnboarding: vi.fn(() => false),
     },
   }));
   vi.doMock('../middleware/auth.js', () => ({
@@ -159,9 +161,9 @@ async function createUserApp(record) {
   vi.doMock('../utils/gitConfig.js', () => ({
     getSystemGitConfig: vi.fn(async () => ({ git_name: null, git_email: null })),
   }));
-  vi.doMock('../services/pilotdeckConfig.js', async (importOriginal) => ({
+  vi.doMock('../services/eastyundeskConfig.js', async (importOriginal) => ({
     ...await importOriginal(),
-    readPilotDeckConfigFile: vi.fn(() => record),
+    readEastYunDeskConfigFile: vi.fn(() => record),
   }));
 
   const { default: userRoutes } = await import('./user.js');

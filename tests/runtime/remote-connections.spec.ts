@@ -12,7 +12,7 @@ import { ConnectionInUseError, connectionProjects, connectionTransportKey, delet
 import { changedRemoteProjects, connectionFor, disposeConnections, reconnectProject, remoteWorkspaceFor, SshConnection, SshWorkspace } from '../../src/runtime/workspace/SshWorkspace.js';
 
 test('connection identity survives rename, edits apply to future owners, and references prevent deletion', async t => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-connections-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-connections-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const original = await saveConnection(home, { name: 'Development', host: 'dev.example.test' });
   const { projectKey } = await registerRemoteProject(home, original.id, '/srv/app', 'SSH application');
@@ -45,7 +45,7 @@ test('connection identity survives rename, edits apply to future owners, and ref
 });
 
 test('reconnect validates a replacement before handing off future sessions and keeps existing owners alive', async t => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-reconnect-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-reconnect-'));
   const profile = await saveConnection(home, { name: 'Fixture', host: 'fixture.example.test' });
   t.after(async () => { disposeConnections(home, profile.id); await rm(home, { recursive: true, force: true }); });
   const { projectKey } = await registerRemoteProject(home, profile.id, '/srv/one');
@@ -86,7 +86,7 @@ test('reconnect validates a replacement before handing off future sessions and k
 });
 
 test('deletion and project registration serialize on the connection identity', async t => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-connection-race-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-connection-race-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const profile = await saveConnection(home, { name: 'Fixture', host: 'example.test' });
   let release!: () => void;
@@ -326,7 +326,7 @@ test('a cancelled observation stops waiting before the RPC deadline and never di
 });
 
 test('instruction snapshots validate empty and populated caches, and never apply stale rules on failure', async t => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-instructions-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-instructions-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const { connection } = mockStreams(t);
   const workspace = new SshWorkspace(connection, '/srv/app');
@@ -335,7 +335,7 @@ test('instruction snapshots validate empty and populated caches, and never apply
   const responses = [
     { version: 'empty', entries: [] },
     { version: 'empty' },
-    { version: 'edited', entries: [{ path: 'PILOTDECK.md', content: 'checked' }] },
+    { version: 'edited', entries: [{ path: 'EASTYUNDESK.md', content: 'checked' }] },
     { version: 'edited' },
     undefined,
     { version: 'empty', entries: [] },
@@ -347,7 +347,7 @@ test('instruction snapshots validate empty and populated caches, and never apply
     if (!result) throw new Error('synthetic disconnect');
     return result;
   });
-  await writeFile(join(home, 'PILOTDECK.md'), 'desktop');
+  await writeFile(join(home, 'EASTYUNDESK.md'), 'desktop');
   const warnings: string[] = [];
   for (const expected of [false, false, true, true, false, false]) {
     const layers = await discovery.discover(undefined, warning => warnings.push(warning.code));
@@ -360,7 +360,7 @@ test('instruction snapshots validate empty and populated caches, and never apply
 });
 
 test('cancelling instruction discovery releases the observation without dropping the SSH connection', async t => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-instructions-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-instructions-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const { connection, streams } = mockStreams(t);
   await connection.connect();

@@ -1,11 +1,11 @@
-// Run with the Node.js binary inside an installed PilotDeck DEB or RPM.
+// Run with the Node.js binary inside an installed EastYunDesk DEB or RPM.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
 const { execFileSync } = require('node:child_process');
 
-const installRoot = '/opt/PilotDeck';
+const installRoot = '/opt/EastYunDesk';
 const resources = path.join(installRoot, 'resources');
 const runtime = path.join(resources, 'runtime');
 const expectedArch = process.argv[2];
@@ -22,14 +22,14 @@ assert.equal(fs.readFileSync(path.join(resources, 'package-type'), 'utf8').trim(
 assert.ok(fs.statSync(path.join(resources, 'app.asar')).size > 0);
 for (const size of [16, 32, 48, 64, 128, 256, 512]) {
   const dimensions = `${size}x${size}`;
-  const iconPath = `/usr/share/icons/hicolor/${dimensions}/apps/pilotdeck-desktop.png`;
+  const iconPath = `/usr/share/icons/hicolor/${dimensions}/apps/eastyundesk-desktop.png`;
   assert.ok(fs.statSync(iconPath).mode & 0o004, 'installed icon must be readable by desktop users');
   const artwork = fs.readFileSync(path.join(resources, 'icons/linux', `${dimensions}.png`));
   assert.ok(artwork.length > 0 && fs.readFileSync(iconPath).equals(artwork), `stale ${dimensions} launcher icon`);
 }
-const launcherPath = '/usr/share/applications/pilotdeck-desktop.desktop';
+const launcherPath = '/usr/share/applications/eastyundesk-desktop.desktop';
 assert.ok(fs.statSync(launcherPath).mode & 0o004, 'desktop launcher must be readable by desktop users');
-assert.match(fs.readFileSync(launcherPath, 'utf8'), /^Icon=pilotdeck-desktop$/m);
+assert.match(fs.readFileSync(launcherPath, 'utf8'), /^Icon=eastyundesk-desktop$/m);
 
 const runtimeRequire = createRequire(path.join(runtime, 'package.json'));
 const Database = runtimeRequire('better-sqlite3');
@@ -46,7 +46,7 @@ assert.equal(bcrypt.compareSync('linux-smoke', hash), true);
 
 async function verifyPty() {
   const pty = runtimeRequire('node-pty');
-  const child = pty.spawn('/bin/sh', ['-c', 'printf pilotdeck-pty-ok'], {
+  const child = pty.spawn('/bin/sh', ['-c', 'printf eastyundesk-pty-ok'], {
     name: 'xterm', cols: 80, rows: 24, cwd: '/tmp', env: process.env,
   });
   let output = '';
@@ -59,7 +59,7 @@ async function verifyPty() {
       else reject(new Error(`PTY exited with ${exitCode}`));
     });
   });
-  assert.match(output, /pilotdeck-pty-ok/);
+  assert.match(output, /eastyundesk-pty-ok/);
 }
 
 async function main() {

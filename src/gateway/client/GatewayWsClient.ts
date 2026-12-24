@@ -4,7 +4,7 @@ import { connectSocket, type GatewayConnection } from "./connectSocket.js";
 import { requestAppVersion } from "../../network/httpHeaders.js";
 import type { GatewayEvent, GatewayTurnOptions } from "../protocol/types.js";
 import type { GatewayWsClientName, WsEventFrame, WsGatewayMethod, WsHelloOk, WsNotificationFrame, WsResponseFrame } from "../protocol/frames.js";
-import { PILOTDECK_GATEWAY_PROTOCOL_VERSION } from "../protocol/version.js";
+import { EASTYUNDESK_GATEWAY_PROTOCOL_VERSION } from "../protocol/version.js";
 
 export type GatewayWsNotificationHandler = (name: string, payload: unknown) => void;
 export type GatewayWsDisconnectHandler = (error: Error) => void;
@@ -84,7 +84,7 @@ export class GatewayWsClient {
       timeoutMs: 10_000,
       hello: JSON.stringify({
         type: "hello",
-        protocolVersion: this.options.protocolVersion ?? PILOTDECK_GATEWAY_PROTOCOL_VERSION,
+        protocolVersion: this.options.protocolVersion ?? EASTYUNDESK_GATEWAY_PROTOCOL_VERSION,
         clientName: this.options.clientName ?? "cli",
         clientVersion: this.options.clientVersion ?? requestAppVersion(),
         token: this.options.token,

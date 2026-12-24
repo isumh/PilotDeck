@@ -8,7 +8,7 @@ const platforms = ['linux', 'macos', 'windows'];
 const helperTests = new Set([
   'appearance', 'appearance-storage', 'benchmark-fixtures', 'create-release-manifest',
   'desktop-about', 'desktop-smoke-workflow', 'detect-release', 'notifications',
-  'release-version', 'retry-release-build', 'set-ci-version', 'verify-release-assets',
+  'release-version', 'set-ci-version', 'verify-release-assets',
   'workflow-boundaries',
 ].map(name => 'apps/desktop/scripts/' + name + '.test.mjs'));
 const checksOnly = file => helperTests.has(file)
@@ -24,7 +24,7 @@ function nativeTargets(file) {
     || file.startsWith('tests/runtime/fixtures/python-')) return platforms;
   if (file.startsWith('apps/desktop/')) {
     const path = file.slice('apps/desktop/'.length);
-    if (/^resources\/(installer\/|installer[^/]*\.nsh$|PilotDeck\.VisualElementsManifest\.xml$)/.test(path)
+    if (/^resources\/(installer\/|installer[^/]*\.nsh$|EastYunDesk\.VisualElementsManifest\.xml$)/.test(path)
       || /^scripts\/(windows-signing\.|setup-cloud-signing\.ps1$|verify-windows-|verify-installer|prepare-windows-installer\.|check-windows-build-host\.)/.test(path)
       || path === 'scripts/verify-update-download.cjs') return ['windows'];
     if (path === 'resources/entitlements.mac.plist'

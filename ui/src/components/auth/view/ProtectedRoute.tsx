@@ -22,6 +22,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
     needsSetup,
     authStatusError,
     modelConfiguration,
+    hasCompletedOnboarding,
     gatewayRuntime,
     refreshOnboardingStatus,
     retryGateway,
@@ -54,7 +55,8 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   if (modelConfiguration.state === 'empty') return <StartupReady>{children}</StartupReady>;
 
-  if (modelConfiguration.state === 'needs_configuration') {
+  // §6: Show onboarding wizard when the user hasn't completed it yet.
+  if (!hasCompletedOnboarding || modelConfiguration.state === 'needs_configuration') {
     return <StartupReady><Onboarding onComplete={refreshOnboardingStatus} /></StartupReady>;
   }
 

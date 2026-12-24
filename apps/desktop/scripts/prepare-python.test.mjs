@@ -24,7 +24,7 @@ test('all supported native targets have fixed archives and hash-pinned Python 3.
 });
 
 test('Windows verification rejects missing or incorrect app-local VC++ libraries before running Python', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pilotdeck-msvcp-'));
+  const root = mkdtempSync(join(tmpdir(), 'eastyundesk-msvcp-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'python'));
   writeFileSync(join(root, 'manifest.json'), JSON.stringify({

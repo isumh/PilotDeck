@@ -128,10 +128,10 @@ describe('WorkspacePickerBar', () => {
       .getAllByRole('option')
       .map((node) => node.textContent?.trim());
     expect(labels()).toEqual(['Desktop', 'test0807', 'test0806']);
-    localStorage.setItem('pilotdeck-settings', JSON.stringify({ projectSortOrder: 'name' }));
-    act(() => { window.dispatchEvent(new Event('pilotdeck-settings-changed')); });
+    localStorage.setItem('eastyundesk-settings', JSON.stringify({ projectSortOrder: 'name' }));
+    act(() => { window.dispatchEvent(new Event('eastyundesk-settings-changed')); });
     expect(labels()).toEqual(['Desktop', 'test0806', 'test0807']);
-    localStorage.setItem('pilotdeck:customProjectNames', JSON.stringify({ [newer.name]: 'Archive' }));
+    localStorage.setItem('eastyundesk:customProjectNames', JSON.stringify({ [newer.name]: 'Archive' }));
     act(() => { window.dispatchEvent(new Event('customnames:changed')); });
     expect(labels()).toEqual(['Archive', 'Desktop', 'test0806']);
     fireEvent.change(screen.getByPlaceholderText(/搜索项目|Search projects/), { target: { value: 'arch' } });

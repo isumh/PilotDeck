@@ -10,6 +10,11 @@ import type { LlmSetupController, ModelImageSupport, ModelListStatus, ModelTestS
 
 type UseLlmSetupOptions = {
   onSaved?: () => void | Promise<void>;
+  /**
+   * §6: Pre-selects a provider for the onboarding connection step, skipping the
+   * provider picker. When omitted, defaults to `DEFAULT_PROVIDER`.
+   */
+  initialProvider?: CatalogProvider;
 };
 
 const IDLE_MODEL_TEST: ModelTestState = { status: 'idle', message: '', testId: '' };
@@ -22,9 +27,9 @@ function validEndpoint(value: string) {
   }
 }
 
-export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSetupController {
+export default function useLlmSetup({ onSaved, initialProvider }: UseLlmSetupOptions = {}): LlmSetupController {
   const { t, i18n } = useTranslation('onboarding');
-  const [selectedProvider, setSelectedProvider] = useState<CatalogProvider | null>(DEFAULT_PROVIDER);
+  const [selectedProvider, setSelectedProvider] = useState<CatalogProvider | null>(initialProvider ?? DEFAULT_PROVIDER);
   const [modelIds, setModelIds] = useState<string[]>([]);
   const [apiKey, setApiKey] = useState('');
   const [customUrl, setCustomUrl] = useState('');
@@ -39,6 +44,11 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
   const [customProviderId, setCustomProviderId] = useState('');
   const [customProtocol, setCustomProtocol] = useState<CatalogProviderProtocol>('openai');
   const [environmentCredentialProviderIds, setEnvironmentCredentialProviderIds] = useState<string[]>([]);
+  // §6: True only when a usable API key was loaded from an existing config at
+  // mount, not when the user types a key during the wizard. Used by the
+  // onboarding shell to collapse to the 2-step flow for already-configured
+  // installations without jumping to the workspace step mid-connection.
+  const [hasPreconfiguredKey, setHasPreconfiguredKey] = useState(false);
   const testGenerationRef = useRef(0);
   const testAbortRefs = useRef<Record<string, AbortController>>({});
   const savingRef = useRef(false);
@@ -66,6 +76,7 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
     && effectiveUrl === selectedProvider.defaultUrl,
   );
   const apiKeyInputRequired = selectedProviderRequiresApiKey && !hasEnvironmentApiKeyFallback;
+  const hasUsableApiKeyFlag = hasUsableApiKey(apiKey) || hasEnvironmentApiKeyFallback;
   const modelListRequiresApiKey = selectedProvider?.modelListRequiresApiKey === true;
   const canFetchModels = Boolean(
     selectedProvider
@@ -110,11 +121,10 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
         const res = await authenticatedFetch('/api/config/provider');
         if (!res.ok) return;
         const data = await res.json();
-        setEnvironmentCredentialProviderIds(
-          Array.isArray(data.environmentCredentialProviderIds)
-            ? data.environmentCredentialProviderIds.filter((id: unknown): id is string => typeof id === 'string')
-            : [],
-        );
+        const envIds: string[] = Array.isArray(data.environmentCredentialProviderIds)
+          ? data.environmentCredentialProviderIds.filter((id: unknown): id is string => typeof id === 'string')
+          : [];
+        setEnvironmentCredentialProviderIds(envIds);
         if (!data.exists || !data.provider) return;
 
         const p = data.provider;
@@ -126,6 +136,13 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
             setSelectedProvider(match);
             const existingModel = typeof p.model === 'string' ? p.model.trim() : '';
             setModelIds(existingModel ? [existingModel] : []);
+            // §6: A usable key loaded from existing config, or an environment-
+            // backed provider whose env var is available, means the connection
+            // is already configured. Collapse to the 2-step flow. This flag is
+            // set once at mount and is NOT updated when the user types a new
+            // key during the wizard.
+            const envFallback = Boolean(match.apiKeyEnvVar && envIds.includes(match.id));
+            if (existingKeyIsUsable || envFallback) setHasPreconfiguredKey(true);
           }
         }
       } catch { /* no existing config */ }
@@ -571,6 +588,8 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
     effectiveProviderId,
     selectedProviderRequiresApiKey,
     hasEnvironmentApiKeyFallback,
+    hasUsableApiKey: hasUsableApiKeyFlag,
+    hasPreconfiguredKey,
     apiKeyInputRequired,
     canFetchModels,
     canContinue,

@@ -1,0 +1,93 @@
+name: Build Installer
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  EASTYUNDESK_UPDATE_REPOSITORY: ${{ github.repository }}
+
+jobs:
+  build:
+    name: ${{ matrix.os }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows
+            arch: x64
+            runner: windows-2022
+            dist_script: dist:win:x64
+            # electron-builder writes to apps/desktop/dist-electron (build.directories.output).
+            # productName is "EastYunDesk" and artifactName is
+            # "${productName}-${version}-${os}-${arch}-setup.${ext}" (nsis), so the
+            # Windows installer is EastYunDesk-<version>-win-x64-setup.exe plus its
+            # .blockmap and the latest.yml update feed.
+            artifact_glob: |
+              apps/desktop/dist-electron/EastYunDesk-*-win-x64-setup.exe
+              apps/desktop/dist-electron/EastYunDesk-*-win-x64-setup.exe.blockmap
+              apps/desktop/dist-electron/latest.yml
+          - os: macos
+            arch: arm64
+            runner: macos-14
+            dist_script: dist:mac:arm64
+            # macOS builds a dmg + zip (both named EastYunDesk-<version>-mac-arm64.*)
+            # plus a .blockmap and the latest-mac.yml update feed.
+            artifact_glob: |
+              apps/desktop/dist-electron/EastYunDesk-*-mac-arm64.dmg
+              apps/desktop/dist-electron/EastYunDesk-*-mac-arm64.zip
+              apps/desktop/dist-electron/EastYunDesk-*-mac-arm64.zip.blockmap
+              apps/desktop/dist-electron/latest-mac.yml
+          - os: ubuntu
+            arch: x64
+            runner: ubuntu-22.04
+            dist_script: dist:linux:x64
+            # dist:linux:x64 builds a deb and runs normalize-linux-x64-artifact.mjs,
+            # renaming the electron-builder -linux-amd64.deb to -linux-x64.deb and
+            # updating latest-linux.yml. The deb + feed are the deliverables.
+            artifact_glob: |
+              apps/desktop/dist-electron/EastYunDesk-*-linux-x64.deb
+              apps/desktop/dist-electron/latest-linux.yml
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.23.1
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set desktop release metadata
+        run: node apps/desktop/scripts/set-ci-version.mjs
+
+      - name: Build UI
+        run: pnpm --filter eastyun-desk-ui run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      - name: Build desktop installer
+        run: pnpm --filter eastyundesk-desktop run ${{ matrix.dist_script }}
+        env:
+          EASTYUNDESK_DESKTOP_NODE_ARCH: ${{ matrix.arch }}
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eastyundesk-installer-${{ matrix.os }}-${{ matrix.arch }}
+          path: ${{ matrix.artifact_glob }}
+          if-no-files-found: error
+          retention-days: 14
