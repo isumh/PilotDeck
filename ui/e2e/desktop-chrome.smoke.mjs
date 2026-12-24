@@ -434,8 +434,8 @@ try {
     await expect.poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('menu-file').label)).toBe('文件');
     expect(await app.evaluate(({ Menu }) => [
       Menu.getApplicationMenu().getMenuItemById('new-conversation').label,
-      Menu.getApplicationMenu().getMenuItemById('help-docs').label,
-    ])).toEqual(['新对话', '使用文档']);
+      Menu.getApplicationMenu().getMenuItemById('help-logs').label,
+    ])).toEqual(['新对话', '打开日志文件']);
 
     await page.reload();
     await expect(page.locator('.app-shell')).toBeVisible();
@@ -446,8 +446,8 @@ try {
     await expect.poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('menu-file').label)).toBe('&File');
     expect(await app.evaluate(({ Menu }) => [
       Menu.getApplicationMenu().getMenuItemById('new-conversation').label,
-      Menu.getApplicationMenu().getMenuItemById('help-docs').label,
-    ])).toEqual(['New Conversation', 'Documentation']);
+      Menu.getApplicationMenu().getMenuItemById('help-logs').label,
+    ])).toEqual(['New Conversation', 'Open Log File']);
     const safeArea = await page.locator('#eastyundesk-window-caption').evaluate(el => ({
       left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right, width: innerWidth,
     }));
