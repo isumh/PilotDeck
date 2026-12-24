@@ -22,7 +22,7 @@ describe('findPdfSearchMatches', () => {
   });
 
   it('matches case-insensitively and collapses whitespace', () => {
-    const matches = findPdfSearchMatches(['Pilot', 'Deck  search'], 'eastyundesk search', 1);
+    const matches = findPdfSearchMatches(['EastYun', 'Desk  search'], 'eastyundesk search', 1);
 
     expect(matches).toHaveLength(1);
     expect(matches[0].begin).toEqual({ divIndex: 0, offset: 0 });
