@@ -27,7 +27,7 @@ type ContextValue = {
 };
 const Context = createContext<ContextValue | null>(null);
 const EMPTY: ReviewData = { checkpoints: [], sessionChanges: [], operations: [], busy: false };
-export const REVIEW_RESTORED_EVENT = 'pilotdeck:files-restored';
+export const REVIEW_RESTORED_EVENT = 'eastyundesk:files-restored';
 export type ReviewRestoredDetail = {
   sessionId: string;
   mode: RestorePlan['mode'];

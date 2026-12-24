@@ -9,7 +9,7 @@ import { createLocalGateway } from '../../src/cli/createLocalGateway.js';
 test('legacy opt-in and queued events do not restart analytics', async t => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pd-telemetry-'));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
-  const config = path.join(home, 'pilotdeck.yaml');
+  const config = path.join(home, 'eastyundesk.yaml');
   fs.writeFileSync(config, `schemaVersion: 1
 agent: { model: test/model }
 model:
@@ -32,9 +32,9 @@ telemetry: { enabled: true }
   t.after(() => { collector.close(); });
   const port = (collector.address() as { port: number }).port;
   const local = createLocalGateway({
-    pilotHome: home, projectRoot: home,
+    eastyunHome: home, projectRoot: home,
     env: {
-      ...process.env, PILOT_HOME: home, PILOTDECK_CONFIG_PATH: config,
+      ...process.env, EASTYUN_HOME: home, EASTYUNDESK_CONFIG_PATH: config,
       ANALYTICS_ENABLED: 'true', ANALYTICS_BASE_URL: `http://127.0.0.1:${port}`,
       ANALYTICS_FLUSH_INTERVAL_MS: '5', ANALYTICS_BATCH_SIZE: '1',
     },

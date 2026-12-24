@@ -9,9 +9,9 @@ const path = require('node:path');
 const archive = fs.realpathSync(path.resolve(process.argv[2]));
 assert.equal(path.basename(archive), 'app.asar');
 assert.ok(fs.statSync(archive).isFile());
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pilotdeck-pico-'));
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'eastyundesk-pico-'));
 try {
-  const env = { ...process.env, PILOT_HOME: path.join(profile, 'pilot'), PILOTDECK_PICO_ARCHIVE: archive };
+  const env = { ...process.env, EASTYUN_HOME: path.join(profile, 'eastyun'), EASTYUNDESK_PICO_ARCHIVE: archive };
   delete env.ELECTRON_RUN_AS_NODE;
   const result = spawnSync(require('electron'), [
     '--user-data-dir=' + profile, '--disable-background-networking',

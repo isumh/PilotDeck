@@ -246,7 +246,7 @@ for (const [recovers, alternateLimit, expectedRetries] of [
     const router = createRouterRuntime({
       scenarios: { default: targets[0]! }, stats: { enabled: false },
     }, { modelRuntime, modelPool: targets, events: {
-      emit(event) { if (event.type === "pilotdeck_router_retry_progress") progress.push(event); },
+      emit(event) { if (event.type === "eastyundesk_router_retry_progress") progress.push(event); },
     } });
     t.after(() => router.shutdown());
     const events = await collect(router.stream({

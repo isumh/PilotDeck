@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const output = resolve(process.env.PILOTDECK_WORKER_DIR || join(root, 'resources/remote-worker'));
+const output = resolve(process.env.EASTYUNDESK_WORKER_DIR || join(root, 'resources/remote-worker'));
 const args = process.argv.slice(2);
 const arch = args.find(arg => ['x64', 'arm64'].includes(arg)) || process.arch;
 mkdirSync(output, { recursive: true });
@@ -39,7 +39,7 @@ if (args.includes('--verify')) {
     const platform = arch === 'x64' ? 'amd64' : 'arm64';
     const result = spawnSync('docker', ['run', '--rm', '--platform', `linux/${platform}`, '-v', `${source}:/work`, '-v', `${cache}:/cargo`, '-e', 'CARGO_HOME=/cargo', '-w', '/work', 'rust:1.100.1-alpine', 'sh', '-ec', 'apk add --no-cache musl-dev; cargo build --release --locked; cargo tree --locked --prefix none --format \'{p}\' > target/dependencies.txt; cp /usr/local/rustup/toolchains/*/share/doc/rust/COPYRIGHT-library.html target/RUST-LIBRARY-COPYRIGHT.html; cp -R /usr/local/rustup/toolchains/*/share/doc/rust/licenses target/rust-licenses'], { stdio: 'inherit' });
     if (result.error || result.status !== 0) throw result.error || new Error('Worker build failed. Docker is required; cross-architecture builds also require binfmt/QEMU.');
-    binaryFile = join(source, 'target/release/pilotdeck-worker');
+    binaryFile = join(source, 'target/release/eastyundesk-worker');
     copyFileSync(join(source, 'target/RUST-LIBRARY-COPYRIGHT.html'), join(output, 'RUST-LIBRARY-COPYRIGHT.html'));
     cpSync(join(source, 'target/rust-licenses'), join(output, 'rust-licenses'), { recursive: true });
     const registry = join(cache, 'registry/src');
@@ -47,7 +47,7 @@ if (args.includes('--verify')) {
     const dependencies = new Set(readFileSync(join(source, 'target/dependencies.txt'), 'utf8').split('\n').map(line => /^([\w-]+) v([^ ]+)/.exec(line)).filter(Boolean).map(match => `${match[1]}-${match[2]}`));
     const notices = [readFileSync(join(root, 'LICENSE'), 'utf8')];
     for (const dependency of dependencies) {
-      if (dependency.startsWith('pilotdeck-worker-')) continue;
+      if (dependency.startsWith('eastyundesk-worker-')) continue;
       const directory = sources.map(dir => join(dir, dependency)).find(existsSync);
       if (!directory) throw new Error(`Missing source license for ${dependency}.`);
       notices.push(`\n--- ${dependency} ---\n`);
@@ -58,7 +58,7 @@ if (args.includes('--verify')) {
     writeFileSync(join(output, 'THIRD-PARTY-NOTICES.txt'), notices.join('\n'));
   }
   const binary = readFileSync(binaryFile); validate(binary, arch);
-  const file = `pilotdeck-worker-linux-${arch}`;
+  const file = `eastyundesk-worker-linux-${arch}`;
   copyFileSync(binaryFile, join(output, file));
   manifest[`linux-${arch}`] = { file, sha256: createHash('sha256').update(binary).digest('hex'), bytes: binary.length, gzipBytes: gzipSync(binary).length };
   writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');

@@ -28,7 +28,7 @@ export function companionTasks(indicators: Indicators, names: Record<string, str
 export function useCompanionEnabled() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   useEffect(() => {
-    const desktop = window.pilotdeckDesktop;
+    const desktop = window.eastyundeskDesktop;
     if (!desktop?.companionEnabled) return;
     let current = true;
     const stop = desktop.onCompanionEnabled?.(value => { current = false; setEnabled(value); });

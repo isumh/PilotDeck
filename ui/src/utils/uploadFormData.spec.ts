@@ -29,7 +29,7 @@ describe('shared upload transport', () => {
   it('sends neither attribution headers nor a manual multipart content type', async () => {
     const result = postFormDataWithProgress({ url: '/api/uploads', formData: new FormData(), signal: new AbortController().signal, onProgress: vi.fn() });
     const xhr = FakeXhr.latest;
-    expect(xhr.setRequestHeader).not.toHaveBeenCalledWith(expect.stringMatching(/^x-pilotdeck-/i), expect.anything());
+    expect(xhr.setRequestHeader).not.toHaveBeenCalledWith(expect.stringMatching(/^x-eastyundesk-/i), expect.anything());
     expect(xhr.setRequestHeader.mock.calls.some(([name]) => name.toLowerCase() === 'content-type')).toBe(false);
     xhr.onload();
     await result;

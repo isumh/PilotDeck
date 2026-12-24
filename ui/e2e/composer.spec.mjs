@@ -10,7 +10,7 @@ async function openChat(page, baseURL, theme) {
   await page.addInitScript(theme => {
     localStorage.setItem('userLanguage', 'en');
     localStorage.setItem('themeMode', theme);
-    localStorage.setItem('pilotdeck-light-appearance-v1', JSON.stringify({ preset: theme === 'dark' ? 'mint' : 'blue' }));
+    localStorage.setItem('eastyundesk-light-appearance-v1', JSON.stringify({ preset: theme === 'dark' ? 'mint' : 'blue' }));
   }, theme);
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
@@ -27,14 +27,14 @@ async function openChat(page, baseURL, theme) {
   await page.routeWebSocket('**/ws**', socket => socket.onMessage(message => {
     const frame = JSON.parse(String(message));
     frames.push(frame);
-    if (frame.type === 'pilotdeck-command') {
-      socket.send(JSON.stringify({ kind: 'session_created', sessionId, newSessionId: sessionId, provider: 'pilotdeck', runId: frame.options.runId }));
+    if (frame.type === 'eastyundesk-command') {
+      socket.send(JSON.stringify({ kind: 'session_created', sessionId, newSessionId: sessionId, provider: 'eastyundesk', runId: frame.options.runId }));
     }
   }));
   await page.goto(new URL('/p/general', baseURL).href);
   const surface = page.locator('.pd-composer-input-surface');
   await expect(surface).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('#root')).not.toHaveAttribute('data-pilotdeck-startup');
+  await expect(page.locator('#root')).not.toHaveAttribute('data-eastyundesk-startup');
   return { surface, frames };
 }
 

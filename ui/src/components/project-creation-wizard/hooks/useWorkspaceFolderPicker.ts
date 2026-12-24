@@ -15,7 +15,7 @@ export function useWorkspaceFolderPicker(initialPath: string | undefined, onSele
 
   const open = async (target: 'local' | 'ssh' = 'local') => {
     if (pending.current || mode !== 'idle') return;
-    const pick = window.pilotdeckDesktop?.pickFolder;
+    const pick = window.eastyundeskDesktop?.pickFolder;
     if (target === 'ssh' || typeof pick !== 'function') {
       setMode('browser');
       return;

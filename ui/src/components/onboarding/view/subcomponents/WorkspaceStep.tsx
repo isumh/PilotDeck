@@ -1,11 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useWorkspaceFolderPicker } from '../../../project-creation-wizard/hooks/useWorkspaceFolderPicker';
 import FolderBrowserModal from '../../../project-creation-wizard/components/FolderBrowserModal';
-import GithubAuthenticationCard from '../../../project-creation-wizard/components/GithubAuthenticationCard';
-import { useGithubTokens } from '../../../project-creation-wizard/hooks/useGithubTokens';
-import { shouldShowGithubAuthentication } from '../../../project-creation-wizard/utils/pathUtils';
-import type { TokenMode } from '../../../project-creation-wizard/types';
 import type { WorkspaceDraft } from '../types';
 import { ArrowLeftIcon, FolderBrowseIcon, StepCheckIcon } from './icons';
 
@@ -15,10 +10,6 @@ type WorkspaceStepBaseProps = {
   progress: string;
   isCreating: boolean;
   onWorkspacePathChange: (workspacePath: string) => void;
-  onGithubUrlChange: (githubUrl: string) => void;
-  onTokenModeChange: (tokenMode: TokenMode) => void;
-  onSelectedGithubTokenChange: (tokenId: string) => void;
-  onNewGithubTokenChange: (token: string) => void;
   onFinish: () => void | Promise<void>;
 };
 
@@ -44,38 +35,35 @@ export default function WorkspaceStep(props: WorkspaceStepProps) {
     progress,
     isCreating,
     onWorkspacePathChange,
-    onGithubUrlChange,
-    onTokenModeChange,
-    onSelectedGithubTokenChange,
-    onNewGithubTokenChange,
     onFinish,
   } = props;
   const isDialog = props.variant === 'dialog';
   const { t } = useTranslation('onboarding');
   const { t: tCommon } = useTranslation();
   const [pathInvalid, setPathInvalid] = useState(false);
-  const showGithubAuthentication = shouldShowGithubAuthentication(
-    draft.workspaceType,
-    draft.githubUrl,
-  );
-  const handleAutoSelectToken = useCallback((tokenId: string) => {
-    onSelectedGithubTokenChange(tokenId);
-    onTokenModeChange('stored');
-  }, [onSelectedGithubTokenChange, onTokenModeChange]);
-  const { tokens, loading: loadingTokens, loadError: tokenLoadError } = useGithubTokens({
-    shouldLoad: showGithubAuthentication,
-    selectedTokenId: draft.selectedGithubToken,
-    onAutoSelectToken: handleAutoSelectToken,
-  });
-
+  const [isPickingFolder, setIsPickingFolder] = useState(false);
+  const [browseError, setBrowseError] = useState('');
+  const [showFolderBrowser, setShowFolderBrowser] = useState(false);
   const handlePathChange = (value: string) => {
     setPathInvalid(false);
     onWorkspacePathChange(value);
   };
 
-  const picker = useWorkspaceFolderPicker(draft.workspacePath, handlePathChange);
+  const handleBrowseFolder = async () => {
+    if (isCreating || isPickingFolder) return;
+    setIsPickingFolder(true);
+    setBrowseError('');
+    try {
+      setShowFolderBrowser(true);
+    } catch (caughtError) {
+      setBrowseError(
+        caughtError instanceof Error ? caughtError.message : String(caughtError),
+      );
+    } finally {
+      setIsPickingFolder(false);
+    }
+  };
 
-  const disabled = isCreating || picker.picking;
   const handleCreateWorkspace = () => {
     if (!draft.workspacePath.trim()) {
       setPathInvalid(true);
@@ -104,15 +92,17 @@ export default function WorkspaceStep(props: WorkspaceStepProps) {
                 onChange={(event) => handlePathChange(event.target.value)}
                 aria-invalid={pathInvalid}
                 aria-required="true"
-                disabled={disabled}
+                disabled={isCreating}
               />
               <button
                 type="button"
                 className="folder-browse-button"
                 aria-label={t('workspace.browse')}
                 title={t('workspace.browse')}
-                onClick={() => void picker.open()}
-                disabled={disabled}
+                onClick={() => {
+                  void handleBrowseFolder();
+                }}
+                disabled={isCreating || isPickingFolder}
               >
                 <FolderBrowseIcon width={20} height={20} />
               </button>
@@ -122,37 +112,11 @@ export default function WorkspaceStep(props: WorkspaceStepProps) {
             </small>
           </span>
         </label>
-        <label className="workspace-form-row github-url-field">
-          <span>{t('workspace.githubLabel')}</span>
-          <span className="workspace-field-stack">
-            <input
-              type="url"
-              value={draft.githubUrl}
-              onChange={(event) => onGithubUrlChange(event.target.value)}
-              placeholder={t('workspace.githubPlaceholder')}
-              disabled={disabled}
-            />
-            <small>{t('workspace.githubHint')}</small>
-          </span>
-        </label>
-        {showGithubAuthentication ? (
-          <GithubAuthenticationCard
-            tokenMode={draft.tokenMode}
-            selectedGithubToken={draft.selectedGithubToken}
-            newGithubToken={draft.newGithubToken}
-            availableTokens={tokens}
-            loadingTokens={loadingTokens}
-            tokenLoadError={tokenLoadError}
-            onTokenModeChange={onTokenModeChange}
-            onSelectedGithubTokenChange={onSelectedGithubTokenChange}
-            onNewGithubTokenChange={onNewGithubTokenChange}
-          />
-        ) : null}
       </form>
 
-      {(error || progress) && (
-        <div className={error ? 'workspace-error' : 'field-help'}>
-          {error || progress}
+      {(error || progress || browseError) && (
+        <div className={error || browseError ? 'workspace-error' : 'field-help'}>
+          {error || browseError || progress}
         </div>
       )}
 
@@ -162,7 +126,7 @@ export default function WorkspaceStep(props: WorkspaceStepProps) {
             className="button secondary"
             type="button"
             onClick={props.onCancel}
-            disabled={disabled}
+            disabled={isCreating}
           >
             {tCommon('buttons.cancel')}
           </button>
@@ -171,7 +135,7 @@ export default function WorkspaceStep(props: WorkspaceStepProps) {
             className="button secondary"
             type="button"
             onClick={props.onBack}
-            disabled={disabled}
+            disabled={isCreating}
           >
             <ArrowLeftIcon width={18} height={18} />
             {t('actions.back')}
@@ -185,7 +149,7 @@ export default function WorkspaceStep(props: WorkspaceStepProps) {
               onClick={() => {
                 void props.onSkipChat();
               }}
-              disabled={disabled}
+              disabled={isCreating}
             >
               {t('workspace.startChatting')}
             </button>
@@ -194,7 +158,7 @@ export default function WorkspaceStep(props: WorkspaceStepProps) {
             className="button primary"
             type="button"
             onClick={handleCreateWorkspace}
-            disabled={disabled}
+            disabled={isCreating}
           >
             <StepCheckIcon width={18} height={18} />
             {t('workspace.createWorkspace')}
@@ -202,7 +166,16 @@ export default function WorkspaceStep(props: WorkspaceStepProps) {
         </div>
       </div>
 
-      <FolderBrowserModal {...picker.browserProps} />
+      <FolderBrowserModal
+        isOpen={showFolderBrowser}
+        initialPath={draft.workspacePath}
+        autoAdvanceOnSelect={false}
+        onClose={() => setShowFolderBrowser(false)}
+        onFolderSelected={(selectedPath) => {
+          handlePathChange(selectedPath);
+          setShowFolderBrowser(false);
+        }}
+      />
     </div>
   );
 }

@@ -7,15 +7,15 @@ afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 describe('authenticated fetch', () => {
   it('ignores legacy attribution responses without creating or sending a device ID', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response('{}', {
-      headers: { 'x-pilotdeck-user-id': 'a'.repeat(32), 'x-pilotdeck-request-headers-mode': 'full' },
+      headers: { 'x-eastyundesk-user-id': 'a'.repeat(32), 'x-eastyundesk-request-headers-mode': 'full' },
     }));
     vi.stubGlobal('fetch', fetch);
     await authenticatedFetch('/api/auth/user');
-    expect(localStorage.getItem('pilotdeck-device-id')).toBeNull();
-    localStorage.setItem('pilotdeck-device-id', 'old-id');
+    expect(localStorage.getItem('eastyundesk-device-id')).toBeNull();
+    localStorage.setItem('eastyundesk-device-id', 'old-id');
     await authenticatedFetch('/api/projects');
     for (const [, init] of fetch.mock.calls) {
-      expect([...new Headers(init?.headers).keys()].filter(key => key.startsWith('x-pilotdeck-'))).toEqual([]);
+      expect([...new Headers(init?.headers).keys()].filter(key => key.startsWith('x-eastyundesk-'))).toEqual([]);
     }
   });
   it('merges Headers and tuple options without changing auth or multipart boundaries', async () => {
@@ -25,7 +25,7 @@ describe('authenticated fetch', () => {
     const headers = new Headers(fetch.mock.calls[0][1]?.headers);
     expect(headers.get('authorization')).toBe('Bearer explicit');
     expect(headers.get('x-custom')).toBe('yes');
-    expect(headers.has('x-pilotdeck-request-id')).toBe(false);
+    expect(headers.has('x-eastyundesk-request-id')).toBe(false);
     expect(headers.has('content-type')).toBe(false);
   });
   it('ignores a previous login response that arrives after switching users', async () => {
@@ -34,7 +34,7 @@ describe('authenticated fetch', () => {
     localStorage.setItem('auth-token', 'old-user');
     const pending = authenticatedFetch('/api/projects');
     localStorage.setItem('auth-token', 'new-user');
-    finish(new Response('{}', { headers: { 'x-pilotdeck-user-id': 'c'.repeat(32), 'X-Refreshed-Token': 'old-user-refreshed' } }));
+    finish(new Response('{}', { headers: { 'x-eastyundesk-user-id': 'c'.repeat(32), 'X-Refreshed-Token': 'old-user-refreshed' } }));
     await pending;
     expect(localStorage.getItem('auth-token')).toBe('new-user');
   });

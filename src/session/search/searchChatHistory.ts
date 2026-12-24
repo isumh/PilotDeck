@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { getPilotProjectChatDir } from "../../pilot/paths.js";
+import { getEastYunProjectChatDir } from "../../eastyun/paths.js";
 import { sanitizeSessionIdForPath } from "../storage/ProjectSessionStorage.js";
 import { isInternalSession, listTranscriptPaths } from "../storage/SessionCatalog.js";
 import { readSessionInfo } from "../storage/SessionList.js";
@@ -25,8 +25,8 @@ export type ChatHistorySearchMatch = {
 };
 
 export type SearchChatHistoryOptions = {
-  pilotHome: string;
-  /** When omitted, searches all projects under pilotHome. */
+  eastyunHome: string;
+  /** When omitted, searches all projects under eastyunHome. */
   projectRoot?: string;
   query: string;
   limit?: number;
@@ -134,7 +134,7 @@ export async function searchChatHistory(options: SearchChatHistoryOptions): Prom
   const includeInternal = options.includeInternal ?? false;
 
   const sessionFiles = await collectSessionFiles({
-    pilotHome: options.pilotHome,
+    eastyunHome: options.eastyunHome,
     projectRoot: options.projectRoot,
     sessionId: options.sessionId,
     includeInternal,
@@ -206,7 +206,7 @@ function buildMatcher(
 }
 
 async function collectSessionFiles(options: {
-  pilotHome: string;
+  eastyunHome: string;
   projectRoot?: string;
   sessionId?: string;
   includeInternal: boolean;
@@ -214,7 +214,7 @@ async function collectSessionFiles(options: {
   const sessions: SessionFileTarget[] = [];
   const target = options.sessionId ? sanitizeSessionIdForPath(options.sessionId) : undefined;
   const collect = async (chatDir: string, projectKey: string) => {
-    for (const { path, sessionId } of await listTranscriptPaths(options.pilotHome, chatDir)) {
+    for (const { path, sessionId } of await listTranscriptPaths(options.eastyunHome, chatDir)) {
       if (target && sessionId !== target) continue;
       if (!options.includeInternal && isInternalSession(sessionId)) continue;
       sessions.push({ path, projectKey, sessionId });
@@ -222,9 +222,9 @@ async function collectSessionFiles(options: {
   };
 
   if (options.projectRoot) {
-    await collect(getPilotProjectChatDir(options.projectRoot, options.pilotHome), options.projectRoot);
+    await collect(getEastYunProjectChatDir(options.projectRoot, options.eastyunHome), options.projectRoot);
   } else {
-    const projectsDir = resolve(options.pilotHome, "projects");
+    const projectsDir = resolve(options.eastyunHome, "projects");
     const projects = await readdir(projectsDir, { withFileTypes: true }).catch(() => []);
     for (const project of projects) {
       if (project.isDirectory()) await collect(join(projectsDir, project.name, "chats"), project.name);

@@ -11,7 +11,7 @@ import { buildModelRequest } from "../../../src/model/request/buildModelRequest.
 import { complete, streamModel } from "../../../src/model/streaming/streamModel.js";
 
 const inputSchema = { type: "object", properties: {} };
-const action = "mcp__pilotdeck-computer-use__inspect";
+const action = "mcp__eastyundesk-computer-use__inspect";
 const args = { tools: ["inspect"] };
 const request: CanonicalModelRequest = {
   provider: "fixture", model: "gpt-5.4", tools: [
@@ -154,7 +154,7 @@ test("streaming negotiation removes rejected search items and preserves ordinary
 });
 
 test("reused call IDs keep each directory result and later device output in their own turn", () => {
-  const click = "mcp__pilotdeck-computer-use__click";
+  const click = "mcp__eastyundesk-computer-use__click";
   const reused: CanonicalModelRequest = {
     ...request, tools: [...request.tools!, { name: click, inputSchema, loadedBy: "load" }],
     messages: [

@@ -60,7 +60,7 @@ it('sends queued and live frames without adding client attribution', () => {
   act(() => socket.onopen?.());
   expect(send(live)).toBe(true);
   expect(socket.send.mock.calls.map(([frame]) => JSON.parse(frame))).toEqual([queued, live]);
-  expect(localStorage.getItem('pilotdeck-device-id')).toBeNull();
+  expect(localStorage.getItem('eastyundesk-device-id')).toBeNull();
 });
 
 it('delivers every frame in order without rerendering transport-only consumers', () => {

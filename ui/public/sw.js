@@ -1,9 +1,9 @@
-// Service Worker for PilotDeck PWA
+// Service Worker for EastYunDesk PWA
 // Cache only manifest (needed for PWA install). HTML and JS are never pre-cached
 // so a rebuild + refresh always picks up the latest assets.
 // Vite stamps the same content revision into the page, manifest and worker.
-const CACHE_NAME = 'pilotdeck-v4-__PILOTDECK_ICONS__';
-const manifestUrl = '/manifest.json?v=__PILOTDECK_ICONS__';
+const CACHE_NAME = 'eastyundesk-v4-__EASTYUNDESK_ICONS__';
+const manifestUrl = '/manifest.json?v=__EASTYUNDESK_ICONS__';
 
 // Install event
 self.addEventListener('install', event => {
@@ -80,7 +80,7 @@ self.addEventListener('activate', event => {
     caches.keys().then(cacheNames =>
       Promise.all(
         cacheNames
-          .filter(name => /^pilotdeck-v\d+(?:-|$)/.test(name) && name !== CACHE_NAME)
+          .filter(name => /^eastyundesk-v\d+(?:-|$)/.test(name) && name !== CACHE_NAME)
           .map(name => caches.delete(name))
       )
     ).then(() => updateNotificationBadge())
@@ -92,7 +92,7 @@ self.addEventListener('activate', event => {
 let notificationQueue = Promise.resolve();
 function notificationState(update) {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('pilotdeck-notifications', 1);
+    const request = indexedDB.open('eastyundesk-notifications', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('state');
     request.onerror = () => reject(request.error);
     request.onsuccess = () => {
@@ -197,8 +197,8 @@ async function showNotificationOnce(payload, forwardToClients = false) {
     for (const client of clients) client.postMessage({ type: 'notification:received', notification: payload.event });
   }
   if (!show) return false;
-  await self.registration.showNotification(payload.title || 'PilotDeck', {
-    body: payload.body || '', icon: '/logo-256.png?v=__PILOTDECK_ICONS__', badge: '/icons/badge.png?v=__PILOTDECK_ICONS__', data,
+  await self.registration.showNotification(payload.title || 'EastYunDesk', {
+    body: payload.body || '', icon: '/logo-256.png?v=__EASTYUNDESK_ICONS__', badge: '/icons/badge.png?v=__EASTYUNDESK_ICONS__', data,
     tag: `${data.scope || ''}:${data.sessionId || 'global'}`, renotify: true, silent,
   });
   return true;
@@ -224,8 +224,8 @@ async function showTaskReminderOnce(payload, forwardToClients) {
   if (duplicate) return true;
   if (!show) return false;
   // A denied permission or failed show must not consume the recovery receipt.
-  await self.registration.showNotification(payload.title || 'PilotDeck', {
-    body: payload.body, icon: '/logo-256.png?v=__PILOTDECK_ICONS__', badge: '/icons/badge.png?v=__PILOTDECK_ICONS__', data,
+  await self.registration.showNotification(payload.title || 'EastYunDesk', {
+    body: payload.body, icon: '/logo-256.png?v=__EASTYUNDESK_ICONS__', badge: '/icons/badge.png?v=__EASTYUNDESK_ICONS__', data,
     tag: `${data.scope}:task-reminder:${data.reminderId}`, requireInteraction: true, silent,
   });
   await notificationState(state => {
@@ -337,7 +337,7 @@ self.addEventListener('push', event => {
   try {
     payload = event.data.json();
   } catch {
-    payload = { title: 'PilotDeck', body: event.data.text() };
+    payload = { title: 'EastYunDesk', body: event.data.text() };
   }
 
   event.waitUntil(serializeNotifications(async () => {

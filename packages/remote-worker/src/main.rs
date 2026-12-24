@@ -8,12 +8,12 @@ use std::{io, path::PathBuf};
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(String::as_str) == Some("--version") {
-        println!("pilotdeck-worker {} protocol=1", env!("CARGO_PKG_VERSION"));
+        println!("eastyundesk-worker {} protocol=1", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     if args.len() != 4 {
         return Err(
-            "usage: pilotdeck-worker connect|serve <absolute-server-directory> <sha256>".into(),
+            "usage: eastyundesk-worker connect|serve <absolute-server-directory> <sha256>".into(),
         );
     }
     let root = PathBuf::from(&args[2]);
@@ -34,7 +34,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "usage: pilotdeck-worker connect|serve <absolute-server-directory> <sha256>",
+                "usage: eastyundesk-worker connect|serve <absolute-server-directory> <sha256>",
             )
             .into())
         }

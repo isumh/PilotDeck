@@ -88,9 +88,9 @@ test('macOS Dock, helper and packaged ICNS tiles share centered optical bounds',
 });
 
 test('macOS decodes all standard and Retina icons with Pico intact', { skip: process.platform !== 'darwin' }, async () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pilotdeck-icns-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'eastyundesk-icns-'));
   try {
-    const output = path.join(root, 'PilotDeck.iconset');
+    const output = path.join(root, 'EastYunDesk.iconset');
     execFileSync('/usr/bin/iconutil', ['-c', 'iconset', '-o', output, fileURLToPath(new URL('icon.icns', icons))]);
     for (const points of [16, 32, 128, 256, 512]) {
       for (const scale of [1, 2]) {
@@ -123,11 +123,11 @@ for (const [filename, expected] of [
   assert.deepEqual(sizes, expected);
 });
 test('Windows ships an explicit Start/Search tile with a matching background and full-size artwork', () => {
-  const manifest = fs.readFileSync(new URL('../resources/PilotDeck.VisualElementsManifest.xml', import.meta.url), 'utf8');
+  const manifest = fs.readFileSync(new URL('../resources/EastYunDesk.VisualElementsManifest.xml', import.meta.url), 'utf8');
   assert.match(manifest, /BackgroundColor="#CDE8FF"/);
   for (const name of ['Square150x150Logo', 'Square70x70Logo']) assert.ok(manifest.includes(`${name}="resources\\icons\\icon.png"`));
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url)));
-  assert.ok(pkg.build.win.extraFiles.some(file => file.to === 'PilotDeck.VisualElementsManifest.xml'));
+  assert.ok(pkg.build.win.extraFiles.some(file => file.to === 'EastYunDesk.VisualElementsManifest.xml'));
 });
 
 test('Linux packaging preserves centered transparent margins at every launcher size', async () => {
@@ -136,7 +136,7 @@ test('Linux packaging preserves centered transparent margins at every launcher s
   const { convertIcon } = builderRequire('app-builder-lib/out/util/iconConverter.js');
   const desktop = fileURLToPath(new URL('../', import.meta.url));
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url)));
-  const output = fs.mkdtempSync(path.join(os.tmpdir(), 'pilotdeck-linux-icons-'));
+  const output = fs.mkdtempSync(path.join(os.tmpdir(), 'eastyundesk-linux-icons-'));
   try {
     const { icons: resolved } = await convertIcon({ sources: [pkg.build.linux.icon], fallbackSources: [],
       roots: [desktop], format: 'set', outDir: output });

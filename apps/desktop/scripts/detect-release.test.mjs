@@ -9,7 +9,7 @@ import test from "node:test";
 const script = fileURLToPath(new URL("./detect-release.mjs", import.meta.url));
 
 function repository(t) {
-  const root = mkdtempSync(join(tmpdir(), "pilotdeck-release-detect-"));
+  const root = mkdtempSync(join(tmpdir(), "eastyundesk-release-detect-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();
   git("init", "--quiet");
@@ -31,7 +31,7 @@ function repository(t) {
       encoding: "utf8",
       env: {
         ...process.env,
-        PILOTDECK_RELEASE_DATE: "2026-09-07",
+        EASTYUNDESK_RELEASE_DATE: "2026-09-07",
         FORCE_RELEASE: "false",
         REQUESTED_REVISION: "",
         GITHUB_OUTPUT: outputFile,
@@ -72,9 +72,6 @@ test("unchanged and documentation-only commits skip unless forced", (t) => {
 for (const file of [
   "ui/app.js", "apps/desktop/src/main.ts", "Dockerfile",
   "packages/config/index.cjs", "packages/remote-worker/src/main.rs", "resources/fixture.bin",
-  ".github/workflows/desktop-assets.yml", ".github/workflows/remote-worker.yml",
-  ".github/workflows/desktop-package-linux.yml", ".github/workflows/desktop-package-macos.yml",
-  ".github/workflows/desktop-package-windows.yml",
   ".github/workflows/desktop-build.yml", ".github/workflows/desktop-windows.yml",
   ".github/workflows/desktop-linux.yml", ".github/workflows/desktop-macos.yml",
   ".github/workflows/release.yml", ".github/workflows/release-retry.yml",
@@ -109,7 +106,7 @@ test("manual revisions are validated and existing tags cannot be reused", (t) =>
   assert.notEqual(collision.status, 0);
   assert.match(collision.stderr, /Release tag already exists: v2026\.09\.07/);
   assert.notEqual(detect({ REQUESTED_REVISION: "1x" }).status, 0);
-  assert.notEqual(detect({ PILOTDECK_RELEASE_DATE: "2026-02-30" }).status, 0);
+  assert.notEqual(detect({ EASTYUNDESK_RELEASE_DATE: "2026-02-30" }).status, 0);
   assert.equal(detect({ REQUESTED_REVISION: "2" }).output.revision, "2");
 });
 

@@ -3,17 +3,17 @@ import test from 'node:test';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadPilotConfig } from '../../src/pilot/config/loadPilotConfig.js';
-import { diffConfigSnapshots, classifyConfigChanges } from '../../src/pilot/config/classifyChanges.js';
+import { loadEastYunConfig } from '../../src/eastyun/config/loadEastYunConfig.js';
+import { diffConfigSnapshots, classifyConfigChanges } from '../../src/eastyun/config/classifyChanges.js';
 import { SessionRouter } from '../../src/gateway/SessionRouter.js';
 import { AgentSession } from '../../src/agent/session/AgentSession.js';
 
 test('Python defaults on, validates booleans, and participates in runtime reload hashes', async t => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-python-config-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-python-config-'));
   t.after(() => rm(home, { recursive: true, force: true }));
-  const path = join(home, 'pilotdeck.yaml');
+  const path = join(home, 'eastyundesk.yaml');
   const base = 'agent: { model: test/model }\nmodel:\n  providers:\n    test:\n      protocol: openai\n      url: https://example.test/v1\n      apiKey: fixture\n      models: { model: {} }\n';
-  const read = () => loadPilotConfig({ configPath: path, env: { PILOT_HOME: home } });
+  const read = () => loadEastYunConfig({ configPath: path, env: { EASTYUN_HOME: home } });
   await writeFile(path, base);
   const on = read(); assert.equal(on.config.runtime?.python.enabled, true);
   await writeFile(path, base + 'runtime: { python: { enabled: false } }\n');
@@ -24,7 +24,7 @@ test('Python defaults on, validates booleans, and participates in runtime reload
   assert.deepEqual(classifyConfigChanges(paths), ['next-runtime']);
   for (const value of ['"false"', 'null', '1']) {
     await writeFile(path, base + `runtime: { python: { enabled: ${value} } }\n`);
-    assert.throws(read, /runtime.python.enabled|Invalid PilotDeck config/);
+    assert.throws(read, /runtime.python.enabled|Invalid EastYunDesk config/);
   }
 });
 
@@ -79,16 +79,16 @@ test('resuming a dirty session never disposes a running turn; the next owning tu
 test('retrying an unavailable Python installation keeps sessions until the environment changes', async t => {
   const { createLocalGateway } = await import('../../src/cli/createLocalGateway.js');
   const { PythonRuntimeManager } = await import('../../src/runtime/pythonRuntime.js');
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-python-retry-'));
-  const configPath = join(home, 'pilotdeck.yaml');
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-python-retry-'));
+  const configPath = join(home, 'eastyundesk.yaml');
   await writeFile(configPath, 'agent: { model: test/model }\nmodel: { providers: { test: { protocol: openai, url: "https://example.test/v1", apiKey: fixture, models: { model: {} } } } }\n');
-  const env = { PILOT_HOME: home, PILOTDECK_CONFIG_PATH: configPath, PILOTDECK_PYTHON_ROOT: home };
+  const env = { EASTYUN_HOME: home, EASTYUNDESK_CONFIG_PATH: configPath, EASTYUNDESK_PYTHON_ROOT: home };
   let repaired = false;
   t.mock.method(PythonRuntimeManager.prototype as unknown as { prepare(): Promise<unknown> }, 'prepare', async () => {
     if (!repaired) throw new Error('fixture installation unavailable');
     return { env, status: { enabled: true, state: 'ready', executable: process.execPath } };
   });
-  const local = createLocalGateway({ pilotHome: home, projectRoot: home, env });
+  const local = createLocalGateway({ eastyunHome: home, projectRoot: home, env });
   t.after(async () => { local.dispose(); await rm(home, { recursive: true, force: true }); });
   const runtime = local.registry.resolve(home);
   runtime.python = (await local.registry.refreshPython(true)).snapshot;
@@ -109,8 +109,8 @@ test('cold Python verification never holds a chat turn and a command joins the s
   const { NodeShellCommandRunner } = await import('../../src/tool/builtin/bash/commandRunner.js');
   const { createLocalGateway } = await import('../../src/cli/createLocalGateway.js');
   const { createModelRuntime } = await import('../../src/model/index.js');
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-python-cold-'));
-  const configPath = join(home, 'pilotdeck.yaml');
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-python-cold-'));
+  const configPath = join(home, 'eastyundesk.yaml');
   await writeFile(configPath, `schemaVersion: 1
 agent: { model: test/model }
 model:
@@ -123,7 +123,7 @@ model:
 extension:
   builtinPluginsEnabled: { windows-skills: false, browser-use: false, funasr: false }
 `);
-  const env = { PATH: process.env.PATH, PILOT_HOME: home, PILOTDECK_CONFIG_PATH: configPath, PILOTDECK_PYTHON_ROOT: home };
+  const env = { PATH: process.env.PATH, EASTYUN_HOME: home, EASTYUNDESK_CONFIG_PATH: configPath, EASTYUNDESK_PYTHON_ROOT: home };
   let release!: () => void, launched!: () => void;
   const ready = new Promise<void>(resolve => { release = resolve; });
   const waiting = new Promise<void>(resolve => { launched = resolve; });
@@ -135,7 +135,7 @@ extension:
     stdout: 'verified', stderr: '', exitCode: 0, durationMs: 1, timedOut: false,
   }));
   const prompts: string[] = [];
-  const local = createLocalGateway({ pilotHome: home, projectRoot: home, builtinSkillsRoot: join(home, 'skills'),
+  const local = createLocalGateway({ eastyunHome: home, projectRoot: home, builtinSkillsRoot: join(home, 'skills'),
     permissionMode: 'bypassPermissions', env,
     __testModelFactory(snapshot) {
       return { ...createModelRuntime(snapshot.config.model),

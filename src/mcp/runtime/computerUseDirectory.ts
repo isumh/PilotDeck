@@ -1,14 +1,14 @@
 import type { CanonicalMessage, CanonicalToolSchema } from "../../model/index.js";
-import type { PilotDeckToolDefinition, PilotDeckToolInputSchema } from "../../tool/index.js";
+import type { EastYunDeskToolDefinition, EastYunDeskToolInputSchema } from "../../tool/index.js";
 import { COMPUTER_USE_DIRECTORY, COMPUTER_USE_PREFIX as prefix, computerUseActions, directoryResults } from "../../model/protocol/toolLoading.js";
 
-const directories = new WeakSet<PilotDeckToolDefinition>();
+const directories = new WeakSet<EastYunDeskToolDefinition>();
 
-export function isComputerUseAction(tool: PilotDeckToolDefinition): boolean {
+export function isComputerUseAction(tool: EastYunDeskToolDefinition): boolean {
   return tool.kind === "mcp" && tool.name.startsWith(prefix);
 }
 
-function schema(actions: string[]): PilotDeckToolInputSchema {
+function schema(actions: string[]): EastYunDeskToolInputSchema {
   return {
     type: "object",
     properties: {
@@ -24,9 +24,9 @@ function schema(actions: string[]): PilotDeckToolInputSchema {
 }
 
 /** Discovery only. Each actual action still runs through the original MCP definition. */
-export function createComputerUseDirectory(tools: PilotDeckToolDefinition[]): PilotDeckToolDefinition {
+export function createComputerUseDirectory(tools: EastYunDeskToolDefinition[]): EastYunDeskToolDefinition {
   const actions = new Map(tools.map(tool => [tool.name.slice(prefix.length), tool]));
-  const directory: PilotDeckToolDefinition = {
+  const directory: EastYunDeskToolDefinition = {
     name: COMPUTER_USE_DIRECTORY,
     kind: "mcp",
     description: "Load computer controls for the host desktop, screen, cursor, apps, windows, keyboard, clipboard, recording and browser. Before interacting with the GUI, load the needed actions here. Then call the returned tools directly. This only loads definitions and performs no actions.",
@@ -54,9 +54,9 @@ export function createComputerUseDirectory(tools: PilotDeckToolDefinition[]): Pi
 /** Project only this request's visible contracts. Replay paired successful selections
  * instead of storing mutable per-session state across retries, forks and reloads. */
 export function projectComputerUse(
-  definitions: PilotDeckToolDefinition[],
+  definitions: EastYunDeskToolDefinition[],
   messages: CanonicalMessage[],
-  toSchema: (tool: PilotDeckToolDefinition) => CanonicalToolSchema,
+  toSchema: (tool: EastYunDeskToolDefinition) => CanonicalToolSchema,
 ): CanonicalToolSchema[] {
   const directory = definitions.find(tool => directories.has(tool));
   // A child with only explicitly allowlisted actions still receives those actions directly.

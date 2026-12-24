@@ -2,7 +2,7 @@ import express from 'express';
 import { posix } from 'node:path';
 import { listConnections, saveConnection, readConnection, readRemoteProject, validateConnection, connectionTransportKey, connectionProjects, deleteConnection, ConnectionInUseError, withConnectionMutation, registerRemoteProject } from '../../../src/runtime/workspace/registry.js';
 import { connectionFor, disposeConnections, reconnectProject, SshConnection, SshWorkspace } from '../../../src/runtime/workspace/SshWorkspace.js';
-import { resolvePilotHome } from '../utils/pilotPaths.js';
+import { resolveEastYunHome } from '../utils/eastyunPaths.js';
 import { addProjectManually } from '../projects.js';
 import { PortForwards } from '../../../src/runtime/workspace/PortForwards.js';
 import { resolveRegisteredProject } from '../services/projectRegistration.js';
@@ -10,7 +10,7 @@ import { observeRemoteProject, restartRemoteWatches } from '../services/remoteWo
 
 const forwardManagers = new Map();
 function forwards() {
-  const home = resolvePilotHome(process.env);
+  const home = resolveEastYunHome(process.env);
   if (!forwardManagers.has(home)) forwardManagers.set(home, new PortForwards());
   return forwardManagers.get(home);
 }
@@ -24,7 +24,7 @@ const resolvePath = (input, home) => {
   return !input || input === '~' ? home : input.startsWith('~/') ? posix.join(home, input.slice(2)) : posix.resolve(home, input);
 };
 async function withFilesystem(id, operation) {
-  const connection = connectionFor(resolvePilotHome(process.env), id);
+  const connection = connectionFor(resolveEastYunHome(process.env), id);
   const release = connection.retain();
   try {
     const hello = await connection.connect();
@@ -33,13 +33,13 @@ async function withFilesystem(id, operation) {
 }
 const filesystemRoute = handler => route((req, res) =>
   withFilesystem(req.params.id, (workspace, home) => handler(req, res, workspace, home)));
-router.get('/connections', route(async (_req, res) => res.json({ connections: await listConnections(resolvePilotHome(process.env)) })));
+router.get('/connections', route(async (_req, res) => res.json({ connections: await listConnections(resolveEastYunHome(process.env)) })));
 router.post('/connections', route(async (req, res) => {
   if (req.body.id !== undefined) throw new Error('Use the connection edit endpoint to update an existing host.');
-  res.json(await saveConnection(resolvePilotHome(process.env), req.body));
+  res.json(await saveConnection(resolveEastYunHome(process.env), req.body));
 }));
 router.put('/connections/:id', route(async (req, res) => {
-  const home = resolvePilotHome(process.env), id = req.params.id;
+  const home = resolveEastYunHome(process.env), id = req.params.id;
   const profile = await withConnectionMutation(home, id, async () => {
     const previous = readConnection(home, id);
     const candidate = validateConnection({ ...req.body, id });
@@ -63,28 +63,28 @@ router.put('/connections/:id', route(async (req, res) => {
   res.json(profile);
 }));
 router.delete('/connections/:id', route(async (req, res) => {
-  await deleteConnection(resolvePilotHome(process.env), req.params.id);
-  disposeConnections(resolvePilotHome(process.env), req.params.id);
+  await deleteConnection(resolveEastYunHome(process.env), req.params.id);
+  disposeConnections(resolveEastYunHome(process.env), req.params.id);
   forwards().closeConnection(req.params.id);
   res.json({ deleted: true });
 }));
 router.post('/connections/:id/connect', route(async (req, res) => {
-  const connection = connectionFor(resolvePilotHome(process.env), req.params.id);
+  const connection = connectionFor(resolveEastYunHome(process.env), req.params.id);
   const hello = await connection.connect(); res.json({ connected: true, home: hello.home, platform: hello.platform, capabilities: hello.capabilities });
 }));
-router.post('/connections/:id/disconnect', route(async (req, res) => { connectionFor(resolvePilotHome(process.env), req.params.id).disconnect(); res.json({ disconnected: true }); }));
+router.post('/connections/:id/disconnect', route(async (req, res) => { connectionFor(resolveEastYunHome(process.env), req.params.id).disconnect(); res.json({ disconnected: true }); }));
 router.get('/connections/:id/ports', route(async (req, res) => {
-  res.json({ ports: forwards().list(readConnection(resolvePilotHome(process.env), req.params.id)) });
+  res.json({ ports: forwards().list(readConnection(resolveEastYunHome(process.env), req.params.id)) });
 }));
 router.post('/connections/:id/ports', route(async (req, res) => {
-  res.json(await forwards().add(readConnection(resolvePilotHome(process.env), req.params.id), req.body.remotePort, req.body.localPort ?? 0));
+  res.json(await forwards().add(readConnection(resolveEastYunHome(process.env), req.params.id), req.body.remotePort, req.body.localPort ?? 0));
 }));
 router.delete('/connections/:id/ports/:portId', route(async (req, res) => {
-  readConnection(resolvePilotHome(process.env), req.params.id);
+  readConnection(resolveEastYunHome(process.env), req.params.id);
   forwards().remove(req.params.id, req.params.portId); res.json({ deleted: true });
 }));
 router.post('/projects/:project/:action(check|reconnect)', route(async (req, res) => {
-  const home = resolvePilotHome(process.env);
+  const home = resolveEastYunHome(process.env);
   const root = await resolveRegisteredProject(req.params.project, home);
   const project = readRemoteProject(root, home);
   if (!project) throw new Error('This project is not on an SSH server.');
@@ -102,7 +102,7 @@ router.post('/projects/:project/:action(check|reconnect)', route(async (req, res
 }));
 
 router.get('/projects/:project/tasks', route(async (req, res) => {
-  const home = resolvePilotHome(process.env);
+  const home = resolveEastYunHome(process.env);
   const root = await resolveRegisteredProject(req.params.project, home);
   const project = readRemoteProject(root, home);
   if (!project) throw new Error('This project is not on an SSH server.');
@@ -114,7 +114,7 @@ router.get('/projects/:project/tasks', route(async (req, res) => {
 router.get('/projects/:project/events', async (req, res) => {
   let cleanup;
   try {
-    const home = resolvePilotHome(process.env);
+    const home = resolveEastYunHome(process.env);
     const root = await resolveRegisteredProject(req.params.project, home);
     if (!readRemoteProject(root, home)) throw new Error('This project is not on an SSH server.');
     res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no' });
@@ -164,7 +164,7 @@ router.get('/connections/:id/preview', filesystemRoute(async (req, res, workspac
   } catch { res.json({ ...metadata, kind: 'unavailable' }); }
 }));
 router.post('/projects', route(async (req, res) => {
-  const home = resolvePilotHome(process.env), { connectionId, path: requested, name, createDirectory } = req.body;
+  const home = resolveEastYunHome(process.env), { connectionId, path: requested, name, createDirectory } = req.body;
   if (typeof requested !== 'string' || !requested.trim()) throw new Error('Choose a remote directory.');
   const { canonical, profile } = await withFilesystem(connectionId, async (workspace, serverHome) => {
     const path = resolvePath(requested, serverHome);

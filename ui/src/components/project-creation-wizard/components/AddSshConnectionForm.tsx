@@ -16,7 +16,7 @@ export default function AddSshConnectionForm({ profile: initial, onConnected, on
   const pickIdentity = async () => {
     setPicking(true); onBusyChange(true); setError('');
     try {
-      const path = await window.pilotdeckDesktop?.pickSshIdentity?.();
+      const path = await window.eastyundeskDesktop?.pickSshIdentity?.();
       if (path) setIdentityFile(path);
     } catch (error) { setError(error instanceof Error ? error.message : String(error)); }
     finally { setPicking(false); onBusyChange(false); }
@@ -51,7 +51,7 @@ export default function AddSshConnectionForm({ profile: initial, onConnected, on
     <div className="project-identity-control">
       <input id="ssh-identity" value={identityFile} placeholder={label('identityPlaceholder')} onChange={e => setIdentityFile(e.target.value)} disabled={busy || picking} spellCheck={false} />
       {identityFile && <button className="project-icon-button" type="button" aria-label={label('clearIdentity')} disabled={busy || picking} onClick={() => setIdentityFile('')}><X size={16} /></button>}
-      {window.pilotdeckDesktop?.pickSshIdentity && <button className="project-identity-browse" type="button" disabled={busy || picking} onClick={() => void pickIdentity()}><FolderOpen size={17} />{label('browseIdentity')}</button>}
+      {window.eastyundeskDesktop?.pickSshIdentity && <button className="project-identity-browse" type="button" disabled={busy || picking} onClick={() => void pickIdentity()}><FolderOpen size={17} />{label('browseIdentity')}</button>}
     </div>
     <p className="project-create-hint">{label('sshHint')}</p>
     {initial && <p className="project-create-hint">{label('editHostHint')}</p>}

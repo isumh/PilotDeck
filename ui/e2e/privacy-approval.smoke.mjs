@@ -16,15 +16,15 @@ for (const [lang, mode] of [
   ['en', 'light'],
 ]) {
   const profile = fs.mkdtempSync(join(dir, 'profile-'));
-  const env = { PILOT_HOME: join(profile, 'pilot') };
+  const env = { EASTYUN_HOME: join(profile, 'eastyun') };
   fs.writeFileSync(join(profile, 'appearance.json'), JSON.stringify({ language: lang, themeMode: mode }));
   const app = await electron.launch({
     executablePath: createRequire(import.meta.url)(join(repo, 'apps/desktop/node_modules/electron')),
     args: [
-      ...(process.env.PILOTDECK_TEST_NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
+      ...(process.env.EASTYUNDESK_TEST_NO_SANDBOX === '1' ? ['--no-sandbox'] : []),
       join(repo, 'apps/desktop/scripts/fixtures/appearance.cjs'),
     ],
-    env: { ...process.env, ...env, ELECTRON_RUN_AS_NODE: undefined, PILOTDECK_APPEARANCE_PROFILE: profile },
+    env: { ...process.env, ...env, ELECTRON_RUN_AS_NODE: undefined, EASTYUNDESK_APPEARANCE_PROFILE: profile },
   });
   try {
     const page = await app.firstWindow();

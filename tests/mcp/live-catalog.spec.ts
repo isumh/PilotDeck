@@ -328,8 +328,8 @@ test("closing a deferred stdio client cannot spawn it after the environment beco
 });
 
 test("computer controls load only after a successful directory result and stay scoped on replay", async t => {
-  const f = await fixture(t, undefined, "pilotdeck-computer-use");
-  const prefix = "mcp__pilotdeck-computer-use__";
+  const f = await fixture(t, undefined, "eastyundesk-computer-use");
+  const prefix = "mcp__eastyundesk-computer-use__";
   f.setCatalog([readTool("inspect"), readTool("excluded"), { ...readTool("click"), annotations: { readOnlyHint: false } }]);
   await f.changed();
   const registry = new ToolRegistry();
@@ -382,7 +382,7 @@ test("computer controls load only after a successful directory result and stay s
 });
 
 test("the directory replays the executed selection after input rewrites and tool-name repair", async t => {
-  const f = await fixture(t, undefined, "pilotdeck-computer-use");
+  const f = await fixture(t, undefined, "eastyundesk-computer-use");
   f.setCatalog([readTool("inspect"), readTool("list_windows")]);
   await f.changed();
   const registry = new ToolRegistry();
@@ -404,13 +404,13 @@ test("the directory replays the executed selection after input rewrites and tool
     const history = [{ role: "assistant", content: [call] }, ...projectToolResults([result])];
     const next = await prepareModelRequest({ ...context, provider: "test", model: "test" }, { toolRegistry: registry },
       { ...context, messages: JSON.parse(JSON.stringify(history)) });
-    assert.deepEqual(next.tools?.map(tool => tool.name), ["computer_use", "mcp__pilotdeck-computer-use__list_windows"]);
+    assert.deepEqual(next.tools?.map(tool => tool.name), ["computer_use", "mcp__eastyundesk-computer-use__list_windows"]);
   }
   assert.equal(f.calls, 0);
 });
 
 test("pending computer discovery exposes a waiter, then replaces it with the directory", async t => {
-  const f = await fixture(t, 15, "pilotdeck-computer-use");
+  const f = await fixture(t, 15, "eastyundesk-computer-use");
   const registry = new ToolRegistry();
   const catalog = createMcpToolCatalogRefresher([f.runtime]);
   let release!: () => void;
