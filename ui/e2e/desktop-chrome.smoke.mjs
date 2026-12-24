@@ -75,6 +75,14 @@ try {
     };
     else if (url.pathname.includes('/sessions')) body = { sessions: projects[1].sessions, hasMore: false, total: 1 };
     else if (url.pathname.includes('/files')) body = [];
+    // §6 onboarding wizard: the builtin provider is pre-selected with a bundled
+    // model list, so /api/config/models must echo it back for the model chips.
+    else if (url.pathname === '/api/config/models') body = { models: [{ id: 'qwen3.8-27b', displayName: 'Qwen3.8 27B' }] };
+    else if (url.pathname === '/api/config/provider') body = { exists: false, provider: null, environmentCredentialProviderIds: [] };
+    else if (url.pathname === '/api/config/test-connections') body = { testId: 'fixture-test', status: 'passed', manualInputRequired: false, models: [{ modelId: 'qwen3.8-27b', textInput: 'supported', imageInput: 'supported', error: null }], testedAt: new Date().toISOString(), error: null };
+    else if (url.pathname === '/api/config' && route.request().method() === 'PUT') body = { success: true };
+    else if (url.pathname === '/api/user/complete-onboarding') body = { success: true };
+    else if (url.pathname === '/api/projects/create-workspace') body = { project: projects[0], directory: '/fixture/general' };
     else if (url.pathname.includes('models')) body = { models: [] };
     else if (url.pathname.includes('/skills')) body = { skills: [] };
     else if (url.pathname.includes('/plugins')) body = { plugins: [] };
@@ -533,8 +541,19 @@ try {
   expect(compactOnboardingGeometry.frameBottom).toBeLessThanOrEqual(compactOnboardingGeometry.viewportHeight + 1);
   await capturePage(`${platformName}-onboarding-compact.png`);
   await page.locator('.welcome-action button').click();
-  await page.locator('.provider-card.custom-provider').click();
-  await page.locator('.content-page').getByRole('button', { name: /continue|继续/i }).click();
+  // §6: The new onboarding wizard skips the provider picker — the builtin
+  // provider is pre-selected, so the connection step renders directly after
+  // the language step. Fill the API key, select the bundled model, and run a
+  // connection test so the form matches a real first-run setup.
+  await expect(page.locator('#llm-api-key')).toBeVisible();
+  await page.locator('#llm-api-key').fill('fixture-api-key');
+  const builtinModelChip = page.getByRole('button', { name: 'qwen3.8-27b', exact: true });
+  await expect(builtinModelChip).toBeVisible();
+  await builtinModelChip.click();
+  const testButton = page.locator('.selected-model-test-button').first();
+  await expect(testButton).toBeVisible();
+  await testButton.click();
+  await expect(page.locator('.selected-model-status.success')).toBeVisible();
   const addModel = page.locator('.add-model-button');
   for (const { width, height, zoom } of [
     { width: 960, height: 740, zoom: 1 },

@@ -47,6 +47,7 @@ export type LlmSetupController = {
   selectedProviderRequiresApiKey: boolean;
   hasEnvironmentApiKeyFallback: boolean;
   hasUsableApiKey: boolean;
+  hasPreconfiguredKey: boolean;
   apiKeyInputRequired: boolean;
   canFetchModels: boolean;
   canContinue: boolean;

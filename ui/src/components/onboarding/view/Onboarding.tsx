@@ -26,15 +26,17 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   // §6: When the built-in provider already has an API key configured (existing
   // installation that was upgraded, or the user re-entered onboarding), collapse
   // to a 2-step flow: language → workspace, skipping the connection step.
-  const activeStepIds: readonly OnboardingStepId[] = llm.hasUsableApiKey ? CONFIGURED_ONBOARDING_STEP_IDS : ONBOARDING_STEP_IDS;
+  // Use hasPreconfiguredKey (set once from existing config) rather than the live
+  // hasUsableApiKey so typing a key during the wizard does not jump to workspace.
+  const activeStepIds: readonly OnboardingStepId[] = llm.hasPreconfiguredKey ? CONFIGURED_ONBOARDING_STEP_IDS : ONBOARDING_STEP_IDS;
 
   useEffect(() => {
-    // If the user lands on `connection` but the key is already usable, skip
+    // If the user lands on `connection` but the key is already configured, skip
     // forward to the workspace step so they don't re-test a working connection.
-    if (currentStep === 'connection' && llm.hasUsableApiKey) {
+    if (currentStep === 'connection' && llm.hasPreconfiguredKey) {
       setCurrentStep('workspace');
     }
-  }, [currentStep, llm.hasUsableApiKey]);
+  }, [currentStep, llm.hasPreconfiguredKey]);
 
   const goTo = useCallback((step: OnboardingStepId) => {
     setCompleteError('');

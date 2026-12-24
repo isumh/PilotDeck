@@ -76,6 +76,11 @@ type RuntimeStatus = {
 };
 
 let mainWindow: BrowserWindow | null = null;
+// §D: Track focus via the focus/blur events so that isMainWindowForeground()
+// remains accurate during the brief native focus-state lag on macOS x64 where
+// BrowserWindow.isFocused() can momentarily return false right after a focus
+// event has already fired and cleared the notification badge.
+let mainWindowFocused = false;
 let desktopMenuState = { ...emptyMenuState };
 let runtime: RuntimeManager | null = null;
 let isQuitting = false;
@@ -673,7 +678,7 @@ async function stopRuntime(): Promise<void> {
 }
 
 function isMainWindowForeground(): boolean {
-  return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized() && mainWindow.isFocused());
+  return Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized() && (mainWindow.isFocused() || mainWindowFocused));
 }
 
 async function createOrShowWindow(): Promise<void> {
@@ -715,7 +720,8 @@ async function createOrShowWindow(): Promise<void> {
   const recoveryWindow = mainWindow;
   windowState.track(recoveryWindow);
   notifications.foreground(); // Clear stale OS badges when creating the main window.
-  recoveryWindow.on('focus', () => notifications.foreground());
+  recoveryWindow.on('focus', () => { mainWindowFocused = true; notifications.foreground(); });
+  recoveryWindow.on('blur', () => { mainWindowFocused = false; });
   const acknowledgeRestore = () => setImmediate(() => {
     // Window managers can deliver restoration and focus in different orders.
     // Confirm native foreground state after restore/show as well.
@@ -786,6 +792,7 @@ async function createOrShowWindow(): Promise<void> {
   mainWindow.on("closed", () => {
     companion?.reset();
     mainWindow = null;
+    mainWindowFocused = false;
     desktopMenuState = { ...emptyMenuState };
     updateApplicationMenu();
   });

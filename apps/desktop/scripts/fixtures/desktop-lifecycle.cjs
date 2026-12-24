@@ -259,7 +259,12 @@ if (process.argv.includes('--tray-second-instance')) {
       assert.ok(!updateOptions, 'disabled updates never instantiate the controller');
       completedAssertions = true;
       app.quit();
+      // The disabled update path itself never prompts. app.quit() with active
+      // gateway tasks still shows the normal quit confirmation, which must be
+      // resolved for the process to exit.
       assert.equal(dialogs.length, 0, 'disabled update path does not prompt');
+      await until(() => dialogs.length === 1, 'quit confirmation after disabled update check');
+      dialogs[0].resolve({ response: 1 });
       return;
     }
     if (scenario === 'stop-failure') {
