@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EastYunDeskConfig } from "../types";
-import { findCatalogProviderById } from "../../../../../shared/catalogProviders";
+import { findCatalogProviderById, BUILTIN_PROVIDER_ID } from "../../../../../shared/catalogProviders";
 import ModelsSection from "./ModelsSection";
 import ProviderCard from "./ProviderCard";
 import type { ConnectionTestTask } from '../hooks/useConnectionTestTasks';
@@ -396,5 +396,55 @@ describe("model provider connection status", () => {
     expect(screen.queryByLabelText(
       "eastyunDeskConfig.panels.models.pending",
     )).toBeNull();
+  });
+});
+
+describe("ModelsSection add-provider lock (§6)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('disables the add-provider button when the built-in yna-llm provider is configured', () => {
+    const config = {
+      model: {
+        providers: {
+          [BUILTIN_PROVIDER_ID]: {
+            protocol: 'openai-responses',
+            url: 'http://ai-gw.ceairyn.com/v1',
+            apiKey: 'user-key',
+            models: { 'qwen3.8-27b': {} },
+          },
+        },
+      },
+    } as EastYunDeskConfig;
+    render(<ModelsSection config={config} onChange={vi.fn()} />);
+    const addButton = screen.getByRole('button', {
+      name: 'eastyunDeskConfig.panels.models.addProvider',
+    }) as HTMLButtonElement;
+    expect(addButton.disabled).toBe(true);
+    fireEvent.click(addButton);
+    // The picker must not open while the button is disabled.
+    expect(screen.queryByRole('button', { name: /eastyunDeskConfig\.panels\.models\.customProvider/ })).toBeNull();
+  });
+
+  it('enables the add-provider button when only non-built-in providers exist', () => {
+    const config = {
+      model: {
+        providers: {
+          openai: {
+            protocol: 'openai',
+            url: 'https://api.openai.com/v1',
+            apiKey: 'sk-test',
+            models: { 'gpt-4.1': {} },
+          },
+        },
+      },
+    } as EastYunDeskConfig;
+    render(<ModelsSection config={config} onChange={vi.fn()} />);
+    const addButton = screen.getByRole('button', {
+      name: 'eastyunDeskConfig.panels.models.addProvider',
+    }) as HTMLButtonElement;
+    expect(addButton.disabled).toBe(false);
   });
 });

@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { validateEastYunDeskConfig } from '../services/eastyundeskConfig.js';
+import { validateEastYunDeskConfig, BUILTIN_PROVIDER_ID } from '../services/eastyundeskConfig.js';
 import { rewriteModelReferences } from '../services/modelReferences.js';
 import { resolveWebSearchConfig, updateWebSearchProviderConfig } from '../../../src/pilot/config/webSearchConfig.js';
 import { webSearchConfigForProvider } from '../../src/components/settings/view/agentSearch/utils/webSearchConfig.ts';
@@ -1743,6 +1743,58 @@ describe('config model removal route', () => {
     const response = await post(request, body);
     expect(response.status).toBe(400);
     expect(response.body.code).toBe('INVALID_REQUEST');
+  });
+
+  it('rejects removing the built-in yna-llm provider (dryRun and apply)', async () => {
+    // §6: the built-in provider is the fresh-install default and must stay
+    // configured. The removal route rejects whole-provider removal for it.
+    const config = structuredClone(initial);
+    config.model.providers[BUILTIN_PROVIDER_ID] = {
+      protocol: 'openai-responses',
+      url: 'http://ai-gw.ceairyn.com/v1',
+      apiKey: 'user-key',
+      models: { 'qwen3.8-27b': {} },
+    };
+    const { request, configPath } = await createDiskConfigApp(stringifyYaml(config));
+    const before = readFileSync(configPath, 'utf8');
+
+    const preview = await post(request, { providerId: BUILTIN_PROVIDER_ID, dryRun: true });
+    expect(preview.status).toBe(403);
+    expect(preview.body.code).toBe('BUILTIN_PROVIDER_LOCKED');
+    expect(preview.body.message).toContain(BUILTIN_PROVIDER_ID);
+
+    const apply = await post(request, {
+      providerId: BUILTIN_PROVIDER_ID,
+      replacement: 'deepseek/deepseek-chat',
+      baseRevision: 'deadbeef',
+    });
+    expect(apply.status).toBe(403);
+    expect(apply.body.code).toBe('BUILTIN_PROVIDER_LOCKED');
+
+    // The config file is untouched.
+    expect(readFileSync(configPath, 'utf8')).toBe(before);
+  });
+
+  it('still allows removing a single model from the built-in yna-llm provider', async () => {
+    const config = structuredClone(initial);
+    config.model.providers[BUILTIN_PROVIDER_ID] = {
+      protocol: 'openai-responses',
+      url: 'http://ai-gw.ceairyn.com/v1',
+      apiKey: 'user-key',
+      models: { 'qwen3.8-27b': {}, 'extra-model': {} },
+    };
+    const { request, configPath } = await createDiskConfigApp(stringifyYaml(config));
+    const preview = await post(request, { providerId: BUILTIN_PROVIDER_ID, modelId: 'extra-model', dryRun: true });
+    expect(preview.status).toBe(200);
+    expect(preview.body.blocked).toBeNull();
+    const response = await post(request, {
+      providerId: BUILTIN_PROVIDER_ID,
+      modelId: 'extra-model',
+      baseRevision: preview.body.revision,
+    });
+    expect(response.status).toBe(200);
+    const saved = parseYaml(readFileSync(configPath, 'utf8'));
+    expect(Object.keys(saved.model.providers[BUILTIN_PROVIDER_ID].models)).toEqual(['qwen3.8-27b']);
   });
 });
 

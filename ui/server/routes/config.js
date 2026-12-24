@@ -13,6 +13,7 @@ import { spawn } from 'child_process';
 import { prepareBackgroundSpawnOptions } from '../utils/processSpawn.js';
 import { parse as parseYaml } from 'yaml';
 import {
+  BUILTIN_PROVIDER_ID,
   configRevision,
   getEastYunDeskConfigPath,
   hasUnresolvedMaskedSecrets,
@@ -827,6 +828,17 @@ router.post('/model-removal', async (req, res) => {
   const target = { providerId: body.providerId.trim(), modelId: (body.modelId ?? '').trim() };
   const replacement = (body.replacement ?? '').trim();
   const baseRevision = (body.baseRevision ?? '').trim();
+
+  // §6: The built-in yna-llm provider is the fresh-install default and must
+  // always stay configured so the agent has a model reference. Reject attempts
+  // to remove the whole provider (a single model can still be removed). This
+  // mirrors the UI guard on ProviderCard's "remove" button.
+  if (!target.modelId && target.providerId === BUILTIN_PROVIDER_ID) {
+    return res.status(403).json({
+      code: 'BUILTIN_PROVIDER_LOCKED',
+      message: `The built-in provider "${BUILTIN_PROVIDER_ID}" cannot be removed.`,
+    });
+  }
 
   await withEastYunDeskConfigWrite(async () => {
     try {

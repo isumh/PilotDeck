@@ -415,3 +415,56 @@ describe("ProviderCard connection badge", () => {
     await waitFor(() => expect(button.disabled).toBe(false), {timeout:3000});
   });
 });
+
+describe("ProviderCard built-in provider lock (§6)", () => {
+  beforeEach(() => {
+    mocks.authenticatedFetch.mockResolvedValue({ ok: true, json: async () => ({}) });
+    mocks.fetchProviderModels.mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('disables the remove button for the built-in yna-llm provider', () => {
+    const onRemove = vi.fn();
+    render(
+      <ProviderCard
+        providerId="yna-llm"
+        provider={{
+          protocol: 'openai-responses',
+          url: 'http://ai-gw.ceairyn.com/v1',
+          apiKey: 'user-key',
+          models: { 'qwen3.8-27b': {} },
+        }}
+        onSave={vi.fn()}
+        onRemove={onRemove}
+      />,
+    );
+    const removeButton = screen.getByRole('button', { name: 'eastyunDeskConfig.actions.remove' });
+    expect(removeButton.disabled).toBe(true);
+    fireEvent.click(removeButton);
+    expect(onRemove).not.toHaveBeenCalled();
+    // No delete dialog opens for the built-in provider.
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the remove button enabled for a non-built-in provider', () => {
+    render(
+      <ProviderCard
+        providerId="openai"
+        provider={{
+          protocol: 'openai',
+          url: 'https://api.openai.com/v1',
+          apiKey: 'sk-test',
+          models: { 'gpt-4.1': {} },
+        }}
+        onSave={vi.fn()}
+        onRemove={vi.fn()}
+      />,
+    );
+    const removeButton = screen.getByRole('button', { name: 'eastyunDeskConfig.actions.remove' });
+    expect(removeButton.disabled).toBe(false);
+  });
+});

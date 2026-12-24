@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { isImeEnterEvent } from "../../../../../utils/ime";
 import { cn } from "../../../../../lib/utils";
 import {
+  BUILTIN_PROVIDER_ID,
   findCatalogProviderById,
   type CatalogModel,
   type CatalogProvider,
@@ -145,6 +146,10 @@ export default function ProviderCard({
   const activeTask = tests.tasks.find(isTestTaskBusy);
   const ownBusy = tests.tasks.some(item => item.providerId === providerId && isTestTaskBusy(item));
   const [deleteDialog, setDeleteDialog] = useState<DeleteDialogState | null>(null);
+  // §6: The built-in yna-llm provider cannot be removed from the model pool;
+  // it is the default provider injected at first run and must stay available so
+  // the agent always has a model reference. Disable the "remove" button for it.
+  const isBuiltinProvider = providerId === BUILTIN_PROVIDER_ID;
   const displayName = providerDisplayName(
     providerIdDraft || providerId,
     effectiveCatalogEntry,
@@ -465,7 +470,7 @@ export default function ProviderCard({
             className="button destructive-outline compact"
             type="button"
             onClick={() => openDeleteDialog("provider")}
-            disabled={saving || ownBusy}
+            disabled={saving || ownBusy || isBuiltinProvider}
           >
             <TrashIcon /> {t("eastyunDeskConfig.actions.remove")}
           </button>

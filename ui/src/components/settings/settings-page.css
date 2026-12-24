@@ -687,6 +687,17 @@
   background: var(--pd-button-hover, var(--brand-strong));
 }
 
+/* §6: disabled "add provider" button (single-provider mode with the built-in
+ * yna-llm provider). The global `.eastyundesk-settings-app button:disabled`
+ * rule already sets opacity/cursor/pointer-events; restate the disabled look
+ * here so the rail button stays visually consistent and unmistakably off. */
+:where(.eastyundesk-settings-app) .add-provider-rail-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none;
+}
+
 :where(.eastyundesk-settings-app) .provider-search {
   display: flex;
   align-items: center;

@@ -41,7 +41,7 @@ jobs:
       EASTYUNDESK_COMMIT_SHA: ${{ github.sha }}
       EASTYUNDESK_DESKTOP_PREBUILT_UI: "true"
       EASTYUNDESK_DESKTOP_NODE_ARCH: ${{ matrix.arch }}
-      NODE_OPTIONS: --max-old-space-size=2560
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@v7
         with:
@@ -197,7 +197,7 @@ jobs:
       EASTYUNDESK_DESKTOP_PREBUILT_UI: "true"
       EASTYUNDESK_DESKTOP_NODE_ARCH: ${{ matrix.arch }}
       USE_SYSTEM_FPM: "true"
-      NODE_OPTIONS: --max-old-space-size=2560
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - name: Bootstrap container tools
         run: dnf install -y git tar gzip xz which findutils

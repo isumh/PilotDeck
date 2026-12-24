@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  BUILTIN_PROVIDER_ID,
   findCatalogProviderById,
   type CatalogProvider,
 } from "../../../../../shared/catalogProviders";
@@ -198,6 +199,13 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
     selectProvider(id);
   };
 
+  // §6: The built-in yna-llm provider is the only provider a fresh install
+  // ships with. While it is configured, the model pool runs in single-provider
+  // mode and the "add provider" picker is disabled to keep the built-in
+  // provider as the sole connection (matching the onboarding wizard, which
+  // pre-selects yna-llm and hides the provider picker).
+  const builtinProviderConfigured = Object.prototype.hasOwnProperty.call(providers, BUILTIN_PROVIDER_ID);
+  const addProviderDisabled = builtinProviderConfigured;
   const filteredIds = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return allIds;
@@ -233,6 +241,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
             type="button"
             aria-label={t("eastyunDeskConfig.panels.models.addProvider")}
             onClick={() => setPickerOpen(true)}
+            disabled={addProviderDisabled}
           >
             <PlusIcon size={17} />
             {t("eastyunDeskConfig.panels.models.addProviderShort")}

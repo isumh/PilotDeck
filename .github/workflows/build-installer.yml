@@ -26,17 +26,36 @@ jobs:
             arch: x64
             runner: windows-2022
             dist_script: dist:win:x64
-            artifact_glob: apps/desktop/dist/eastyundesk-desktop-*.exe
+            # electron-builder writes to apps/desktop/dist-electron (build.directories.output).
+            # productName is "EastYunDesk" and artifactName is
+            # "${productName}-${version}-${os}-${arch}-setup.${ext}" (nsis), so the
+            # Windows installer is EastYunDesk-<version>-win-x64-setup.exe plus its
+            # .blockmap and the latest.yml update feed.
+            artifact_glob: |
+              apps/desktop/dist-electron/EastYunDesk-*-win-x64-setup.exe
+              apps/desktop/dist-electron/EastYunDesk-*-win-x64-setup.exe.blockmap
+              apps/desktop/dist-electron/latest.yml
           - os: macos
             arch: arm64
             runner: macos-14
             dist_script: dist:mac:arm64
-            artifact_glob: apps/desktop/dist/eastyundesk-desktop-*.dmg
+            # macOS builds a dmg + zip (both named EastYunDesk-<version>-mac-arm64.*)
+            # plus a .blockmap and the latest-mac.yml update feed.
+            artifact_glob: |
+              apps/desktop/dist-electron/EastYunDesk-*-mac-arm64.dmg
+              apps/desktop/dist-electron/EastYunDesk-*-mac-arm64.zip
+              apps/desktop/dist-electron/EastYunDesk-*-mac-arm64.zip.blockmap
+              apps/desktop/dist-electron/latest-mac.yml
           - os: ubuntu
             arch: x64
             runner: ubuntu-22.04
             dist_script: dist:linux:x64
-            artifact_glob: apps/desktop/dist/eastyundesk-desktop-*.deb
+            # dist:linux:x64 builds a deb and runs normalize-linux-x64-artifact.mjs,
+            # renaming the electron-builder -linux-amd64.deb to -linux-x64.deb and
+            # updating latest-linux.yml. The deb + feed are the deliverables.
+            artifact_glob: |
+              apps/desktop/dist-electron/EastYunDesk-*-linux-x64.deb
+              apps/desktop/dist-electron/latest-linux.yml
 
     steps:
       - uses: actions/checkout@v5
@@ -50,6 +69,9 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Set desktop release metadata
+        run: node apps/desktop/scripts/set-ci-version.mjs
 
       - name: Build UI
         run: pnpm --filter eastyun-desk-ui run build
