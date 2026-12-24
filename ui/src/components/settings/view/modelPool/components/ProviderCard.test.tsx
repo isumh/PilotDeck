@@ -442,7 +442,7 @@ describe("ProviderCard built-in provider lock (§6)", () => {
         onRemove={onRemove}
       />,
     );
-    const removeButton = screen.getByRole('button', { name: 'eastyunDeskConfig.actions.remove' });
+    const removeButton = screen.getByRole('button', { name: 'eastyunDeskConfig.actions.remove' }) as HTMLButtonElement;
     expect(removeButton.disabled).toBe(true);
     fireEvent.click(removeButton);
     expect(onRemove).not.toHaveBeenCalled();
@@ -464,7 +464,7 @@ describe("ProviderCard built-in provider lock (§6)", () => {
         onRemove={vi.fn()}
       />,
     );
-    const removeButton = screen.getByRole('button', { name: 'eastyunDeskConfig.actions.remove' });
+    const removeButton = screen.getByRole('button', { name: 'eastyunDeskConfig.actions.remove' }) as HTMLButtonElement;
     expect(removeButton.disabled).toBe(false);
   });
 });
