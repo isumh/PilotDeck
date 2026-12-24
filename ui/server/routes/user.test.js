@@ -148,6 +148,8 @@ async function createUserApp(record) {
     userDb: {
       getGitConfig: vi.fn(),
       updateGitConfig: vi.fn(),
+      completeOnboarding: vi.fn(),
+      hasCompletedOnboarding: vi.fn(() => false),
     },
   }));
   vi.doMock('../middleware/auth.js', () => ({

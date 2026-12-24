@@ -111,28 +111,24 @@ function deepMerge(base, override) {
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
 
+// The normalization merge base keeps an empty model pool and an empty
+// agent.model. This preserves the upstream semantics where an explicitly
+// empty config (or a config that clears its providers) stays empty after
+// normalization — normalizeEastYunDeskConfig deep-merges with this base.
+// The built-in yna-llm provider is injected ONLY by
+// ensureDefaultEastYunDeskConfigFile() for fresh installs, never through
+// normalization, so it does not leak into existing/empty configs.
 export function buildDefaultEastYunDeskConfig() {
   return {
     schemaVersion: CONFIG_VERSION,
     runtime: { python: { enabled: true } },
     agent: {
-      model: BUILTIN_AGENT_MODEL,
+      model: '',
       params: {},
       subagents: { default: 'inherit', params: {} },
     },
     model: {
-      providers: {
-        [BUILTIN_PROVIDER_ID]: {
-          protocol: 'openai-responses',
-          url: BUILTIN_PROVIDER_URL,
-          apiKey: '',
-          models: {
-            'qwen3.8-27b': {
-              capabilities: { maxContextTokens: 262144, maxOutputTokens: 32768 },
-            },
-          },
-        },
-      },
+      providers: {},
     },
     memory: {
       enabled: false,
@@ -853,6 +849,32 @@ export function configRevision(raw) {
 }
 
 /**
+ * §6: Build the fresh-install config with the built-in yna-llm provider
+ * pre-configured (without an apiKey). Used only by
+ * ensureDefaultEastYunDeskConfigFile() when no config file exists yet.
+ * This is deliberately separate from buildDefaultEastYunDeskConfig() so
+ * that the normalization merge base stays empty and does not leak the
+ * built-in provider into existing or explicitly-empty configs.
+ */
+function buildFreshInstallConfig() {
+  const config = buildDefaultEastYunDeskConfig();
+  config.agent.model = BUILTIN_AGENT_MODEL;
+  config.model.providers = {
+    [BUILTIN_PROVIDER_ID]: {
+      protocol: 'openai-responses',
+      url: BUILTIN_PROVIDER_URL,
+      apiKey: '',
+      models: {
+        'qwen3.8-27b': {
+          capabilities: { maxContextTokens: 262144, maxOutputTokens: 32768 },
+        },
+      },
+    },
+  };
+  return config;
+}
+
+/**
  * §6: Write the default config file to disk if it does not already exist.
  * Called at server startup so a fresh install has the built-in provider
  * pre-configured (without an apiKey) and the onboarding wizard can detect
@@ -861,7 +883,7 @@ export function configRevision(raw) {
 export function ensureDefaultEastYunDeskConfigFile() {
   const configPath = getEastYunDeskConfigPath();
   if (fs.existsSync(configPath)) return false;
-  const config = buildDefaultEastYunDeskConfig();
+  const config = buildFreshInstallConfig();
   const dir = path.dirname(configPath);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
