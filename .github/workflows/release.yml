@@ -26,7 +26,7 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  PILOTDECK_UPDATE_REPOSITORY: ${{ github.repository }}
+  EASTYUNDESK_UPDATE_REPOSITORY: ${{ github.repository }}
 
 jobs:
   detect:
@@ -61,42 +61,33 @@ jobs:
           REQUESTED_REVISION: ${{ inputs.revision }}
         run: node apps/desktop/scripts/detect-release.mjs
 
-  assets:
-    name: Desktop assets
+  linux:
+    name: Linux
     needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
-    uses: ./.github/workflows/desktop-assets.yml
+    uses: ./.github/workflows/desktop-linux.yml
     with:
       release_date: ${{ needs.detect.outputs.release_date }}
       revision: ${{ needs.detect.outputs.revision }}
 
-  linux:
-    name: Linux
-    needs: [detect, assets]
-    if: ${{ needs.detect.outputs.should_build == 'true' }}
-    uses: ./.github/workflows/desktop-package-linux.yml
-    with:
-      release_date: ${{ needs.assets.outputs.release_date }}
-      revision: ${{ needs.detect.outputs.revision }}
-
   macos:
     name: macOS
-    needs: [detect, assets]
+    needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
-    uses: ./.github/workflows/desktop-package-macos.yml
+    uses: ./.github/workflows/desktop-macos.yml
     with:
-      release_date: ${{ needs.assets.outputs.release_date }}
+      release_date: ${{ needs.detect.outputs.release_date }}
       revision: ${{ needs.detect.outputs.revision }}
       require_macos_signing: true
     secrets: inherit
 
   windows:
     name: Windows
-    needs: [detect, assets]
+    needs: detect
     if: ${{ needs.detect.outputs.should_build == 'true' }}
-    uses: ./.github/workflows/desktop-package-windows.yml
+    uses: ./.github/workflows/desktop-windows.yml
     with:
-      release_date: ${{ needs.assets.outputs.release_date }}
+      release_date: ${{ needs.detect.outputs.release_date }}
       revision: ${{ needs.detect.outputs.revision }}
       require_windows_signing: true
     # The reusable job resolves Certum secrets from its windows-signing environment.
@@ -122,25 +113,25 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          pattern: pilotdeck-desktop-*
+          pattern: eastyundesk-desktop-*
           path: release-assets
           merge-multiple: true
 
       - name: Resolve release metadata
         id: metadata
         env:
-          PILOTDECK_RELEASE_DATE: ${{ needs.detect.outputs.release_date }}
-          PILOTDECK_RELEASE_REVISION: ${{ needs.detect.outputs.revision }}
-          PILOTDECK_COMMIT_SHA: ${{ needs.detect.outputs.source_sha }}
+          EASTYUNDESK_RELEASE_DATE: ${{ needs.detect.outputs.release_date }}
+          EASTYUNDESK_RELEASE_REVISION: ${{ needs.detect.outputs.revision }}
+          EASTYUNDESK_COMMIT_SHA: ${{ needs.detect.outputs.source_sha }}
         run: node apps/desktop/scripts/set-ci-version.mjs
 
       - name: Create release manifest and checksums
         env:
-          PILOTDECK_DIFFERENTIAL_UPDATES: ${{ vars.PILOTDECK_DIFFERENTIAL_UPDATES }}
-          PILOTDECK_RELEASE_VERSION: ${{ steps.metadata.outputs.version }}
-          PILOTDECK_RELEASE_TAG: ${{ steps.metadata.outputs.release_tag }}
-          PILOTDECK_RELEASE_DATE: ${{ steps.metadata.outputs.release_date }}
-          PILOTDECK_COMMIT_SHA: ${{ needs.detect.outputs.source_sha }}
+          EASTYUNDESK_DIFFERENTIAL_UPDATES: ${{ vars.EASTYUNDESK_DIFFERENTIAL_UPDATES }}
+          EASTYUNDESK_RELEASE_VERSION: ${{ steps.metadata.outputs.version }}
+          EASTYUNDESK_RELEASE_TAG: ${{ steps.metadata.outputs.release_tag }}
+          EASTYUNDESK_RELEASE_DATE: ${{ steps.metadata.outputs.release_date }}
+          EASTYUNDESK_COMMIT_SHA: ${{ needs.detect.outputs.source_sha }}
         run: node apps/desktop/scripts/create-release-manifest.mjs release-assets
 
       - name: Verify complete cross-platform release and updater feeds
@@ -162,15 +153,6 @@ jobs:
             --latest \
             --notes-file release-notes.md \
             --generate-notes
-
-  sync-obs:
-    name: Verify and publish the same release to OBS
-    needs: release
-    if: ${{ github.repository == 'OpenBMB/PilotDeck' }}
-    uses: ./.github/workflows/release-to-obs.yml
-    with:
-      release_tag: ${{ needs.release.outputs.release_tag }}
-    secrets: inherit
 
   skipped:
     needs: detect

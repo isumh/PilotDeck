@@ -7,7 +7,7 @@ import { promises as fs } from "node:fs";
 import { createHash } from "node:crypto";
 import { runLegacyRepositoryOperation } from "./legacyRepositoryOperation.js";
 import { CheckpointError } from "./WorkspaceCheckpoints.js";
-import { ensurePilotProjectGitIgnore } from "../../pilot/paths.js";
+import { ensureEastYunProjectGitIgnore } from "../../eastyun/paths.js";
 
 const execute = promisify(execFile);
 import type { RepositoryOperation } from "./types.js";
@@ -32,7 +32,7 @@ export async function runRepositoryOperation(workspace: string, input: Repositor
   const git = (args: string[], cwd = workspace) => remote ? remoteGit(remote, cwd === workspace ? args : ["-C", cwd, ...args]) : execute("git", args, { cwd, timeout: 90_000, maxBuffer: 4 * 1024 * 1024, windowsHide: true });
   if (input.operation === "init") {
     const result = await git(["init"]);
-    if (!remote) ensurePilotProjectGitIgnore(workspace);
+    if (!remote) ensureEastYunProjectGitIgnore(workspace);
     return { success: true, output: result.stdout };
   }
   const root = (await git(["rev-parse", "--show-toplevel"])).stdout.trim();

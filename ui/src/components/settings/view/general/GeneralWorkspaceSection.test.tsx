@@ -8,8 +8,8 @@ vi.mock('../../shared/SettingsSuccessToast', () => ({ showSettingsSuccess: mocks
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('../../../project-creation-wizard/components/FolderBrowserModal', () => ({ default: ({ onFolderSelected }: { onFolderSelected: (path: string) => void }) =>
   <button onClick={() => onFolderSelected('/selected/folder')}>select-folder</button> }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); delete window.pilotdeckDesktop; });
-const settings = { directory: '', defaultDirectory: '/home/user/PilotDeckGeneral', effectiveDirectory: '/home/user/PilotDeckGeneral' };
+afterEach(() => { cleanup(); vi.clearAllMocks(); delete window.eastyundeskDesktop; });
+const settings = { directory: '', defaultDirectory: '/home/user/EastYunDeskGeneral', effectiveDirectory: '/home/user/EastYunDeskGeneral' };
 const reply = (data: unknown, ok = true) => ({ ok, json: async () => data });
 
 it('keeps malformed workspace responses out of the form and preserves an unsaved draft', async () => {
@@ -34,7 +34,7 @@ it('loads, browses, saves and restores the server default', async () => {
   render(<GeneralWorkspaceSection />);
   const input = screen.getByRole('textbox', { name: 'generalWorkspace.directory' }) as HTMLInputElement;
   await waitFor(() => expect(input.disabled).toBe(false));
-  expect(input.placeholder).toBe('/home/user/PilotDeckGeneral');
+  expect(input.placeholder).toBe('/home/user/EastYunDeskGeneral');
   expect(screen.getByRole('button', { name: 'generalWorkspace.save' }).hasAttribute('disabled')).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'generalWorkspace.browse' }));
   fireEvent.click(screen.getByText('select-folder'));
@@ -76,7 +76,7 @@ it('can retry an unavailable initial load without saving an unknown directory', 
 it('starts from the effective desktop directory and keeps the choice unsaved until confirmed', async () => {
   mocks.fetch.mockResolvedValueOnce(reply(settings));
   const pickFolder = vi.fn().mockResolvedValueOnce('/work/desktop').mockResolvedValueOnce(null);
-  window.pilotdeckDesktop = { pickFolder } as never;
+  window.eastyundeskDesktop = { pickFolder } as never;
   render(<GeneralWorkspaceSection />);
   const input = screen.getByRole('textbox') as HTMLInputElement;
   const browse = screen.getByRole('button', { name: 'generalWorkspace.browse' }) as HTMLButtonElement;

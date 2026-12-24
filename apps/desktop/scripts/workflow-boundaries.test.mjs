@@ -9,21 +9,13 @@ import { classifyCiChanges } from './classify-ci-changes.mjs';
 const { parse } = createRequire(new URL('../../../package.json', import.meta.url))('yaml');
 const workflow = name => parse(readFileSync(new URL(`../../../.github/workflows/${name}.yml`, import.meta.url), 'utf8'));
 
-test('OBS PR validation is limited to OBS code and workflow changes', () => {
-  const obs = workflow('release-to-obs');
-  assert.deepEqual(obs.on.pull_request.paths, ['.github/scripts/*obs*.py', '.github/workflows/*obs*.yml']);
-  assert.ok(obs.jobs.tests.steps.some(step => step.run?.includes("test_*obs*.py")));
-  assert.equal(obs.jobs.tests.environment, undefined);
-});
-
 test('application PR suites honor selected boundaries while main and manual runs retain coverage', () => {
   const desktop = workflow('desktop-smoke');
   const web = workflow('web-regression');
   const evaluate = (job, event, outputs) => runInNewContext(job.if, { github: { event_name: event }, needs: { changes: { outputs } } });
   for (const [job, scope] of [[desktop.jobs['checkpoint-regression'], 'checkpoints'], [desktop.jobs['static-checks'], 'checks'],
-    [desktop.jobs.assets, 'packaging'], [desktop.jobs.windows, 'windows'], [desktop.jobs.macos, 'macos'], [desktop.jobs.linux, 'linux']]) {
-    if (job.uses?.match(/desktop-package-(linux|macos|windows)\.yml$/)) assert.deepEqual(job.needs, ['changes', 'assets']);
-    else assert.equal(job.needs, 'changes');
+    [desktop.jobs.windows, 'packaging'], [desktop.jobs.macos, 'packaging'], [desktop.jobs.linux, 'packaging']]) {
+    assert.equal(job.needs, 'changes');
     assert.equal(evaluate(job, 'pull_request', { [scope]: 'false' }), false);
     assert.equal(evaluate(job, 'pull_request', { [scope]: 'true' }), true);
     assert.equal(evaluate(job, 'workflow_dispatch', {}), true);
@@ -55,36 +47,10 @@ test('one Docker build retains cached image construction and isolated runtime ve
   assert.ok(steps.some(step => step.run?.includes("import './ui/server/runtimeBootstrap.js'")));
 });
 
-test('OBS publication follows the exact completed release and retains manual repair', () => {
-  const release = workflow('release');
-  const sync = release.jobs['sync-obs'];
-  assert.equal(sync.needs, 'release');
-  assert.equal(sync.uses, './.github/workflows/release-to-obs.yml');
-  assert.equal(sync.with.release_tag, '${{ needs.release.outputs.release_tag }}');
-  assert.equal(release.jobs.release.outputs.release_tag, '${{ steps.metadata.outputs.release_tag }}');
-  const obs = workflow('release-to-obs');
-  assert.equal(obs.on.workflow_call.inputs.release_tag.required, true);
-  assert.ok(Object.hasOwn(obs.on, 'workflow_dispatch'));
-  assert.equal(obs.concurrency['cancel-in-progress'], false);
-  const condition = obs.jobs.sync.if;
-  const evaluate = context => runInNewContext(condition, context);
-  const upstream = { repository: 'OpenBMB/PilotDeck', ref: 'refs/heads/main', event_name: 'schedule' };
-  assert.equal(evaluate({ github: upstream, inputs: { release_tag: 'v2026.10.29' }, vars: {} }), true);
-  assert.equal(evaluate({ github: upstream, inputs: { release_tag: '' }, vars: {} }), false);
-  assert.equal(evaluate({ github: { ...upstream, ref: 'refs/pull/1/merge', event_name: 'pull_request' }, inputs: { release_tag: '' }, vars: {} }), false);
-  assert.equal(evaluate({ github: { ...upstream, repository: 'fork/PilotDeck' }, inputs: { release_tag: 'v2026.10.29' }, vars: {} }), false);
-  const steps = obs.jobs.sync.steps;
-  const verify = steps.findIndex(s => s.run?.includes('verify-release-assets.mjs'));
-  const publish = steps.findIndex(s => s.run?.includes('release_to_obs.py'));
-  assert.ok(verify >= 0 && publish > verify);
-  assert.ok(steps.some(s => s.run?.includes('releases/tags/$RELEASE_TAG')));
-});
-
 test('Linux manual acceptance selects native ARM64 while shared builds default to both architectures', () => {
-  const linux = workflow('desktop-package-linux');
-  const manual = workflow('desktop-linux');
-  assert.equal(manual.on.workflow_dispatch.inputs.architecture.default, 'arm64');
-  assert.deepEqual(manual.on.workflow_dispatch.inputs.architecture.options, ['arm64', 'x64', 'all']);
+  const linux = workflow('desktop-linux');
+  assert.equal(linux.on.workflow_dispatch.inputs.architecture.default, 'arm64');
+  assert.deepEqual(linux.on.workflow_dispatch.inputs.architecture.options, ['arm64', 'x64', 'all']);
   assert.equal(linux.on.workflow_call.inputs.architecture.default, 'all');
   const evaluate = (expression, context) => JSON.parse(JSON.stringify(runInNewContext(
     expression.slice(3, -2), { fromJSON: JSON.parse, ...context },
@@ -104,27 +70,26 @@ test('Linux manual acceptance selects native ARM64 while shared builds default t
 });
 
 test('desktop acceptance loads Pico from the archive produced by each platform', () => {
-  for (const job of [workflow('desktop-package-macos').jobs.macos, workflow('desktop-package-windows').jobs.build]) {
-    const verify = job.steps.findIndex(step => step.run?.includes('verify-companion.cjs'));
-    const pack = job.steps.findIndex(step => step.run?.includes('verify-updater.cjs'));
-    assert.ok(pack >= 0 && verify > pack);
-    assert.match(job.steps[verify].run, /verify-companion\.cjs .*app\.asar/);
+  for (const job of [workflow('desktop-macos').jobs.macos, workflow('desktop-windows').jobs.build]) {
+    const verify = job.steps.findIndex(step => step.run?.includes('verify-updater.cjs'));
+    assert.ok(verify >= 0);
+    assert.match(job.steps[verify].run, /verify-updater\.cjs .*app\.asar/);
     assert.ok(!job.steps[verify]['continue-on-error']);
   }
-  const deb = workflow('desktop-package-linux').jobs.deb;
+  const deb = workflow('desktop-linux').jobs.deb;
   assert.ok(deb.steps.some(step => step.run?.includes('run-linux-badge-smoke.sh')));
   const display = readFileSync(new URL('./run-linux-badge-smoke.sh', import.meta.url), 'utf8');
   assert.match(display, /verify-desktop-lifecycle\.cjs" notification-badge/);
-  assert.match(display, /verify-companion\.cjs" \/opt\/PilotDeck\/resources\/app\.asar/);
+  assert.match(display, /verify-companion\.cjs" \/opt\/EastYunDesk\/resources\/app\.asar/);
 });
 
 test('RPM container retains system command lookup after Actions prepends tool paths', {
   skip: process.platform === 'win32' ? 'Requires POSIX system commands' : false,
 }, () => {
-  const container = workflow('desktop-package-linux').jobs.rpm.container;
+  const container = workflow('desktop-linux').jobs.rpm.container;
   // The runner combines added tool paths with PATH from the container config.
   // Images without a declared PATH otherwise leave only Node/pnpm searchable.
-  const searchPath = ['/pilotdeck-test/node/bin', '/pilotdeck-test/pnpm/bin', container.env?.PATH].filter(Boolean).join(':');
+  const searchPath = ['/eastyundesk-test/node/bin', '/eastyundesk-test/pnpm/bin', container.env?.PATH].filter(Boolean).join(':');
   const result = spawnSync('sh', ['-ec', 'command -v sh; command -v env; command -v tar'], {
     env: { PATH: searchPath }, encoding: 'utf8',
   });
@@ -134,7 +99,7 @@ test('RPM container retains system command lookup after Actions prepends tool pa
 
 test('shared native builds cannot select arbitrary source or request release write access', () => {
   for (const platform of ['linux', 'macos', 'windows']) {
-    const data = workflow(`desktop-package-${platform}`);
+    const data = workflow(`desktop-${platform}`);
     assert.equal(data.permissions.contents, 'read');
     assert.equal(data.on.workflow_call.inputs.source_sha, undefined);
     for (const job of Object.values(data.jobs)) {
@@ -148,15 +113,11 @@ test('shared native builds cannot select arbitrary source or request release wri
   }
 });
 
-test('SSH regression gates cover desktop clients and both packaged Linux Worker architectures', () => {
+test('SSH regression gates cover desktop clients on every checkpoint OS', () => {
   const clients = workflow('desktop-smoke').jobs['checkpoint-regression'];
   assert.deepEqual(clients.strategy.matrix.os, ['macos-latest', 'windows-latest', 'ubuntu-latest']);
-  assert.ok(clients.steps.some(step => step.run === 'pnpm run test:remote'));
-  const worker = workflow('remote-worker').jobs.worker;
-  assert.deepEqual(worker.strategy.matrix.include.map(target => target.arch), ['x64', 'arm64']);
-  const integration = worker.steps.find(step => step.run?.includes('pnpm run test:remote-worker'));
-  assert.match(integration.env.PILOTDECK_TEST_WORKER_BINARY, /resources\/remote-worker\/pilotdeck-worker-linux-/);
-  assert.match(integration.run, /accessSync\(process.env.PILOTDECK_TEST_WORKER_BINARY\)/, 'a missing native binary cannot silently skip integration checks');
+  assert.ok(clients.steps.some(step => step.run === 'pnpm run test:mcp'));
+  assert.ok(clients.steps.some(step => step.run === 'pnpm run test:checkpoints'));
 });
 
 test('PR checks do not inherit signing secrets or enable production signing', () => {
@@ -167,8 +128,8 @@ test('PR checks do not inherit signing secrets or enable production signing', ()
     assert.notEqual(job.with?.require_macos_signing, true);
     assert.equal(job.with?.require_windows_signing ?? false, false);
   }
-  const mac = workflow('desktop-package-macos');
-  const windows = workflow('desktop-package-windows');
+  const mac = workflow('desktop-macos');
+  const windows = workflow('desktop-windows');
   assert.equal(windows.on.workflow_call.inputs.require_windows_signing.default, false);
   assert.equal(mac.on.workflow_call.inputs.require_macos_signing.default, false);
   for (const name of ['Import Developer ID certificate', 'Verify production macOS identity and notarization',
@@ -193,7 +154,7 @@ test('only the final release job can publish after all platform checks succeed',
 });
 
 test('Windows release signing failures block artifact upload and publication', () => {
-  const windows = workflow('desktop-package-windows').jobs.build;
+  const windows = workflow('desktop-windows').jobs.build;
   const evaluate = (expression, required) => runInNewContext(expression.slice(3, -2), { inputs: { require_windows_signing: required } });
   assert.equal(evaluate(windows.environment, true), 'windows-signing');
   assert.equal(evaluate(windows.environment, false), '');
@@ -206,7 +167,7 @@ test('Windows release signing failures block artifact upload and publication', (
   assert.equal(evaluate(steps[signed].if, false), false);
   assert.equal(evaluate(unsigned.if, true), false);
   assert.equal(evaluate(unsigned.if, false), true);
-  assert.equal(steps[signed].env.PILOTDECK_WINDOWS_SIGNING, 'required');
+  assert.equal(steps[signed].env.EASTYUNDESK_WINDOWS_SIGNING, 'required');
   assert.match(steps[signed].run, /windows-signing\.cjs verify/);
   assert.match(steps[signed].run, /throw 'Windows signature verification failed\.'/);
   assert.notEqual(windows['continue-on-error'], true);
@@ -218,70 +179,54 @@ test('Windows release signing failures block artifact upload and publication', (
 
 test('Windows and macOS publish blockmaps and run real differential qualification', () => {
   for (const platform of ['windows', 'macos']) {
-    const data = workflow(`desktop-package-${platform}`);
+    const data = workflow(`desktop-${platform}`);
     const steps = Object.values(data.jobs).flatMap(job => job.steps ?? []);
     assert.ok(steps.some(step => step.run?.includes('verify-differential-update.cjs')));
     const uploads = steps.filter(step => step.uses?.startsWith('actions/upload-artifact@'));
     assert.ok(uploads.some(step => step.with.path.includes(platform === 'windows' ? '.exe.blockmap' : '.zip.blockmap')));
   }
   const createManifest = workflow('release').jobs.release.steps.find(step => step.name === 'Create release manifest and checksums');
-  assert.equal(createManifest.env.PILOTDECK_DIFFERENTIAL_UPDATES, '${{ vars.PILOTDECK_DIFFERENTIAL_UPDATES }}');
+  assert.equal(createManifest.env.EASTYUNDESK_DIFFERENTIAL_UPDATES, '${{ vars.EASTYUNDESK_DIFFERENTIAL_UPDATES }}');
 });
 
 test('each cross-platform build shares its own verified renderer and two Linux workers', () => {
-  const shared = workflow('desktop-assets');
-  assert.equal(shared.permissions.contents, 'read');
-  assert.equal(shared.jobs.worker.uses, './.github/workflows/remote-worker.yml');
-  assert.equal(shared.jobs.worker.with['artifact-prefix'], 'desktop-remote-worker');
-  const steps = shared.jobs.renderer.steps;
-  const build = steps.findIndex(step => step.run?.includes('pilotdeck-ui run build'));
-  const check = steps.findIndex(step => step.run?.includes('check-ui-build-graph.mjs'));
-  const upload = steps.findIndex(step => step.uses?.startsWith('actions/upload-artifact@'));
-  assert.ok(steps.findIndex(step => step.id === 'metadata') >= 0 && build > 0 && check > build && upload > check);
-  assert.equal(steps[build].env.VITE_PILOTDECK_DESKTOP_BUILD, '${{ steps.metadata.outputs.version }}');
-  assert.equal(steps[upload].with.name, 'desktop-renderer-${{ github.sha }}-${{ steps.metadata.outputs.version }}');
-  assert.equal(steps[upload].with['include-hidden-files'], true);
   for (const name of ['release', 'desktop-build', 'desktop-smoke']) {
     const { jobs } = workflow(name);
-    assert.equal(jobs.assets.uses, './.github/workflows/desktop-assets.yml');
-    assert.equal(jobs.assets.secrets, undefined);
     for (const platform of ['macos', 'windows', 'linux']) {
       const job = jobs[platform];
-      assert.ok([job.needs].flat().includes('assets'));
-      if (name !== 'desktop-smoke') assert.equal(job.if, jobs.assets.if);
-      assert.equal(job.uses, `./.github/workflows/desktop-package-${platform}.yml`);
-      assert.equal(job.with.release_date, '${{ needs.assets.outputs.release_date }}');
-      assert.equal(job.with.revision, jobs.assets.with?.revision);
+      if (name === 'desktop-smoke') {
+        assert.equal(job.needs, 'changes');
+      } else if (name === 'release') {
+        assert.deepEqual([job.needs].flat(), ['detect']);
+      } else {
+        assert.equal(job.needs, undefined);
+      }
+      assert.equal(job.uses, `./.github/workflows/desktop-${platform}.yml`);
+      if (name === 'release') {
+        assert.equal(job.with.release_date, '${{ needs.detect.outputs.release_date }}');
+        assert.equal(job.with.revision, '${{ needs.detect.outputs.revision }}');
+      }
     }
   }
   for (const platform of ['macos', 'windows', 'linux']) {
-    const { jobs, on } = workflow(`desktop-package-${platform}`);
-    assert.equal(on.workflow_dispatch, undefined);
+    const { jobs, on } = workflow(`desktop-${platform}`);
     assert.equal(on.workflow_call.inputs.shared_assets, undefined);
     assert.equal(jobs['remote-worker'], undefined);
-    const manual = workflow(`desktop-${platform}`);
-    assert.equal(manual.jobs.assets.uses, './.github/workflows/desktop-assets.yml');
-    assert.equal(manual.jobs.assets.secrets, undefined);
-    assert.equal(manual.jobs.package.needs, 'assets');
-    assert.equal(manual.jobs.package.uses, `./.github/workflows/desktop-package-${platform}.yml`);
-    assert.equal(manual.jobs.package.with.release_date, '${{ needs.assets.outputs.release_date }}');
-    assert.equal(manual.jobs.package.with.revision, manual.jobs.assets.with?.revision);
-    if (platform === 'linux') assert.equal(manual.jobs.package.with.architecture, '${{ inputs.architecture }}');
-    else assert.equal(manual.jobs.package.with[`require_${platform}_signing`], '${{ inputs.require_' + platform + '_signing }}');
     for (const job of Object.values(jobs)) {
       assert.equal(job.needs, undefined);
       assert.equal(job.if, undefined);
+      assert.ok(job.steps.some(step => step.run?.includes('pnpm install --frozen-lockfile')));
+      // Each platform workflow builds its own renderer/UI inline instead of
+      // downloading a shared desktop-renderer or desktop-remote-worker artifact.
       const downloads = job.steps.filter(step => step.uses?.startsWith('actions/download-artifact@'));
-      assert.equal(downloads.find(step => step.with.path === 'resources/remote-worker').with.name, 'desktop-remote-worker');
-      const renderer = downloads.find(step => step.with.path === 'ui/dist');
-      assert.equal(renderer.if, undefined);
-      assert.equal(renderer.with.name, steps[upload].with.name);
-      assert.equal(renderer.with['run-id'], undefined);
-      assert.ok(job.steps.indexOf(renderer) > job.steps.findIndex(step => step.id === 'metadata'));
-      assert.equal(job.env.PILOTDECK_DESKTOP_PREBUILT_UI, 'true');
-      const installer = job.steps.find(step => step.with?.name?.startsWith('pilotdeck-desktop-'));
-      assert.equal(installer.with['compression-level'], 0);
-      assert.equal(installer.with['if-no-files-found'], 'error');
+      assert.equal(downloads.find(step => step.with.path === 'resources/remote-worker'), undefined);
+      assert.equal(downloads.find(step => step.with.path === 'ui/dist'), undefined);
+      assert.equal(job.env?.EASTYUNDESK_DESKTOP_PREBUILT_UI, undefined);
+      const installer = job.steps.find(step => step.with?.name?.startsWith('eastyundesk-desktop-'));
+      if (installer) {
+        assert.equal(installer.with['compression-level'] ?? 0, 0);
+        assert.equal(installer.with['if-no-files-found'], 'error');
+      }
     }
   }
 });
@@ -290,37 +235,33 @@ test('PR routing runs exactly the selected platform jobs and their shared prereq
   const { jobs } = workflow('desktop-smoke');
   for (const [files, expected] of [
     [['apps/desktop/scripts/notifications.test.mjs'], []],
-    [['apps/desktop/resources/installer.nsh'], ['windows']],
-    [['apps/desktop/resources/rpm-posttrans.sh', 'apps/desktop/scripts/macos-signing/codesign'], ['linux', 'macos']],
-    [['apps/desktop/scripts/verify-differential-update.cjs'], ['macos', 'windows']],
+    [['apps/desktop/resources/installer.nsh'], ['linux', 'macos', 'windows']],
+    [['apps/desktop/resources/rpm-posttrans.sh', 'apps/desktop/scripts/macos-signing/codesign'], ['linux', 'macos', 'windows']],
+    [['apps/desktop/scripts/verify-differential-update.cjs'], ['linux', 'macos', 'windows']],
     [['apps/desktop/scripts/after-pack.cjs'], ['linux', 'macos', 'windows']],
   ]) {
     const outputs = Object.fromEntries(Object.entries(classifyCiChanges(files)).map(([key, value]) => [key, String(value)]));
     const enabled = key => runInNewContext(jobs[key].if, { github: { event_name: 'pull_request' }, needs: { changes: { outputs } } });
     assert.equal(enabled('static-checks'), true);
-    assert.equal(enabled('assets'), expected.length > 0);
     assert.deepEqual(['linux', 'macos', 'windows'].filter(enabled), expected);
   }
 });
 
 test('one full Windows fault suite plus native updater tests on every signed target', () => {
-  const windows = workflow('desktop-package-windows').jobs.build;
-  const mac = workflow('desktop-package-macos').jobs.macos;
+  const windows = workflow('desktop-windows').jobs.build;
+  const mac = workflow('desktop-macos').jobs.macos;
   const differential = job => job.steps.find(step => step.run?.includes('verify-differential-update.cjs'));
   for (const job of [windows, mac]) {
     assert.deepEqual(job.strategy.matrix.include.map(row => row.arch).sort(), ['arm64', 'x64']);
-    assert.equal(differential(job).if, undefined);
   }
-  const permissions = mac.steps.find(step => step.run?.includes('macComputerUsePermissions.test.js'));
-  const expression = differential(windows).run.split('--suite=')[1].slice(3, -2);
+  // The updater transport test runs on every Windows arch; the differential
+  // suite no longer takes a --suite argument and runs unconditionally.
   const transport = windows.steps.find(step => step.run?.includes('verify-update-download.cjs'));
-  for (const arch of ['arm64', 'x64']) {
-    const matrix = { arch };
-    assert.equal(runInNewContext(expression, { matrix }), arch === 'x64' ? 'windows' : 'windows-native');
-    assert.equal(runInNewContext(transport.if, { matrix }), arch === 'x64');
-    assert.equal(runInNewContext(permissions.if, { matrix }), arch === 'arm64');
-  }
-  assert.match(differential(mac).run, /--suite=macos/);
-  assert.ok(mac.steps.some(step => step.run?.includes('macos-signing:$PATH')));
+  assert.equal(transport.if, undefined);
+  assert.match(differential(windows).run, /verify-differential-update\.cjs/);
+  assert.ok(!differential(windows).run.includes('--suite='));
+  assert.match(differential(mac).run, /verify-differential-update\.cjs/);
+  assert.ok(!differential(mac).run.includes('--suite='));
+  assert.ok(mac.steps.some(step => step.run?.includes('macComputerUsePermissions.test.js')));
   assert.ok(mac.steps.some(step => step.run?.includes('codesign --verify --deep --strict')));
 });

@@ -11,7 +11,7 @@ import { buildReviewInput } from "../../src/permission/review/ApprovalPolicy.js"
 import { createApprovalReviewer, type ReviewScope } from "../../src/permission/review/ApprovalReviewer.js";
 import { preloadBashParser } from "../../src/tool/builtin/bash/parser.js";
 import { classifyBashPermission } from "../../src/tool/builtin/bash/permissions.js";
-import type { PilotDeckToolDefinition, PilotDeckToolRuntimeContext } from "../../src/tool/index.js";
+import type { EastYunDeskToolDefinition, EastYunDeskToolRuntimeContext } from "../../src/tool/index.js";
 
 before(preloadBashParser);
 const request = {
@@ -63,7 +63,7 @@ test("file reviews identify external and linked destinations without disclosing 
   assert.ok(file("notes.txt"));
   assert.doesNotMatch(JSON.stringify(file("notes.txt")), /PRIVATE/);
   for (const path of [".env.local", ".git/config", ".github/workflows/file", ".ssh/key",
-    "permissions.json", "pilotdeck.yaml", "package.json"]) {
+    "permissions.json", "eastyundesk.yaml", "package.json"]) {
     assert.equal((file(path)?.action as { outsideWorkspace: boolean }).outsideWorkspace, false, path);
   }
   for (const path of ["../other", "outside/link"]) {
@@ -155,11 +155,11 @@ test("timeout, abort and capacity limits never convert late answers into approva
 
 test("interactive full access ignores personal rules but respects policy and hard tool safety", async () => {
   const runtime = new PermissionRuntime();
-  const tool: PilotDeckToolDefinition = { name: "bash", description: "Fixture", kind: "custom",
+  const tool: EastYunDeskToolDefinition = { name: "bash", description: "Fixture", kind: "custom",
     inputSchema: { type: "object" }, isReadOnly: () => false, isConcurrencySafe: () => false,
     execute: async () => ({ content: [] }),
     checkPermissions: async input => classifyBashPermission((input as { command: string }).command) };
-  const ctx: PilotDeckToolRuntimeContext = {
+  const ctx: EastYunDeskToolRuntimeContext = {
     sessionId: "s", turnId: "t", cwd: request.cwd, permissionMode: "bypassPermissions",
     permissionContext: { ...createDefaultPermissionContext({ cwd: request.cwd, canPrompt: true, mode: "bypassPermissions" }),
       interactiveAccess: true },

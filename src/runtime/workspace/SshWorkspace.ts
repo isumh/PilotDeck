@@ -77,7 +77,7 @@ export class SshConnection {
     });
   }
   private async install(): Promise<string> {
-    let directory = this.workerDirectory ?? process.env.PILOTDECK_WORKER_DIR;
+    let directory = this.workerDirectory ?? process.env.EASTYUNDESK_WORKER_DIR;
     if (!directory) {
       for (const levels of ["../../../", "../../../../"]) {
         const candidate = resolve(dirname(fileURLToPath(import.meta.url)), levels, "resources/remote-worker");
@@ -86,24 +86,24 @@ export class SshConnection {
     }
     if (!directory) throw new Error("Remote worker assets are missing. Run pnpm build:remote-worker before using SSH workspaces.");
     const manifest = JSON.parse(await readFile(join(directory, "manifest.json"), "utf8"));
-    const server = this.serverDirectory ? "'" + this.serverDirectory.replace(/'/g, "'\"'\"'") + "'" : '"$HOME/.pilotdeck-server"';
+    const server = this.serverDirectory ? "'" + this.serverDirectory.replace(/'/g, "'\"'\"'") + "'" : '"$HOME/.eastyundesk-server"';
     // Probe the platform and installed digest in one authenticated round trip.
     const probe = (arch: string) => {
       const sha = manifest[`linux-${arch}`]?.sha256;
       if (typeof sha !== 'string' || !/^[a-f0-9]{64}$/.test(sha)) return 'printf missing';
-      const file = `${server}/bin/${sha}/pilotdeck-worker`;
+      const file = `${server}/bin/${sha}/eastyundesk-worker`;
       return `test -x ${file} && test "$(sha256sum ${file} | cut -d ' ' -f 1)" = "${sha}" && printf ready || printf missing`;
     };
-    const output = await this.short(`platform=$(uname -sm); printf '\nPILOTDECK_PLATFORM=%s\n' "$platform"; ` +
+    const output = await this.short(`platform=$(uname -sm); printf '\nEASTYUNDESK_PLATFORM=%s\n' "$platform"; ` +
       `case "$platform" in 'Linux x86_64') ${probe("x64")} ;; 'Linux aarch64') ${probe("arm64")} ;; *) printf unsupported ;; esac`);
-    const [platform, present] = output.split("PILOTDECK_PLATFORM=").at(-1)!.trim().split(/\r?\n/);
+    const [platform, present] = output.split("EASTYUNDESK_PLATFORM=").at(-1)!.trim().split(/\r?\n/);
     const arch = platform === "Linux x86_64" ? "x64" : platform === "Linux aarch64" ? "arm64" : undefined;
     if (!arch) throw new Error(`Remote workspaces require Linux x64 or ARM64; received ${platform}.`);
     const asset = manifest[`linux-${arch}`];
     if (!asset || !/^[a-f0-9]{64}$/.test(asset.sha256) || !/^[a-zA-Z0-9_.-]+$/.test(asset.file)) throw new Error(`Missing verified Linux ${arch} worker. Build or install the remote-worker release assets.`);
     const bytes = await readFile(join(directory, asset.file));
     if (createHash("sha256").update(bytes).digest("hex") !== asset.sha256) throw new Error("Worker checksum mismatch.");
-    const bin = `${server}/bin/${asset.sha256}`, executable = `${bin}/pilotdeck-worker`;
+    const bin = `${server}/bin/${asset.sha256}`, executable = `${bin}/eastyundesk-worker`;
     if (present !== "ready") {
       const temporary = `${executable}.${randomUUID()}.tmp`;
       await this.short(`umask 077; mkdir -p ${bin} && cat > ${temporary} && test "$(sha256sum ${temporary} | cut -d ' ' -f 1)" = "${asset.sha256}" && chmod 700 ${temporary} && mv ${temporary} ${executable}`, bytes);
@@ -308,58 +308,58 @@ const connections = new Map<string, SshConnection>();
 const sessionKey = (profile: RemoteConnectionProfile) => JSON.stringify([connectionTransportKey(profile), profile.sessionRevision]);
 const cacheKey = (home: string, profile: RemoteConnectionProfile) => JSON.stringify([resolve(home), profile.id, sessionKey(profile)]);
 
-export async function reconnectProject(pilotHome: string, id: string, rootPath: string): Promise<void> {
-  await withConnectionMutation(pilotHome, id, async () => {
-    const profile = { ...readConnection(pilotHome, id), sessionRevision: randomUUID() };
+export async function reconnectProject(eastyunHome: string, id: string, rootPath: string): Promise<void> {
+  await withConnectionMutation(eastyunHome, id, async () => {
+    const profile = { ...readConnection(eastyunHome, id), sessionRevision: randomUUID() };
     const next = new SshConnection(profile);
     try {
       const root = await new SshWorkspace(next, rootPath).stat(".", AbortSignal.timeout(30_000));
       if (root.type !== "directory") throw new Error("Remote project is unavailable.");
-      await saveConnection(pilotHome, profile, profile.sessionRevision);
+      await saveConnection(eastyunHome, profile, profile.sessionRevision);
     } catch (error) {
       next.dispose();
       throw error;
     }
-    connections.set(cacheKey(pilotHome, profile), next);
+    connections.set(cacheKey(eastyunHome, profile), next);
     // Retire obsolete streams only after their current owners release them.
-    connectionFor(pilotHome, id);
+    connectionFor(eastyunHome, id);
   });
 }
 
-export function connectionFor(pilotHome: string, id: string): SshConnection {
-  const profile = readConnection(pilotHome, id); const key = cacheKey(pilotHome, profile);
+export function connectionFor(eastyunHome: string, id: string): SshConnection {
+  const profile = readConnection(eastyunHome, id); const key = cacheKey(eastyunHome, profile);
   let connection = connections.get(key); if (!connection) { connection = new SshConnection(profile); connections.set(key, connection); }
   connection.profile.name = profile.name;
   connection.cancelRetirement();
   for (const [oldKey, old] of connections) {
     const [home, connectionId] = JSON.parse(oldKey);
-    if (oldKey !== key && home === resolve(pilotHome) && connectionId === id) old.retire(() => connections.delete(oldKey));
+    if (oldKey !== key && home === resolve(eastyunHome) && connectionId === id) old.retire(() => connections.delete(oldKey));
   }
   return connection;
 }
-export function disposeConnections(pilotHome: string, id: string): void {
+export function disposeConnections(eastyunHome: string, id: string): void {
   for (const [key, connection] of connections) {
     const [home, connectionId] = JSON.parse(key);
-    if (home === resolve(pilotHome) && connectionId === id) { connection.dispose(); connections.delete(key); }
+    if (home === resolve(eastyunHome) && connectionId === id) { connection.dispose(); connections.delete(key); }
   }
 }
 const projectConnections = new Map<string, { home: string; id: string; transport: string }>();
 /** Detect edits between turns. Existing owners keep their transport through completion. */
-export function changedRemoteProjects(pilotHome: string, canRefresh: (projectKey: string) => boolean = () => true): string[] {
+export function changedRemoteProjects(eastyunHome: string, canRefresh: (projectKey: string) => boolean = () => true): string[] {
   const changed: string[] = [];
   for (const [projectKey, previous] of projectConnections) {
-    if (previous.home !== resolve(pilotHome)) continue;
+    if (previous.home !== resolve(eastyunHome)) continue;
     let transport: string;
-    try { transport = sessionKey(readConnection(pilotHome, previous.id)); }
+    try { transport = sessionKey(readConnection(eastyunHome, previous.id)); }
     catch { transport = "missing"; }
     if (transport !== previous.transport && canRefresh(projectKey)) { previous.transport = transport; changed.push(projectKey); }
   }
   return changed;
 }
-export function remoteWorkspaceFor(projectKey: string, pilotHome: string): SshWorkspace | undefined {
-  const project = readRemoteProject(projectKey, pilotHome);
+export function remoteWorkspaceFor(projectKey: string, eastyunHome: string): SshWorkspace | undefined {
+  const project = readRemoteProject(projectKey, eastyunHome);
   if (!project) return undefined;
-  const connection = connectionFor(pilotHome, project.location.connectionId);
-  if (!projectConnections.has(projectKey)) projectConnections.set(projectKey, { home: resolve(pilotHome), id: project.location.connectionId, transport: sessionKey(connection.profile) });
+  const connection = connectionFor(eastyunHome, project.location.connectionId);
+  if (!projectConnections.has(projectKey)) projectConnections.set(projectKey, { home: resolve(eastyunHome), id: project.location.connectionId, transport: sessionKey(connection.profile) });
   return new SshWorkspace(connection, project.location.rootPath);
 }

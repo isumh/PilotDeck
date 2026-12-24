@@ -8,7 +8,7 @@ import test from 'node:test';
 import { timezoneSignIgnore } from './macos-signing/timezones.cjs';
 
 test('only packaged TZif resources are left to the app resource seal', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pilotdeck-mac-sign-'));
+  const root = mkdtempSync(join(tmpdir(), 'eastyundesk-mac-sign-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const resources = join(root, 'Sample.app/Contents/Resources');
   assert.equal(timezoneSignIgnore(resources), undefined);

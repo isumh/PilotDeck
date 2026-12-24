@@ -17,7 +17,7 @@ test('forwards bind loopback, surface readiness/failure, and retire only the sel
   assert.ok(args[0].includes('127.0.0.1:43210:127.0.0.1:3000'));
   assert.ok(args[0].includes('ExitOnForwardFailure=yes'));
   assert.equal(port.state, 'connecting');
-  children[0].stdout.write(args[0].at(-1)!.match(/PILOTDECK_FORWARD_[\w-]+/)![0] + '\n');
+  children[0].stdout.write(args[0].at(-1)!.match(/EASTYUNDESK_FORWARD_[\w-]+/)![0] + '\n');
   assert.equal(manager.list(profile)[0].state, 'connected');
   assert.equal(manager.list({ ...profile, name: 'Renamed' })[0].state, 'connected');
   assert.equal(children.length, 1);

@@ -7,11 +7,11 @@ import { createAgentProjectSessionStorage } from '../../src/session/storage/Proj
 import { readWebSessionMessages } from '../../src/web/server/readSessionMessages.js';
 
 test('backward history pages retain complete turns, stable order and repeated prompts during appends', async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), 'pilotdeck-page-project-'));
-  const pilotHome = await mkdtemp(join(tmpdir(), 'pilotdeck-page-home-'));
+  const projectRoot = await mkdtemp(join(tmpdir(), 'eastyundesk-page-project-'));
+  const eastyunHome = await mkdtemp(join(tmpdir(), 'eastyundesk-page-home-'));
   try {
     const sessionKey = 'web:pagination';
-    const storage = createAgentProjectSessionStorage({ projectRoot, pilotHome, sessionId: sessionKey });
+    const storage = createAgentProjectSessionStorage({ projectRoot, eastyunHome, sessionId: sessionKey });
     const addTurn = async (turnId: string, steps: number) => {
       await storage.transcript.recordAcceptedInput(sessionKey, turnId, [{ role: 'user', content: [{ type: 'text', text: 'Continue with the current information' }] }]);
       for (let step = 0; step < steps; step++) {
@@ -24,7 +24,7 @@ test('backward history pages retain complete turns, stable order and repeated pr
         usage: {}, permissionDenials: [], turns: 1, startedAt: '2026-09-01T00:00:00Z', completedAt: '2026-09-01T00:00:01Z',
       });
     };
-    const read = (input = {}) => readWebSessionMessages({ sessionKey, ...input }, { projectRoot, pilotHome });
+    const read = (input = {}) => readWebSessionMessages({ sessionKey, ...input }, { projectRoot, eastyunHome });
     await addTurn('old', 3);
     await addTurn('long', 110);
     const full = await read();
@@ -63,17 +63,17 @@ test('backward history pages retain complete turns, stable order and repeated pr
     assert.deepEqual(next.messages.map(message => message.id), full.messages.slice(2, 4).map(message => message.id));
   } finally {
     await rm(projectRoot, { recursive: true, force: true });
-    await rm(pilotHome, { recursive: true, force: true });
+    await rm(eastyunHome, { recursive: true, force: true });
   }
 });
 
 for (const [sessionKey, steps, limit] of [['web:steer-pagination', 110, 100], ['cron:task', 1, 1]] as const) {
   test(`backward pages retain queued guidance identity and timing for ${sessionKey}`, async t => {
-    const root = await mkdtemp(join(tmpdir(), 'pilotdeck-steer-page-'));
+    const root = await mkdtemp(join(tmpdir(), 'eastyundesk-steer-page-'));
     t.after(() => rm(root, { recursive: true, force: true }));
     const projectRoot = join(root, 'work');
-    const pilotHome = join(root, 'home');
-    const storage = createAgentProjectSessionStorage({ projectRoot, pilotHome, sessionId: sessionKey });
+    const eastyunHome = join(root, 'home');
+    const storage = createAgentProjectSessionStorage({ projectRoot, eastyunHome, sessionId: sessionKey });
     const input = (text: string) => ({ role: 'user' as const, content: [{ type: 'text' as const, text }] });
     const timeline = sessionKey === 'cron:task'
       ? { version: 1 as const, turnId: 'guided', id: 'steer:guidance-1', order: 4, revision: 12 }
@@ -96,7 +96,7 @@ for (const [sessionKey, steps, limit] of [['web:steer-pagination', 110, 100], ['
     // Each page budget falls on an assistant reply. The complete turn must
     // still include the original user message and its distinct guidance row.
     const read = (cursor?: string) => readWebSessionMessages(
-      { sessionKey, direction: 'backward', limit, cursor }, { projectRoot, pilotHome },
+      { sessionKey, direction: 'backward', limit, cursor }, { projectRoot, eastyunHome },
     );
     const page = await read();
     assert.equal(page.messages[0].text, 'Original task');

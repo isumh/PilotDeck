@@ -22,7 +22,7 @@ export function useTaskReminders() {
     const pendingChanges = new Map<string, boolean>();
     const deletedTasks = new Set<string>();
     const taskKey = (task: Pick<ScheduledTaskReminder, 'projectKey' | 'taskId'>) => JSON.stringify([task.projectKey, task.taskId]);
-    const key = () => `pilotdeck-task-system-notifications-v1:${scope}`;
+    const key = () => `eastyundesk-task-system-notifications-v1:${scope}`;
     const read = () => {
       delivered = new Set(); dismissals = new Set();
       try {
@@ -50,7 +50,7 @@ export function useTaskReminders() {
     };
     const closeSystem = (id: string) => {
       if (!scope) return;
-      void window.pilotdeckDesktop?.dismissSystemNotification?.({ scope, id }).catch(() => {});
+      void window.eastyundeskDesktop?.dismissSystemNotification?.({ scope, id }).catch(() => {});
       void notificationWorkerMessage('notification:task-dismiss', { scope, id });
     };
     const acknowledge = async (value: { scope: string; id: string }) => {
@@ -74,7 +74,7 @@ export function useTaskReminders() {
       const version = scopeVersion;
       const work = (async () => {
         try {
-          await window.pilotdeckDesktop?.setNotificationScope?.(expectedScope);
+          await window.eastyundeskDesktop?.setNotificationScope?.(expectedScope);
           if (!active || version !== scopeVersion || withdrawn()) return;
           const payload = buildTaskReminderNotification(reminder, preferences, i18n.language, expectedScope);
           if (recovery) payload.silent = true;
@@ -122,9 +122,9 @@ export function useTaskReminders() {
           for (const [key, pending] of pendingChanges) { if (pending) ids.add(key); else ids.delete(key); }
           return { scope: snapshot.scope, ids: [...ids] };
         };
-        await window.pilotdeckDesktop?.setNotificationScope?.(snapshot.scope);
+        await window.eastyundeskDesktop?.setNotificationScope?.(snapshot.scope);
         if (!current()) return;
-        await window.pilotdeckDesktop?.reconcileSystemNotifications?.(identities());
+        await window.eastyundeskDesktop?.reconcileSystemNotifications?.(identities());
         if (!current()) return;
         await notificationWorkerMessage('notification:task-reconcile', identities());
         if (!current() || !recoveryPending) return;
@@ -159,7 +159,7 @@ export function useTaskReminders() {
       if (event.data?.type === 'notification:task-dismissed') void acknowledge(event.data);
       else receive(event.data);
     };
-    const unsubscribeDismiss = window.pilotdeckDesktop?.onSystemNotificationDismiss?.(value => { void acknowledge(value); });
+    const unsubscribeDismiss = window.eastyundeskDesktop?.onSystemNotificationDismiss?.(value => { void acknowledge(value); });
     const focused = () => { if (document.visibilityState === 'visible') void reload(); };
     navigator.serviceWorker?.addEventListener('message', worker);
     navigator.serviceWorker?.addEventListener('controllerchange', focused);

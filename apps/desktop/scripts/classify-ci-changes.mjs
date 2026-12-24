@@ -24,7 +24,7 @@ function nativeTargets(file) {
     || file.startsWith('tests/runtime/fixtures/python-')) return platforms;
   if (file.startsWith('apps/desktop/')) {
     const path = file.slice('apps/desktop/'.length);
-    if (/^resources\/(installer\/|installer[^/]*\.nsh$|PilotDeck\.VisualElementsManifest\.xml$)/.test(path)
+    if (/^resources\/(installer\/|installer[^/]*\.nsh$|EastYunDesk\.VisualElementsManifest\.xml$)/.test(path)
       || /^scripts\/(windows-signing\.|setup-cloud-signing\.ps1$|verify-windows-|verify-installer|prepare-windows-installer\.|check-windows-build-host\.)/.test(path)
       || path === 'scripts/verify-update-download.cjs') return ['windows'];
     if (path === 'resources/entitlements.mac.plist'
@@ -34,7 +34,7 @@ function nativeTargets(file) {
     if (path === 'scripts/verify-differential-update.cjs') return ['macos', 'windows'];
     return platforms;
   }
-  if (/^(packages\/|resources\/|skills\/|scripts\/|\.github\/workflows\/(remote-worker\.yml$|desktop-|release(?:-retry)?\.yml$))/.test(file)
+  if (/^(packages\/|resources\/|skills\/|scripts\/|\.github\/workflows\/(build-installer\.yml$|desktop-|release(?:-retry)?\.yml$))/.test(file)
     || dependencyInput(file)
     || /^ui\/(vite\.config\.|shared\/releaseArtifacts\.|server\/(supervisedBootstrap|webRuntimeSupervisor|services\/(runtimeCoordination|computerUse|updateRuntime)))/.test(file)) return platforms;
   return [];

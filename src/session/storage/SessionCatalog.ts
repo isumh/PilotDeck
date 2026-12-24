@@ -28,10 +28,10 @@ function isProjectChatDirectory(projectsRoot: string, chatDir: string): boolean 
 
 /** History search needs the same validated paths as the catalog, without a stat per file. */
 export async function listTranscriptPaths(
-  pilotHome: string,
+  eastyunHome: string,
   chatDir: string,
 ): Promise<Pick<SessionFile, "path" | "sessionId">[]> {
-  const projectsRoot = resolve(pilotHome, 'projects');
+  const projectsRoot = resolve(eastyunHome, 'projects');
   const requested = resolve(chatDir);
   if (!isProjectChatDirectory(projectsRoot, requested)) return [];
   const projectId = basename(dirname(requested));
@@ -43,7 +43,7 @@ export async function listTranscriptPaths(
   const directory = join(canonicalRoot, projectId, 'chats');
   if (!directory.startsWith(canonicalRoot + sep)) return [];
   const canonicalDirectory = await realpath(directory).catch(() => null);
-  // A legacy name is allowed; a project/chats symlink escaping PilotHome is not.
+  // A legacy name is allowed; a project/chats symlink escaping EastYunHome is not.
   if (!canonicalDirectory || !isProjectChatDirectory(canonicalRoot, canonicalDirectory)) return [];
   const entries = await readdir(canonicalDirectory, { withFileTypes: true }).catch(() => []);
   return entries.filter((entry) => entry.isFile() && isSessionTranscriptFile(entry.name))
@@ -51,19 +51,19 @@ export async function listTranscriptPaths(
 }
 
 /** File attributes only: project counts must never parse every transcript. */
-export function listSessionFiles(pilotHome: string, chatDir: string): Promise<SessionFile[]> {
-  const key = `${resolve(pilotHome, 'projects')}\0${resolve(chatDir)}`;
+export function listSessionFiles(eastyunHome: string, chatDir: string): Promise<SessionFile[]> {
+  const key = `${resolve(eastyunHome, 'projects')}\0${resolve(chatDir)}`;
   const running = scans.get(key);
   if (running) return running;
-  const scan = scanSessionFiles(pilotHome, chatDir).finally(() => {
+  const scan = scanSessionFiles(eastyunHome, chatDir).finally(() => {
     if (scans.get(key) === scan) scans.delete(key);
   });
   scans.set(key, scan);
   return scan;
 }
 
-async function scanSessionFiles(pilotHome: string, chatDir: string): Promise<SessionFile[]> {
-  const names = await listTranscriptPaths(pilotHome, chatDir);
+async function scanSessionFiles(eastyunHome: string, chatDir: string): Promise<SessionFile[]> {
+  const names = await listTranscriptPaths(eastyunHome, chatDir);
   const files: SessionFile[] = [];
   for (let start = 0; start < names.length; start += 16) {
     const batch = await Promise.all(names.slice(start, start + 16).map(async ({ path, sessionId }) => {

@@ -1,6 +1,6 @@
 // Path names are evidence for the reviewer. Restrict the contents we read
 // locally, without interpreting a path mentioned in an argument as access.
-const privatePath = /(?:^|[\\/])(?:\.env(?:\.[\w.-]*)?|\.ssh|\.git|\.aws|\.pilotdeck|\.npmrc|\.gnupg|\.config|\.github|\.vscode|\.bashrc|\.zshrc|id_rsa|credentials?|pilotdeck\.yaml|permissions\.json|\.gitmodules)(?:[\\/]|$)|\.(?:pem|key|p12|pfx)$/iu;
+const privatePath = /(?:^|[\\/])(?:\.env(?:\.[\w.-]*)?|\.ssh|\.git|\.aws|\.eastyundesk|\.npmrc|\.gnupg|\.config|\.github|\.vscode|\.bashrc|\.zshrc|id_rsa|credentials?|eastyundesk\.yaml|permissions\.json|\.gitmodules)(?:[\\/]|$)|\.(?:pem|key|p12|pfx)$/iu;
 
 export function protectedInspectionPath(path: string) {
   return privatePath.test(path) || sensitive(path);

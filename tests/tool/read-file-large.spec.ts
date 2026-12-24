@@ -36,7 +36,7 @@ function textOf(result: Awaited<ReturnType<ReturnType<typeof createReadFileTool>
 }
 
 test("read_file auto-pages large text files instead of failing", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-large-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-large-"));
   try {
     const lines = Array.from({ length: 5000 }, (_, index) => `line-${index + 1} ${"x".repeat(80)}`);
     await writeFile(join(projectRoot, "large.txt"), lines.join("\n"));
@@ -55,7 +55,7 @@ test("read_file auto-pages large text files instead of failing", async () => {
 });
 
 test("read_file rejects Office container files during validation", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-office-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-office-"));
   try {
     await writeFile(join(projectRoot, "sample.docx"), Buffer.from("PK".padEnd(128, "x")));
 
@@ -73,7 +73,7 @@ test("read_file rejects Office container files during validation", async () => {
 });
 
 test("read_file explicit limit reads a large file range without auto paging", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-range-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-range-"));
   try {
     const lines = Array.from({ length: 5000 }, (_, index) => `line-${index + 1} ${"x".repeat(80)}`);
     await writeFile(join(projectRoot, "large.txt"), lines.join("\n"));
@@ -92,15 +92,15 @@ test("read_file explicit limit reads a large file range without auto paging", as
 });
 
 test("read_file auto-shrinks oversized persisted tool-result ref ranges", async t => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-ref-autopage-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-ref-autopage-"));
   try {
-    const refPath = join(projectRoot, ".pilotdeck", "tool-results", "refs", "result-0001.txt");
-    await mkdir(join(projectRoot, ".pilotdeck", "tool-results", "refs"), { recursive: true });
+    const refPath = join(projectRoot, ".eastyundesk", "tool-results", "refs", "result-0001.txt");
+    await mkdir(join(projectRoot, ".eastyundesk", "tool-results", "refs"), { recursive: true });
     await writeFile(refPath, Array.from({ length: 300 }, (_, index) => `line-${index + 1} ${"x".repeat(1200)}`).join("\n"));
 
     const encode = t.mock.method(getTokenizer(), "encode");
     const result = await createReadFileTool().execute({
-      file_path: ".pilotdeck/tool-results/refs/result-0001.txt",
+      file_path: ".eastyundesk/tool-results/refs/result-0001.txt",
       offset: 1,
       limit: 200,
     }, context(projectRoot));
@@ -110,7 +110,7 @@ test("read_file auto-shrinks oversized persisted tool-result ref ranges", async 
     assert.equal(new Set(encodedPages).size, encodedPages.length, "each candidate page is tokenized at most once");
     assert.match(text, /^1\|line-1/m);
     assert.match(text, /persisted tool result was too large for the requested range/);
-    assert.match(text, /Continue with read_file\({ file_path: "\.pilotdeck\/tool-results\/refs\/result-0001\.txt", offset: \d+, limit: \d+ }\)/);
+    assert.match(text, /Continue with read_file\({ file_path: "\.eastyundesk\/tool-results\/refs\/result-0001\.txt", offset: \d+, limit: \d+ }\)/);
     assert.equal((result.data as { autoPaged?: boolean }).autoPaged, true);
     assert.ok((result.data as { endLine?: number }).endLine! < 200);
     assert.ok((result.data as { nextOffset?: number }).nextOffset! > 1);
@@ -121,7 +121,7 @@ test("read_file auto-shrinks oversized persisted tool-result ref ranges", async 
 });
 
 test("read_file keeps explicit oversized ordinary file ranges strict", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-ordinary-strict-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-ordinary-strict-"));
   try {
     await writeFile(join(projectRoot, "large.txt"), Array.from({ length: 300 }, (_, index) => `line-${index + 1} ${"x".repeat(1200)}`).join("\n"));
 
@@ -135,7 +135,7 @@ test("read_file keeps explicit oversized ordinary file ranges strict", async () 
 });
 
 test("read_file explicit limit records a ranged snapshot for follow-up edits", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-range-edit-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-range-edit-"));
   try {
     await writeFile(join(projectRoot, "target.txt"), "alpha\nbeta\ngamma\n");
     const runtimeContext = context(projectRoot);
@@ -155,7 +155,7 @@ test("read_file explicit limit records a ranged snapshot for follow-up edits", a
 });
 
 test("read_file auto-paged large files record a ranged snapshot for follow-up edits", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-autopage-edit-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-autopage-edit-"));
   try {
     const lines = Array.from({ length: 5000 }, (_, index) => `line-${index + 1} ${"x".repeat(80)}`);
     await writeFile(join(projectRoot, "large.txt"), lines.join("\n"));
@@ -176,7 +176,7 @@ test("read_file auto-paged large files record a ranged snapshot for follow-up ed
 });
 
 test("read_file character-pages oversized lines regardless of file extension", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-long-line-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-long-line-"));
   try {
     const content = `prefix-${"x".repeat(125_000)}-middle-${"y".repeat(125_000)}-suffix`;
     for (const filePath of ["one-line.txt", "minified.js", "data.json", "session.jsonl", "extensionless"]) {
@@ -279,7 +279,7 @@ test("63 character pages reuse one file-version index instead of rescanning a 4M
 });
 
 test("read_file rejects ranged binary input instead of hanging", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-binary-range-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-binary-range-"));
   try {
     const filePath = join(projectRoot, "unknown.payload");
     await writeFile(filePath, Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x61, 0x62, 0x63]));
@@ -294,7 +294,7 @@ test("read_file rejects ranged binary input instead of hanging", async () => {
 });
 
 test("read_file range honors an aborted signal", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-aborted-range-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-aborted-range-"));
   try {
     const filePath = join(projectRoot, "large.txt");
     await writeFile(filePath, Array.from({ length: 100 }, (_, index) => `line-${index + 1}`).join("\n"));
@@ -304,7 +304,7 @@ test("read_file range honors an aborted signal", async () => {
     await assert.rejects(
       () => readFileInRange(filePath, 1, 20, controller.signal),
       (error: unknown) => error instanceof Error
-        && error.name === "PilotDeckToolRuntimeError"
+        && error.name === "EastYunDeskToolRuntimeError"
         && (error as { code?: string }).code === "tool_aborted",
     );
   } finally {

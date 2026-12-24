@@ -80,7 +80,7 @@ export function prepareWindow(directory: string, screen: Screen, wayland: boolea
       schedule();
     };
     contents.on('dom-ready', restoreZoom);
-    contents.ipc.on('pilotdeck:zoom-changed', schedule);
+    contents.ipc.on('eastyundesk:zoom-changed', schedule);
 
     function flush() {
       clearTimeout(timer);

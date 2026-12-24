@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import WorkspaceStep, { type WorkspaceStepProps } from './WorkspaceStep';
 
@@ -25,10 +25,6 @@ vi.mock('react-i18next', async () => {
   };
 });
 
-vi.mock('../../../project-creation-wizard/hooks/useGithubTokens', () => ({
-  useGithubTokens: () => ({ tokens: [], loading: false, loadError: null }),
-}));
-
 vi.mock('../../../project-creation-wizard/components/FolderBrowserModal', () => ({
   default: ({ isOpen, onFolderSelected }: { isOpen: boolean; onFolderSelected: (path: string) => void }) => (
     isOpen ? <button onClick={() => onFolderSelected('/tmp/from-browser')}>Use test folder</button> : null
@@ -38,10 +34,6 @@ vi.mock('../../../project-creation-wizard/components/FolderBrowserModal', () => 
 const draft = {
   workspaceType: 'new' as const,
   workspacePath: '',
-  githubUrl: '',
-  tokenMode: 'none' as const,
-  selectedGithubToken: '',
-  newGithubToken: '',
 };
 
 type OnboardingWorkspaceStepProps = Extract<WorkspaceStepProps, { variant?: 'onboarding' }>;
@@ -56,10 +48,6 @@ function renderStep(overrides: Partial<Omit<OnboardingWorkspaceStepProps, 'varia
       progress=""
       isCreating={false}
       onWorkspacePathChange={vi.fn()}
-      onGithubUrlChange={vi.fn()}
-      onTokenModeChange={vi.fn()}
-      onSelectedGithubTokenChange={vi.fn()}
-      onNewGithubTokenChange={vi.fn()}
       onBack={vi.fn()}
       onSkipChat={onSkipChat}
       onFinish={onFinish}
@@ -72,10 +60,10 @@ function renderStep(overrides: Partial<Omit<OnboardingWorkspaceStepProps, 'varia
 describe('WorkspaceStep', () => {
   afterEach(() => {
     cleanup();
-    delete window.pilotdeckDesktop;
+    delete window.eastyundeskDesktop;
   });
 
-  it('lets Start chatting skip workspace and GitHub validation', () => {
+  it('lets Start chatting skip workspace validation', () => {
     const { onFinish, onSkipChat } = renderStep();
 
     fireEvent.click(screen.getByRole('button', { name: 'Start chatting' }));
@@ -94,9 +82,9 @@ describe('WorkspaceStep', () => {
     expect(screen.getByText('Enter a workspace path.')).toBeTruthy();
   });
 
-  it('does not require GitHub URL when creating a workspace', () => {
+  it('creates the workspace once a path is provided', () => {
     const { onFinish } = renderStep({
-      draft: { ...draft, workspacePath: '/tmp/pilotdeck' },
+      draft: { ...draft, workspacePath: '/tmp/eastyundesk' },
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Create workspace/ }));
@@ -114,10 +102,6 @@ describe('WorkspaceStep', () => {
         progress=""
         isCreating={false}
         onWorkspacePathChange={vi.fn()}
-        onGithubUrlChange={vi.fn()}
-        onTokenModeChange={vi.fn()}
-        onSelectedGithubTokenChange={vi.fn()}
-        onNewGithubTokenChange={vi.fn()}
         onCancel={onCancel}
         onFinish={vi.fn()}
       />,
@@ -142,45 +126,14 @@ describe('WorkspaceStep', () => {
     });
   });
 
-  it('uses the native picker for onboarding and passes the current draft', async () => {
+  it('uses the shared folder browser in the desktop app', async () => {
     const onWorkspacePathChange = vi.fn();
     const pickFolder = vi.fn(async () => '/tmp/from-desktop');
-    window.pilotdeckDesktop = { pickFolder } as never;
-    renderStep({ onWorkspacePathChange, draft: { ...draft, workspacePath: '/tmp/initial' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Choose file' }));
-    await waitFor(() => expect(onWorkspacePathChange).toHaveBeenCalledWith('/tmp/from-desktop'));
-    expect(pickFolder).toHaveBeenCalledWith('/tmp/initial');
-    expect(screen.queryByText('Use test folder')).toBeNull();
-  });
-
-  it('ignores repeated opens and a late native result after leaving setup', async () => {
-    const onWorkspacePathChange = vi.fn();
-    let finish!: (path: string) => void;
-    const pickFolder = vi.fn(() => new Promise<string>(resolve => { finish = resolve; }));
-    window.pilotdeckDesktop = { pickFolder } as never;
+    window.eastyundeskDesktop = { pickFolder } as never;
     renderStep({ onWorkspacePathChange });
-    const browse = screen.getByRole('button', { name: 'Choose file' });
-    fireEvent.click(browse);
-    fireEvent.click(browse);
-    expect(pickFolder).toHaveBeenCalledTimes(1);
-    cleanup();
-    await act(async () => { finish('/tmp/late'); });
-    expect(onWorkspacePathChange).not.toHaveBeenCalled();
-  });
-
-  it('keeps the Git clone destination when the native dialog is cancelled', async () => {
-    const onWorkspacePathChange = vi.fn();
-    const pickFolder = vi.fn(async () => null);
-    window.pilotdeckDesktop = { pickFolder } as never;
-    render(<WorkspaceStep variant="dialog" draft={{ ...draft, workspacePath: '/tmp/clone', githubUrl: 'https://github.com/example/repo' }}
-      error="" progress="" isCreating={false} onWorkspacePathChange={onWorkspacePathChange}
-      onGithubUrlChange={vi.fn()} onTokenModeChange={vi.fn()} onSelectedGithubTokenChange={vi.fn()}
-      onNewGithubTokenChange={vi.fn()} onCancel={vi.fn()} onFinish={vi.fn()} />);
-    const browse = screen.getByRole('button', { name: 'Choose file' }) as HTMLButtonElement;
-    fireEvent.click(browse);
-    await waitFor(() => expect(browse.disabled).toBe(false));
-    expect(pickFolder).toHaveBeenCalledWith('/tmp/clone');
-    expect(onWorkspacePathChange).not.toHaveBeenCalled();
-    expect(screen.queryByText('Use test folder')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Choose file' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use test folder' }));
+    expect(onWorkspacePathChange).toHaveBeenCalledWith('/tmp/from-browser');
+    expect(pickFolder).not.toHaveBeenCalled();
   });
 });

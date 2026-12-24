@@ -3,11 +3,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { RemoteTerminalStream } from '../../../src/runtime/workspace/RemoteTerminalStream.js';
 import { remoteWorkspaceFor } from '../../../src/runtime/workspace/SshWorkspace.js';
 import { resolveRegisteredProject } from './projectRegistration.js';
-import { resolvePilotHome } from '../utils/pilotPaths.js';
+import { resolveEastYunHome } from '../utils/eastyunPaths.js';
 
 /** User terminals are separate from agent terminals; closing a socket detaches. */
 export async function connectRemoteShell(ws, input) {
-  const home = resolvePilotHome(process.env);
+  const home = resolveEastYunHome(process.env);
   const root = await resolveRegisteredProject(input.projectPath, home);
   const workspace = remoteWorkspaceFor(root, home);
   if (!workspace) return undefined;

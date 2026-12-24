@@ -81,7 +81,7 @@ pub fn excluded_directory(name: &str) -> bool {
     matches!(
         name,
         ".git"
-            | ".pilotdeck"
+            | ".eastyundesk"
             | ".tmp"
             | "node_modules"
             | ".venv"
@@ -198,7 +198,7 @@ pub fn dispatch(method: &str, p: &Value) -> Result<Value, String> {
                 .filter(|p| !p.as_os_str().is_empty())
                 .unwrap_or(Path::new("."));
             let parent_dir = dir.open_dir(parent).map_err(err)?;
-            let temp = format!(".pilotdeck-write-{}", crate::server::random_id());
+            let temp = format!(".eastyundesk-write-{}", crate::server::random_id());
             let mut options = cap_std::fs::OpenOptions::new();
             options.write(true).create_new(true);
             let mut output = parent_dir.open_with(&temp, &options).map_err(err)?;
@@ -271,7 +271,7 @@ pub fn dispatch(method: &str, p: &Value) -> Result<Value, String> {
             if path == Path::new(".")
                 || path
                     .components()
-                    .any(|part| part.as_os_str() == ".git" || part.as_os_str() == ".pilotdeck")
+                    .any(|part| part.as_os_str() == ".git" || part.as_os_str() == ".eastyundesk")
             {
                 return Err("protected directory".into());
             }
@@ -371,7 +371,7 @@ fn walk(
         let excluded = [
             ".tmp",
             ".git",
-            ".pilotdeck",
+            ".eastyundesk",
             "node_modules",
             ".venv",
             "dist",
@@ -466,7 +466,7 @@ fn fingerprint(meta: &cap_std::fs::Metadata) -> String {
 // Use the directory capability for both enumeration and reads, including links.
 fn instructions(dir: &Dir, params: &Value) -> Result<Value, String> {
     use std::io::ErrorKind::NotFound;
-    let rules = Path::new(".pilotdeck/rules");
+    let rules = Path::new(".eastyundesk/rules");
     let mut names = Vec::new();
     match dir.read_dir(rules) {
         Ok(entries) => {
@@ -487,12 +487,12 @@ fn instructions(dir: &Dir, params: &Value) -> Result<Value, String> {
     let mut files = Vec::new();
     let mut count = 0;
     let paths = [
-        PathBuf::from("PILOTDECK.md"),
-        PathBuf::from(".pilotdeck/PILOTDECK.md"),
+        PathBuf::from("EASTYUNDESK.md"),
+        PathBuf::from(".eastyundesk/EASTYUNDESK.md"),
     ]
     .into_iter()
     .chain(names.into_iter().map(|name| rules.join(name)))
-    .chain([PathBuf::from("PILOTDECK.local.md")]);
+    .chain([PathBuf::from("EASTYUNDESK.local.md")]);
     for path in paths {
         let rule = path.starts_with(rules);
         if rule && count >= 100 {

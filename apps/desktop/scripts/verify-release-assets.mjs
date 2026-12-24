@@ -9,7 +9,7 @@ import { describeReleaseAsset, compatibilityFeeds } from '../../../ui/shared/rel
 
 export function verifyReleaseAssets(directory) {
   const manifest = JSON.parse(readFileSync(join(directory, 'release.json'), 'utf8'));
-  const prefix = `PilotDeck-${manifest.version}`;
+  const prefix = `EastYunDesk-${manifest.version}`;
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   const expected = [
     ...['x64', 'arm64'].flatMap(arch => [
@@ -21,7 +21,7 @@ export function verifyReleaseAssets(directory) {
   ];
   const payloadNames = [...expected.map(([name]) => name), ...['x64', 'arm64'].map(arch => `${prefix}-mac-${arch}.dmg`)];
   const requiredNames = [...payloadNames, ...expected.map(([, feed]) => feed)];
-  // Old immutable releases remain verifiable for OBS repair. New manifests
+  // Old immutable releases remain verifiable for later repair. New manifests
   // require maps even when the release's emergency switch disables their use.
   if (manifest.differentialUpdates !== undefined) {
     assert.equal(typeof manifest.differentialUpdates, 'boolean', 'Invalid differential capability');

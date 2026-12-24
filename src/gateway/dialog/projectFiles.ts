@@ -1,5 +1,5 @@
 import { remoteWorkspaceFor, type SshWorkspace } from "../../runtime/workspace/SshWorkspace.js";
-import { resolvePilotHome } from "../../pilot/paths.js";
+import { resolveEastYunHome } from "../../eastyun/paths.js";
 import { createHash } from "node:crypto";
 import { readdir, realpath, stat } from "node:fs/promises";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
@@ -18,7 +18,7 @@ const MAX_DEPTH = 64;
 const SCAN_TIMEOUT_MS = 5_000;
 const EXCLUDED_DIRECTORIES = new Set([
   ".git",
-  ".pilotdeck",
+  ".eastyundesk",
   ".tmp",
   "node_modules",
   "dist",
@@ -30,7 +30,7 @@ type Cursor = { version: 1; offset: number; signature: string };
 
 export async function listProjectFiles(input: ProjectFilesListInput, remoteWorkspace?: SshWorkspace): Promise<ProjectFilesListResult> {
   const projectRoot = resolveRequiredProjectKey(input.projectKey);
-  const remote = remoteWorkspace ?? remoteWorkspaceFor(projectRoot, resolvePilotHome(process.env));
+  const remote = remoteWorkspace ?? remoteWorkspaceFor(projectRoot, resolveEastYunHome(process.env));
   if (remote) {
     const query = normalizeQuery(input.query), limit = normalizeLimit(input.limit);
     const signature = querySignature(projectRoot, query, input.includeDirs !== false), offset = decodeCursor(input.cursor, signature);
