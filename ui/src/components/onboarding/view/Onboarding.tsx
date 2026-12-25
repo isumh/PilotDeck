@@ -6,7 +6,6 @@ import useLlmSetup from './hooks/useLlmSetup';
 import useOnboardingWorkspace from './hooks/useOnboardingWorkspace';
 import ConnectionStep from './subcomponents/ConnectionStep';
 import LanguageStep from './subcomponents/LanguageStep';
-import ProviderStep from './subcomponents/ProviderStep';
 import SetupSidebar from './subcomponents/SetupSidebar';
 import WorkspaceStep from './subcomponents/WorkspaceStep';
 import './Onboarding.css';
@@ -99,9 +98,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
         <div className="setup-content">
           {currentStep === 'language' && (
             <LanguageStep onContinue={goNext} />
-          )}
-          {currentStep === 'provider' && (
-            <ProviderStep llm={llm} onBack={goBack} onContinue={goNext} />
           )}
           {currentStep === 'connection' && (
             <ConnectionStep llm={llm} onBack={goBack} onContinue={handleConnectionContinue} />

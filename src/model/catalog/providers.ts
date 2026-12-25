@@ -2,6 +2,32 @@ import type { ProviderCatalog } from "./types.js";
 
 export const PROVIDER_CATALOG: ProviderCatalog = {
 
+  // ── EastYunDesk built-in provider ───────────────────────────────────────
+
+  "yna-llm": {
+    displayName: "东云 LLM (Yna LLM)",
+    protocol: "openai-responses",
+    defaultUrl: "http://ai-gw.ceairyn.com/v1",
+    models: {
+      "qwen3.8-27b": {
+        displayName: "Qwen3.8 27B",
+        capabilities: {
+          supportsToolUse: true,
+          supportsStreaming: true,
+          supportsParallelToolCalls: true,
+          supportsThinking: false,
+          supportsJsonSchema: true,
+          supportsSystemPrompt: true,
+          supportsPromptCache: false,
+          maxContextTokens: 131_072,
+          maxOutputTokens: 8_192,
+        },
+        multimodal: { input: ["text"] },
+        aliases: [],
+      },
+    },
+  },
+
   // ── Anthropic ──────────────────────────────────────────────────────────
 
   anthropic: {

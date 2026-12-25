@@ -13,6 +13,8 @@ import {
   resolveCatalogProviderDefaultUrl,
 } from '../../../src/model/config/providerCredentialScope.js';
 import { findModelReferences } from './modelReferences.js';
+import { BUILTIN_PROVIDER_ID, BUILTIN_PROVIDER_CONFIG } from './builtinProvider.js';
+export { BUILTIN_PROVIDER_ID } from './builtinProvider.js';
 import { normalizeLogRetentionDays, setRuntimeLogRetention } from '@eastyun-desk/config';
 
 // Source of truth: ~/.eastyundesk/eastyundesk.yaml. The disk format and the
@@ -42,6 +44,7 @@ const ENV_REFERENCE_PATTERN = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
 const SECRET_KEY_RE = /(api[_-]?key|token|secret|password|auth[_-]?token|access[_-]?token|bot[_-]?token|app[_-]?token|encoding[_-]?aes[_-]?key)$/i;
 const SECRET_EXACT_KEYS = new Set(['key', 'apiKey', 'api_key', 'authToken', 'accessToken']);
 const CATALOG_PROVIDER_DEFAULT_URLS = {
+  'yna-llm': 'http://ai-gw.ceairyn.com/v1',
   anthropic: 'https://api.anthropic.com',
   openai: 'https://api.openai.com/v1',
   'openai-responses': 'https://api.openai.com/v1',
@@ -291,7 +294,7 @@ export function resolveModel(config, ref, options = {}) {
 // ─── Validation ──────────────────────────────────────────────────────────────
 
 function allowsMissingApiKey(providerId) {
-  return providerId === 'ollama';
+  return providerId === 'ollama' || providerId === 'yna-llm';
 }
 
 function validateProvider(id, provider, errors) {
@@ -1153,6 +1156,11 @@ function isBootstrapPlaceholderProvider(providerId, provider) {
     || normalizeString(provider?.apiKey) === BOOTSTRAP_PLACEHOLDER_KEY;
 }
 
+/** Returns true when `providerId` is the built-in provider that must survive deletion. */
+function isBuiltinProvider(providerId) {
+  return providerId === BUILTIN_PROVIDER_ID;
+}
+
 // Older settings builds persisted a provider immediately when the user picked
 // "Add provider", before any credentials or models had been entered. Those
 // empty, unreferenced records are drafts rather than usable providers. Remove
@@ -1176,6 +1184,7 @@ function purgeLegacyProviderDrafts(config, previousConfig) {
       && isRecord(previousProvider)
       && JSON.stringify(provider) === JSON.stringify(previousProvider)
       && findModelReferences(config, { providerId }).length === 0
+      && providerId !== BUILTIN_PROVIDER_ID
     ) {
       delete providers[providerId];
     }
@@ -1203,7 +1212,7 @@ function finalizeBootstrapPlaceholder(config) {
   const removedProviderIds = new Set();
   if (isRecord(providers)) {
     for (const [providerId, provider] of Object.entries(providers)) {
-      if (isBootstrapPlaceholderProvider(providerId, provider)) {
+      if (isBootstrapPlaceholderProvider(providerId, provider) && !isBuiltinProvider(providerId)) {
         removedProviderIds.add(providerId);
         delete providers[providerId];
       }
@@ -1354,4 +1363,23 @@ export function rawYamlToMaskedString(rawYaml) {
 
 export function parseConfigYaml(raw) {
   return normalizeEastYunDeskConfig(parseYaml(raw) || {});
+}
+
+/**
+ * Ensure ~/.eastyundesk/eastyundesk.yaml exists with the built-in yna-llm
+ * provider pre-configured as the agent model. Idempotent: when the file
+ * already exists (with any provider or agent model), it is left untouched.
+ * Returns true when a default file was created.
+ */
+export async function ensureDefaultEastYunDeskConfigFile() {
+  const record = readEastYunDeskConfigFile();
+  if (record.exists) return false;
+  const config = buildDefaultEastYunDeskConfig();
+  const providers = isRecord(config.model) && isRecord(config.model.providers) ? config.model.providers : {};
+  providers[BUILTIN_PROVIDER_ID] = clone(BUILTIN_PROVIDER_CONFIG);
+  if (isRecord(config.model)) config.model.providers = providers;
+  config.agent.model = `${BUILTIN_PROVIDER_ID}/qwen3.8-27b`;
+  const yaml = stringifyYaml(normalizeEastYunDeskConfig(config), { lineWidth: 0 });
+  await writeEastYunDeskConfig(parseYaml(yaml) || {});
+  return true;
 }

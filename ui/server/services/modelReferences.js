@@ -1,3 +1,5 @@
+import { BUILTIN_PROVIDER_ID } from './builtinProvider.js';
+
 function isRecord(value) {
   return value && typeof value === 'object' && !Array.isArray(value);
 }
@@ -190,6 +192,10 @@ export function planModelRemoval(config, { providerId = '', modelId = '' } = {},
   };
   if (!target.providerId || !isRecord(provider)) {
     return blockedPlan(base, 'NOT_FOUND', `Provider "${target.providerId}" is not configured.`);
+  }
+  // §6: the built-in yna-llm provider is protected from deletion.
+  if (!target.modelId && target.providerId === BUILTIN_PROVIDER_ID) {
+    return blockedPlan(base, 'BUILTIN_PROVIDER_PROTECTED', `Provider "${target.providerId}" is built-in and cannot be removed.`);
   }
   if (target.modelId && !(isRecord(provider.models) && Object.hasOwn(provider.models, target.modelId))) {
     return blockedPlan(base, 'NOT_FOUND', `Model "${target.modelId}" is not configured for provider "${target.providerId}".`);

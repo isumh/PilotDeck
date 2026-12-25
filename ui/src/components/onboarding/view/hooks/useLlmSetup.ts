@@ -5,6 +5,7 @@ import { findCatalogProviderByUrl, type CatalogProvider, type CatalogProviderPro
 import { resolveModelTokenLimits } from '../../../../shared/modelTokenLimits';
 import { fetchProviderModels, fetchRemoteDefaultModels, type ApiModelListItem } from '../../../../shared/modelListApi';
 import { CUSTOM_PROVIDER_ID, DEFAULT_PROVIDER, MAX_ONBOARDING_MODELS, RESERVED_CUSTOM_PROVIDER_IDS } from '../constants';
+import { BUILTIN_PROVIDER_ID } from '../../../../shared/catalogProviders';
 import { hasUsableApiKey, providerIdFromEndpoint, requiresApiKey, uniqueModelIds } from '../llmSetupUtils';
 import type { LlmSetupController, ModelImageSupport, ModelListStatus, ModelTestState } from '../types';
 
@@ -131,6 +132,14 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
       } catch { /* no existing config */ }
     })();
   }, []);
+
+  // §6: auto-select the built-in provider's default model so the first-run
+  // wizard can continue without manual model selection when no prior config exists.
+  useEffect(() => {
+    if (selectedProvider?.id === BUILTIN_PROVIDER_ID && modelIds.length === 0 && selectedProvider.models.length > 0) {
+      setModelIds([selectedProvider.models[0].id]);
+    }
+  }, [selectedProvider, modelIds.length]);
 
   useEffect(() => {
     setApiModels(null);

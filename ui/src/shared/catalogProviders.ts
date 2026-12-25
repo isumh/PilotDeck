@@ -46,10 +46,29 @@ export type CatalogProvider = {
   /** The provider rejects model-list requests until an API key is supplied. */
   modelListRequiresApiKey?: boolean;
   requiresApiKey?: boolean;
+  /** Built-in providers cannot be deleted from the settings UI. */
+  builtin?: boolean;
   models: CatalogModel[];
 };
 
+/**
+ * Provider id that ships pre-configured (no apiKey required) on the EastYunDesk fork.
+ * Used by the first-run wizard and protected from deletion in the settings UI.
+ */
+export const BUILTIN_PROVIDER_ID = 'yna-llm';
+
 export const CATALOG_PROVIDERS: CatalogProvider[] = [
+  {
+    id: 'yna-llm',
+    displayName: '东云 LLM (Yna LLM)',
+    protocol: 'openai-responses',
+    defaultUrl: 'http://ai-gw.ceairyn.com/v1',
+    requiresApiKey: false,
+    builtin: true,
+    models: [
+      { id: 'qwen3.8-27b', displayName: 'Qwen3.8 27B', maxContextTokens: 131072, maxOutputTokens: 8192 },
+    ],
+  },
   {
     id: 'anthropic',
     displayName: 'Anthropic',

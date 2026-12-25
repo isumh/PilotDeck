@@ -1,14 +1,17 @@
 import {
   type CatalogProvider,
+  BUILTIN_PROVIDER_ID,
+  CATALOG_PROVIDERS,
 } from '../../../shared/catalogProviders';
 
-export const ONBOARDING_STEP_IDS = ['language', 'provider', 'connection', 'workspace'] as const;
+export const ONBOARDING_STEP_IDS = ['language', 'connection', 'workspace'] as const;
 
 export type OnboardingStepId = (typeof ONBOARDING_STEP_IDS)[number];
 
 export const CUSTOM_PROVIDER_ID = '__custom__';
 
 export const RESERVED_CUSTOM_PROVIDER_IDS = new Set([
+  'yna-llm',
   'anthropic',
   'bailian',
   'custom',
@@ -36,12 +39,13 @@ export const CUSTOM_PROVIDER: CatalogProvider = {
   models: [],
 };
 
-export const DEFAULT_PROVIDER = CUSTOM_PROVIDER;
+export const DEFAULT_PROVIDER = CATALOG_PROVIDERS.find(p => p.id === BUILTIN_PROVIDER_ID) ?? CUSTOM_PROVIDER;
 
 export const PLACEHOLDER_API_KEY = 'PLACEHOLDER_RUN_ONBOARDING_TO_REPLACE';
 export const MASKED_SECRET = '********';
 
 export const PROVIDER_LOGOS: Record<string, string> = {
+  'yna-llm': '/onboarding/providers/anthropic.svg',
   anthropic: '/onboarding/providers/anthropic.svg',
   openai: '/onboarding/providers/openai.svg',
   'openai-responses': '/onboarding/providers/openai.svg',

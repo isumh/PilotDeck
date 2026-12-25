@@ -1,7 +1,7 @@
 import type { ApiModelListItem } from '../../../shared/modelListApi';
 import type { CatalogProvider, CatalogProviderProtocol } from '../../../shared/catalogProviders';
 import type { OnboardingStepId } from './constants';
-import type { TokenMode, WorkspaceType } from '../../project-creation-wizard/types';
+import type { WorkspaceType } from '../../project-creation-wizard/types';
 
 export type { OnboardingStepId };
 
@@ -70,8 +70,4 @@ export type LlmSetupController = {
 export type WorkspaceDraft = {
   workspaceType: WorkspaceType;
   workspacePath: string;
-  githubUrl: string;
-  tokenMode: TokenMode;
-  selectedGithubToken: string;
-  newGithubToken: string;
 };

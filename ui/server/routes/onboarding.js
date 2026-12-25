@@ -28,6 +28,7 @@ const testRateBuckets = new Map();
 const testKeySecret = randomBytes(32);
 const ALIASES = { gemini: 'google', kimi: 'moonshot', volcengine: 'volc_ark', bailian: 'dashscope' };
 const PRESETS = {
+  'yna-llm': { protocol: 'openai-responses', endpoint: 'http://ai-gw.ceairyn.com/v1' },
   anthropic: { protocol: 'anthropic', endpoint: 'https://api.anthropic.com' },
   openai: { protocol: 'openai', endpoint: 'https://api.openai.com/v1' },
   'openai-responses': { protocol: 'openai-responses', endpoint: 'https://api.openai.com/v1' },
@@ -42,6 +43,7 @@ const PRESETS = {
   ollama: { protocol: 'openai', endpoint: 'http://localhost:11434/v1' },
 };
 const PROVIDER_CATALOG = [
+  { id: 'yna-llm', displayName: '东云 LLM (Yna LLM)', logoUrl: '/onboarding/providers/anthropic.svg' },
   { id: 'anthropic', displayName: 'Anthropic', logoUrl: '/onboarding/providers/anthropic.svg' },
   { id: 'openai', displayName: 'OpenAI', logoUrl: '/onboarding/providers/openai.svg' },
   { id: 'openai-responses', displayName: 'OpenAI (Responses API)', logoUrl: '/onboarding/providers/openai.svg' },
