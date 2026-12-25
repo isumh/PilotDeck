@@ -20,8 +20,7 @@ name: Build Installer
 on:
   push:
     branches:
-      - main
-      - 'release/**'
+      - 'feature/requirement-*'
   # The macOS payload cannot be cross-built: `prepare-python.mjs` refuses to
   # bundle a runtime for a foreign host, so the runner decides the architecture
   # and the update feed name follows (`latest-arm64-mac.yml` vs

@@ -18,6 +18,9 @@ on:
       - .npmrc
       - .github/workflows/desktop-*.yml
       - .github/workflows/remote-worker.yml
+  push:
+    branches:
+      - 'feature/requirement-*'
   workflow_dispatch:
 
 permissions:
