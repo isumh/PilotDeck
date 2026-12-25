@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
 import type { Readable } from 'node:stream';
-import { classifyRuntimeError, redactDiagnostic } from '@pilotdeck/config';
+import { classifyRuntimeError, redactDiagnostic } from '@eastyun-desk/config';
 
 const MAX_STDERR_CHARS = 16_384;
 const MAX_EXCERPT_CHARS = 4_000;

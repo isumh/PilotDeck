@@ -6,6 +6,7 @@ import { parse as parseYaml } from "yaml";
 import { isSkillEnabled, readSkillPreferences, writeSkillEnabled } from "./skillPreferences.js";
 import { getPilotExtensionPaths } from "../../pilot/paths.js";
 import { isVirtualProjectRoot } from "../../pilot/writablePaths.js";
+import { isHiddenBuiltinSkill } from "./hiddenBuiltinSkills.js";
 import type {
   SkillAddressInput,
   SkillCreateInput,
@@ -56,14 +57,14 @@ const RISKY_EXTS = new Set([
 ]);
 
 export type SkillManagerOptions = {
-  /** Resolved `~/.pilotdeck` root. Required. */
+  /** Resolved `~/.eastyundesk` root. Required. */
   pilotHome: string;
   env?: Record<string, string | undefined>;
-  /** Read-only skills shipped with the active PilotDeck build. */
+  /** Read-only skills shipped with the active EastYunDesk build. */
   builtinSkillsRoot?: string;
   /**
    * "General chat" cwds we treat as not-a-real-project. Defaults to
-   * `pilotHome` (~/.pilotdeck). When the caller passes a `projectKey`
+   * `pilotHome` (~/.eastyundesk). When the caller passes a `projectKey`
    * matching one of these, the manager behaves as if no project was set —
    * built-in and user-scope skills are visible, but project skills are not.
    */
@@ -73,10 +74,10 @@ export type SkillManagerOptions = {
 /**
  * Authoritative skill-CRUD layer used by every host (gateway clients,
  * UI server, future SDK callers). Reads the release's bundled skill root and
- * owns the editable layouts under `~/.pilotdeck/skills/` (user scope) and
- * `<projectRoot>/.pilotdeck/skills/` (project scope). Legacy third-party skill
+ * owns the editable layouts under `~/.eastyundesk/skills/` (user scope) and
+ * `<projectRoot>/.eastyundesk/skills/` (project scope). Legacy third-party skill
  * directories are intentionally not consulted — conflating them with
- * PilotDeck's layout caused the UI/agent skill drift the migration fixes.
+ * EastYunDesk's layout caused the UI/agent skill drift the migration fixes.
  */
 export class SkillManager {
   private readonly pilotHome: string;
@@ -171,20 +172,22 @@ export class SkillManager {
     const builtinSkills = this.builtinSkillsRootPath
       ? await listSkillsIn(this.builtinSkillsRootPath, "builtin")
       : [];
+    // §3: hide built-in skills on the fork blocklist (restoration = remove slug from set)
+    const visibleBuiltinSkills = builtinSkills.filter(skill => !isHiddenBuiltinSkill(skill.slug));
     const userSkills = await listSkillsIn(this.userSkillsRoot(), "user");
     const projectSkills = effectiveProject
       ? await listSkillsIn(this.projectSkillsRoot(effectiveProject), "project")
       : [];
 
     const preferences = readSkillPreferences(this.pilotHome);
-    for (const skill of [...builtinSkills, ...userSkills, ...projectSkills]) {
+    for (const skill of [...visibleBuiltinSkills, ...userSkills, ...projectSkills]) {
       skill.enabled = isSkillEnabled(preferences, { scope: skill.scope, slug: skill.slug, projectKey: effectiveProject });
     }
-    const builtinSlugs = new Set(builtinSkills.filter(skill => skill.enabled).map((skill) => skill.slug));
+    const builtinSlugs = new Set(visibleBuiltinSkills.filter(skill => skill.enabled).map((skill) => skill.slug));
     const userSlugs = new Set(userSkills.filter(skill => skill.enabled).map((skill) => skill.slug));
     const projectSlugs = new Set(projectSkills.filter(skill => skill.enabled).map((skill) => skill.slug));
 
-    const builtin = builtinSkills.map((skill) => ({
+    const builtin = visibleBuiltinSkills.map((skill) => ({
         ...skill,
         ...(projectSlugs.has(skill.slug)
           ? { overriddenBy: "project" as const }
@@ -242,6 +245,10 @@ export class SkillManager {
   }
 
   async read(input: SkillAddressInput): Promise<SkillReadResult> {
+    // §3: block hidden built-in skills from being read/loaded
+    if (input.scope === "builtin" && isHiddenBuiltinSkill(input.slug)) {
+      throw new SkillManagerError("not_found", `SKILL.md not found for hidden built-in skill "${input.slug}".`);
+    }
     const skillDir = this.resolveSkillDir(input);
     const skillFile = join(skillDir, "SKILL.md");
     let content: string;

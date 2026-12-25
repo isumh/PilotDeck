@@ -27,7 +27,7 @@ function fixture({ event = run, current = event, results = jobs } = {}) {
       return { data: route.startsWith('GET ') ? current : undefined };
     },
   };
-  const context = { repo: { owner: 'OpenBMB', repo: 'PilotDeck' }, payload: { workflow_run: event } };
+  const context = { repo: { owner: 'OpenBMB', repo: 'EastYunDesk' }, payload: { workflow_run: event } };
   return { github, context, calls, execute: () => retry.retryReleaseBuild({ github, context }) };
 }
 
@@ -38,10 +38,10 @@ for (const event of ['schedule', 'workflow_dispatch']) {
     assert.deepEqual(f.calls, [
       {
         route: 'GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs',
-        params: { owner: 'OpenBMB', repo: 'PilotDeck', run_id: run.id, attempt_number: 1, per_page: 100 },
+        params: { owner: 'OpenBMB', repo: 'EastYunDesk', run_id: run.id, attempt_number: 1, per_page: 100 },
       },
-      { route: 'GET /repos/{owner}/{repo}/actions/runs/{run_id}', params: { owner: 'OpenBMB', repo: 'PilotDeck', run_id: run.id } },
-      { route: 'POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs', params: { owner: 'OpenBMB', repo: 'PilotDeck', run_id: run.id } },
+      { route: 'GET /repos/{owner}/{repo}/actions/runs/{run_id}', params: { owner: 'OpenBMB', repo: 'EastYunDesk', run_id: run.id } },
+      { route: 'POST /repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs', params: { owner: 'OpenBMB', repo: 'EastYunDesk', run_id: run.id } },
     ]);
   });
 }

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 test('postinstall repairs the invoking workspace and leaves executable helpers alone', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pilotdeck-pty-'));
+  const root = mkdtempSync(join(tmpdir(), 'eastyundesk-pty-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const ui = join(root, 'ui');
   const script = join(ui, 'scripts', 'fix-node-pty.js');

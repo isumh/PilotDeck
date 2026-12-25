@@ -10,7 +10,7 @@ const PINNED = ["/skill_install", "/projects", "/switch-project"];
 const WEB_BUILTINS: Array<[string, string]> = [
   ["/compact", "Summarize the current conversation"],
   ["/clear", "Clear the conversation history"], ["/model", "View the current AI model and available options"],
-  ["/cost", "Display token usage and cost information"], ["/memory", "Open PILOTDECK.md memory file for editing"],
+  ["/cost", "Display token usage and cost information"], ["/memory", "Open EASTYUNDESK.md memory file for editing"],
   ["/config", "Open settings and configuration"], ["/rewind", "Rewind the conversation to a previous state"],
   ["/ao", "List, run, or inspect Always-On jobs"], ["/turnkey", "Run turnkey workflow subcommands"],
   ["/skill_install", "Install a skill"],
@@ -31,8 +31,8 @@ export async function listCommands(input: CommandsListInput, configuredPilotHome
   const builtin = dedupe([...builtins, ...registry]);
   const pilotHome = configuredPilotHome ?? resolvePilotHome(process.env);
   const [projectCommands, projectSkills, userCommands, userSkills] = await Promise.all([
-    scanMarkdown(join(input.projectKey, ".pilotdeck", "commands"), "project", "command"),
-    scanSkills(join(input.projectKey, ".pilotdeck", "skills"), "project"),
+    scanMarkdown(join(input.projectKey, ".eastyundesk", "commands"), "project", "command"),
+    scanSkills(join(input.projectKey, ".eastyundesk", "skills"), "project"),
     scanMarkdown(join(pilotHome, "commands"), "user", "command"),
     scanSkills(join(pilotHome, "skills"), "user"),
   ]);

@@ -133,7 +133,7 @@ export function createDesktopCompanion(host: Host) {
     if (paused || !prefs.enabled || !activity) { closeWindow(); return; }
     if (window) { publish(); return; }
     const pet = window = new BrowserWindow({
-      ...bounds(), title: 'PilotDeck · Pico', frame: false, transparent: true, hasShadow: false,
+      ...bounds(), title: 'EastYunDesk · Pico', frame: false, transparent: true, hasShadow: false,
       show: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, fullscreenable: false,
       focusable: process.platform === 'linux', acceptFirstMouse: true, autoHideMenuBar: true,
       webPreferences: { preload: path.join(__dirname, 'companionPreload.js'), partition: 'pico',
@@ -160,7 +160,7 @@ export function createDesktopCompanion(host: Host) {
     pet.webContents.on('context-menu', () => {
       const chinese = zh();
       Menu.buildFromTemplate([
-        { label: chinese ? '打开 PilotDeck' : 'Open PilotDeck', click: () => void host.navigate().catch(console.warn) },
+        { label: chinese ? '打开 EastYunDesk' : 'Open EastYunDesk', click: () => void host.navigate().catch(console.warn) },
         { label: chinese ? '精简模式' : 'Mini mode', type: 'checkbox', checked: prefs.mini, click: toggleMini },
         { label: chinese ? '隐藏任务详情' : 'Hide task details', type: 'checkbox', checked: !!prefs.privateMode, click: togglePrivacy },
         { label: chinese ? '隐藏 Pico' : 'Hide Pico', click: hide },
@@ -182,7 +182,7 @@ export function createDesktopCompanion(host: Host) {
     try { save(); sync(); }
     catch (error) { prefs.enabled = previous; throw error; }
     host.refreshTray();
-    host.main()?.webContents.send('pilotdeck:pico-enabled', value);
+    host.main()?.webContents.send('eastyundesk:pico-enabled', value);
     return value;
   }
   function reset() {
@@ -191,11 +191,11 @@ export function createDesktopCompanion(host: Host) {
   }
   const isPet = (event: IpcMainEvent | IpcMainInvokeEvent) =>
     window && event.sender === window.webContents && event.senderFrame === window.webContents.mainFrame;
-  ipcMain.handle('pilotdeck:pico-preference', (event, value) => {
+  ipcMain.handle('eastyundesk:pico-preference', (event, value) => {
     host.authorize(event);
     return value === undefined ? prefs.enabled : setEnabled(value);
   });
-  ipcMain.handle('pilotdeck:pico-activity', (event, value) => {
+  ipcMain.handle('eastyundesk:pico-activity', (event, value) => {
     host.authorize(event);
     if (value === null) { reset(); return; }
     const next = normalizeActivity(value);
@@ -226,7 +226,7 @@ export function createDesktopCompanion(host: Host) {
     activity = next;
     sync();
   });
-  ipcMain.handle('pilotdeck:pico-result', (event, id, success) => {
+  ipcMain.handle('eastyundesk:pico-result', (event, id, success) => {
     host.authorize(event);
     if (pending && pending.id === id) pending.finish(success === true ? 'sent' : 'unavailable');
   });
@@ -246,7 +246,7 @@ export function createDesktopCompanion(host: Host) {
     const ids = new Map(requested.map(item => [item?.sessionId, item?.unreadId]));
     const matches = activity.tasks.flatMap(({ sessionId, unreadId }) =>
       unreadId && ids.get(sessionId) === unreadId ? [{ sessionId, unreadId }] : []);
-    if (matches.length) main.webContents.send('pilotdeck:pico-read', matches, activity.scope);
+    if (matches.length) main.webContents.send('eastyundesk:pico-read', matches, activity.scope);
   });
   ipcMain.on('pico:pin', (event, id) => {
     if (!isPet(event) || !activity?.tasks.some(t => t.sessionId === id && t.status === 'running')) return;
@@ -282,7 +282,7 @@ export function createDesktopCompanion(host: Host) {
     if (!isPet(event) || !activity) return;
     if (sessionId !== undefined && !activity.tasks.some(task => task.sessionId === sessionId)) return;
     showPanel('home');
-    void host.navigate(sessionId, activity.scope).catch(error => console.warn('Opening PilotDeck failed', error));
+    void host.navigate(sessionId, activity.scope).catch(error => console.warn('Opening EastYunDesk failed', error));
   });
   ipcMain.handle('pico:submit', (event, text): Promise<CompanionResult> | CompanionResult => {
     const main = host.main();
@@ -293,7 +293,7 @@ export function createDesktopCompanion(host: Host) {
       // A timeout is not a rejection. Never replay a new-session command.
       const timer = setTimeout(() => pending?.finish('uncertain'), 10000);
       pending = { id, finish(result) { clearTimeout(timer); pending = undefined; resolve(result); } };
-      main.webContents.send('pilotdeck:pico-submit', id, text.trim(), activity!.scope);
+      main.webContents.send('eastyundesk:pico-submit', id, text.trim(), activity!.scope);
     });
   });
   screen.on('display-removed', layout);

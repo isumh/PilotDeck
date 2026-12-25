@@ -2,7 +2,7 @@
 
 The Gateway binds a project's workspace tools to its registered location once per session. Local projects retain the existing filesystem, process and PTY implementations. SSH projects use [SshWorkspace](SshWorkspace.ts) and the [Linux Worker](../../../packages/remote-worker/README.md); losing a connection never enables a local fallback.
 
-- [registry.ts](registry.ts) stores SSH profiles and remote project identities under `PILOT_HOME/remote`. A remote project's local directory contains transcripts, checkpoints and caches, not a mirrored working tree.
+- [registry.ts](registry.ts) stores SSH profiles and remote project identities under `EASTYUN_HOME/remote`. A remote project's local directory contains transcripts, checkpoints and caches, not a mirrored working tree.
 - [SshWorkspace.ts](SshWorkspace.ts) verifies and installs the pinned executable through system OpenSSH, separates bulk file RPCs from process control and reconciles Worker generations. Selecting a registered SSH project starts the control handshake. Once verified, the Gateway opens the file stream in the background. Direct sessions use the same path. The first file operation joins any pending handshake and checks the Worker epoch. Reconnection stays in the foreground so the caller sees Worker epoch changes.
 - [PortForwards.ts](PortForwards.ts) manages explicit loopback-only SSH port forwards and reconnects them without changing their local ports.
 - [remoteTools.ts](remoteTools.ts) retains tool schemas and central permission checks while binding file, search, command, task and terminal operations to the server. Unsupported workspace tools are unavailable explicitly.

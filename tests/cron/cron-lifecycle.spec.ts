@@ -12,7 +12,7 @@ import type { CronFire } from "../../src/cron/runtime/CronFire.js";
 import { createCronManager } from "../../src/cron/runtime/CronManager.js";
 import { generateCronTaskDetails } from "../../src/cron/runtime/CronTaskDetails.js";
 import { migrateCronStores } from "../../src/cron/storage/CronStoreMigration.js";
-import type { PilotDeckToolRuntimeContext } from "../../src/tool/index.js";
+import type { EastYunDeskToolRuntimeContext } from "../../src/tool/index.js";
 
 async function fixture(options: {
   submit?: (input: GatewaySubmitTurnInput) => AsyncIterable<GatewayEvent>;
@@ -20,7 +20,7 @@ async function fixture(options: {
   max?: number;
   details?: CreateCronRuntimeOptions["generateTaskDetails"];
 } = {}) {
-  const root = await mkdtemp(join(tmpdir(), "pilotdeck-cron-lifecycle-"));
+  const root = await mkdtemp(join(tmpdir(), "eastyundesk-cron-lifecycle-"));
   const home = join(root, "state");
   const project = join(root, "workspace");
   await mkdir(home); await mkdir(project);
@@ -330,7 +330,7 @@ test("Agent tools preserve General identity and execution directory, and manage 
     await manager.start();
     const tools = manager.getTools();
     for (const name of ["cron_create", "cron_get", "cron_update", "cron_list", "cron_run_now", "cron_stop", "cron_delete"]) assert.ok(tools.some(tool => tool.name === name));
-    const context = { cwd: f.project, projectKey: f.home, sessionId: "web:general", now: () => new Date("2026-06-01T08:00:00Z") } as PilotDeckToolRuntimeContext;
+    const context = { cwd: f.project, projectKey: f.home, sessionId: "web:general", now: () => new Date("2026-06-01T08:00:00Z") } as EastYunDeskToolRuntimeContext;
     const created = await tools.find(tool => tool.name === "cron_create")!.execute({ name: "General report", message: "Synthetic task", schedule: { type: "delay", amount: 60, unit: "minute" }, timezone: "UTC" }, context);
     const task = (created.data as { task: CronTask }).task;
     assert.equal(task.projectKey, f.home);
@@ -360,7 +360,7 @@ for (const [label, schedule, dueAt] of [
       const update = f.runtime.getTools().find(tool => tool.name === "cron_update")!;
       const message = "Run the updated report";
       await update.execute({ taskId: task.taskId, expectedRevision: task.revision, message, schedule: task.schedule },
-        { cwd: f.project, projectKey: f.project, sessionId: "web:fixture" } as PilotDeckToolRuntimeContext);
+        { cwd: f.project, projectKey: f.project, sessionId: "web:fixture" } as EastYunDeskToolRuntimeContext);
       const saved = await f.store.getTask(task.taskId);
       assert.equal(saved?.message, message);
       assert.deepEqual(saved?.schedule, task.schedule);
@@ -631,7 +631,7 @@ test('Agent instruction updates preserve an omitted task name instead of regener
     const { task } = await f.create();
     const tool = f.runtime.getTools().find(tool => tool.name === 'cron_update')!;
     await tool.execute({ taskId: task.taskId, expectedRevision: task.revision, message: 'Report using primary sources.' },
-      { cwd: f.project, projectKey: f.project, sessionId: task.sessionKey } as PilotDeckToolRuntimeContext);
+      { cwd: f.project, projectKey: f.project, sessionId: task.sessionKey } as EastYunDeskToolRuntimeContext);
     const saved = (await f.store.getTask(task.taskId))!;
     assert.equal(saved.message, 'Report using primary sources.');
     assert.equal(saved.name, task.name);

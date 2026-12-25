@@ -24,8 +24,8 @@ test("snapshot policy configuration accepts only the three supported modes", () 
 
 for (const policy of [undefined, "off", "warn", "strict"] as const) {
   test(`Gateway -> real bash/Python -> file tools: ${policy ?? "default off"}`, { timeout: 30000 }, async t => {
-    const home = await mkdtemp(join(tmpdir(), "pilotdeck-snapshot-policy-"));
-    const configPath = join(home, "pilotdeck.yaml");
+    const home = await mkdtemp(join(tmpdir(), "eastyundesk-snapshot-policy-"));
+    const configPath = join(home, "eastyundesk.yaml");
     await writeFile(configPath, `schemaVersion: 1
 agent: { model: test/model }
 runtime: { python: { enabled: false } }
@@ -59,7 +59,7 @@ ${policy ? `tools: { writeSnapshotPolicy: ${policy} }` : ""}
     const local = createLocalGateway({
       pilotHome: home, projectRoot: home, builtinSkillsRoot: join(home, "skills"),
       permissionMode: "bypassPermissions",
-      env: { PATH: process.env.PATH, PILOT_HOME: home, PILOTDECK_CONFIG_PATH: configPath },
+      env: { PATH: process.env.PATH, EASTYUN_HOME: home, EASTYUNDESK_CONFIG_PATH: configPath },
       __testModelFactory(snapshot) {
         return {
           ...createModelRuntime(snapshot.config.model),

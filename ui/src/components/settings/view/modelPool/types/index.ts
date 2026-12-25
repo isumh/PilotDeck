@@ -14,7 +14,7 @@ export type V2Provider = {
   };
 };
 
-export type PilotDeckConfig = {
+export type EastYunDeskConfig = {
   approval?: { model?: string };
   runtime?: { python?: { enabled?: boolean } };
   agent?: {

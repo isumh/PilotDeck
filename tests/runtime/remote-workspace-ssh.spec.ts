@@ -10,11 +10,11 @@ import { SshConnection, SshWorkspace } from '../../src/runtime/workspace/SshWork
 import { PortForwards } from '../../src/runtime/workspace/PortForwards.js';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const host = process.env.PILOTDECK_TEST_SSH_HOST;
+const host = process.env.EASTYUNDESK_TEST_SSH_HOST;
 test('Linux external file changes stream and loopback HTTP forwarding recovers on the same local port', { skip: !host, timeout: 120_000 }, async () => {
   const ssh = (command: string) => execFileSync('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', host!, command], { encoding: 'utf8', timeout: 30_000 }).trim();
-  const root = ssh('mktemp -d /tmp/pilotdeck-experience-test.XXXXXXXX');
-  assert.match(root, /^\/tmp\/pilotdeck-experience-test\.[A-Za-z0-9]+$/);
+  const root = ssh('mktemp -d /tmp/eastyundesk-experience-test.XXXXXXXX');
+  assert.match(root, /^\/tmp\/eastyundesk-experience-test\.[A-Za-z0-9]+$/);
   const profile = { id: randomUUID(), name: 'Forward fixture', host: host! };
   const connection = new SshConnection(profile, undefined, `${root}/worker`), manager = new PortForwards();
   const workspace = new SshWorkspace(connection, root), owner = randomUUID();
@@ -66,8 +66,8 @@ test('Linux external file changes stream and loopback HTTP forwarding recovers o
 test('Linux SSH install, files and PTY state survive loss of the local connection', { skip: !host, timeout: 120_000 }, async t => {
   const profile = { id: randomUUID(), name: 'Isolated SSH test', host: host! };
   const ssh = (command: string) => execFileSync('ssh', ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10', host!, command], { encoding: 'utf8', timeout: 30_000 }).trim();
-  const root = ssh('mktemp -d /tmp/pilotdeck-remote-test.XXXXXXXX');
-  assert.match(root, /^\/tmp\/pilotdeck-remote-test\.[A-Za-z0-9]+$/);
+  const root = ssh('mktemp -d /tmp/eastyundesk-remote-test.XXXXXXXX');
+  assert.match(root, /^\/tmp\/eastyundesk-remote-test\.[A-Za-z0-9]+$/);
   const server = `${root}/worker`;
   const connection = new SshConnection(profile, undefined, server);
   let second: SshConnection | undefined, workerPid: number | undefined, terminalId: string | undefined;
@@ -82,13 +82,13 @@ test('Linux SSH install, files and PTY state survive loss of the local connectio
     const filesystem = new SshWorkspace(connection, '/');
     for (const path of ['/', '/.']) assert.equal((await filesystem.call('fs.realpath', { path })).path, '/');
     assert.equal((await workspace.call('fs.realpath', { path: '.' })).path, root);
-    const manifest = JSON.parse(await readFile(resolve(process.env.PILOTDECK_WORKER_DIR || 'resources/remote-worker', 'manifest.json'), 'utf8'));
+    const manifest = JSON.parse(await readFile(resolve(process.env.EASTYUNDESK_WORKER_DIR || 'resources/remote-worker', 'manifest.json'), 'utf8'));
     const generation = manifest[`linux-${hello.arch === 'x86_64' ? 'x64' : 'arm64'}`].sha256;
-    assert.equal((await workspace.stat(`worker/bin/${generation}/pilotdeck-worker`)).type, 'file');
+    assert.equal((await workspace.stat(`worker/bin/${generation}/eastyundesk-worker`)).type, 'file');
     assert.equal((await workspace.stat(`worker/run/${generation.slice(0, 20)}/worker.sock`)).type, 'other');
     assert.equal((await workspace.stat(`worker/run/${generation.slice(0, 20)}/worker.lock`)).type, 'file');
     assert.equal((await workspace.stat(`worker/logs/${generation.slice(0, 20)}/worker.log`)).mode & 0o777, 0o600);
-    assert.equal(ssh(`readlink /proc/${workerPid}/exe`), `${server}/bin/${generation}/pilotdeck-worker`);
+    assert.equal(ssh(`readlink /proc/${workerPid}/exe`), `${server}/bin/${generation}/eastyundesk-worker`);
     const version = await workspace.write('hello.txt', Buffer.from('hello'), null);
     assert.equal((await workspace.read('hello.txt')).bytes.toString(), 'hello');
     assert.equal((connection as any).bulk.child, fileStream, 'the first file operations reuse the warm stream');
@@ -130,15 +130,15 @@ test('Linux SSH install, files and PTY state survive loss of the local connectio
     assert.equal((await oversized.run(owner, 'pwd')).exitCode, 0);
     assert.equal((await connection.connect()).epoch, hello.epoch);
     assert.ok((await new SshWorkspace(connection, root + '/filtered').call('fs.watch', { waitMs: 0 })).cursor);
-    const home = await mkdtemp(join(tmpdir(), 'pilotdeck-ssh-rules-'));
+    const home = await mkdtemp(join(tmpdir(), 'eastyundesk-ssh-rules-'));
     const instructions = new RemoteInstructionDiscovery(join(home, 'project'), home, new SshWorkspace(connection, modelRoot));
     t.after(() => rm(home, { recursive: true, force: true }));
     const remoteRules = async () => (await instructions.discover()).filter(l => l.path.startsWith(modelRoot + '/')).map(l => l.content);
     assert.deepEqual(await remoteRules(), []);
-    ssh(`printf first > ${modelRoot}/PILOTDECK.md`);
+    ssh(`printf first > ${modelRoot}/EASTYUNDESK.md`);
     assert.deepEqual(await remoteRules(), ['first']);
     assert.deepEqual(await remoteRules(), ['first']);
-    ssh(`printf other > ${modelRoot}/PILOTDECK.md`);
+    ssh(`printf other > ${modelRoot}/EASTYUNDESK.md`);
     // A blocked bulk response must not delay a process observation.
     const bulk = (connection as any).bulk.child;
     bulk.stdout.pause();
@@ -169,7 +169,7 @@ test('Linux SSH install, files and PTY state survive loss of the local connectio
       console.log(JSON.stringify({ instructionTimeoutMs: elapsed }));
     } finally { control.stdout.resume(); }
     assert.deepEqual(await remoteRules(), ['other'], 'late replies cannot replace the next check');
-    ssh(`rm ${modelRoot}/PILOTDECK.md`);
+    ssh(`rm ${modelRoot}/EASTYUNDESK.md`);
     assert.deepEqual(await remoteRules(), []);
     connection.dispose();
     second = new SshConnection(profile, undefined, server);

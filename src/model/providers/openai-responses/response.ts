@@ -186,7 +186,7 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** The only client-executed search PilotDeck advertises is its computer directory. */
+/** The only client-executed search EastYunDesk advertises is its computer directory. */
 export function normalizeSearchItem(item: Record<string, unknown>): Record<string, unknown> {
   if (item.type !== "tool_search_call" || item.execution !== "client") return item;
   return { ...item, type: "function_call", name: COMPUTER_USE_DIRECTORY,

@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { clearWebNotificationBadge, notificationWorkerMessage, showSystemNotification } from './systemNotifications';
 
-afterEach(() => { window.pilotdeckDesktop = undefined; vi.restoreAllMocks(); vi.unstubAllGlobals(); document.title = 'PilotDeck'; });
+afterEach(() => { window.eastyundeskDesktop = undefined; vi.restoreAllMocks(); vi.unstubAllGlobals(); document.title = 'EastYunDesk'; });
 it('withdraws deleted task notifications shown before a service worker was available', async () => {
   const closed = vi.fn();
   vi.stubGlobal('Notification', class {
@@ -23,13 +23,13 @@ it('withdraws deleted task notifications shown before a service worker was avail
   expect(closed.mock.calls).toEqual([['1', id], ['2', id], ['1', other]]);
 });
 it('removes legacy web title counts and clears PWA badges without publishing a new count', async () => {
-  document.title = '(9) PilotDeck';
+  document.title = '(9) EastYunDesk';
   const clear = vi.fn(async () => {});
   const set = vi.fn(async () => {});
   Object.defineProperty(navigator, 'clearAppBadge', { value: clear, configurable: true });
   Object.defineProperty(navigator, 'setAppBadge', { value: set, configurable: true });
   await clearWebNotificationBadge();
-  expect(document.title).toBe('PilotDeck');
+  expect(document.title).toBe('EastYunDesk');
   expect(clear).toHaveBeenCalledOnce();
   expect(set).not.toHaveBeenCalled();
   delete (navigator as any).clearAppBadge;
@@ -37,7 +37,7 @@ it('removes legacy web title counts and clears PWA badges without publishing a n
   await expect(clearWebNotificationBadge()).resolves.toBeUndefined();
 });
 it('leaves desktop badge ownership with the main process', async () => {
-  window.pilotdeckDesktop = { platform: 'linux' } as NonNullable<Window['pilotdeckDesktop']>;
+  window.eastyundeskDesktop = { platform: 'linux' } as NonNullable<Window['eastyundeskDesktop']>;
   const clear = vi.fn(async () => {});
   Object.defineProperty(navigator, 'clearAppBadge', { value: clear, configurable: true });
   await clearWebNotificationBadge();

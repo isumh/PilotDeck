@@ -1,8 +1,8 @@
 import { readLayoutItem, saveLayoutItem } from '../lib/desktopLayout';
 import { useSyncExternalStore } from 'react';
 
-const key = 'pilotdeck-settings';
-const changed = 'pilotdeck-settings-changed';
+const key = 'eastyundesk-settings';
+const changed = 'eastyundesk-settings-changed';
 export type ProjectSortOrder = 'name' | 'date';
 
 function readOrder(): ProjectSortOrder {

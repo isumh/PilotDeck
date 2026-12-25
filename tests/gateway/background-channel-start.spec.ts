@@ -4,19 +4,19 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-import { startPilotDeckServer } from "../../src/cli/pilotdeckServer.js";
+import { startEastYunDeskServer } from "../../src/cli/eastyundeskServer.js";
 import type { ChannelAdapter } from "../../src/adapters/index.js";
 import type { Gateway } from "../../src/gateway/index.js";
 
-test("startPilotDeckServer listens before a background channel finishes starting", async (t) => {
-  const pilotHome = await mkdtemp(join(tmpdir(), "pilotdeck-channel-start-"));
-  const previousPilotHome = process.env.PILOT_HOME;
-  process.env.PILOT_HOME = pilotHome;
+test("startEastYunDeskServer listens before a background channel finishes starting", async (t) => {
+  const pilotHome = await mkdtemp(join(tmpdir(), "eastyundesk-channel-start-"));
+  const previousPilotHome = process.env.EASTYUN_HOME;
+  process.env.EASTYUN_HOME = pilotHome;
   t.after(async () => {
     if (previousPilotHome === undefined) {
-      delete process.env.PILOT_HOME;
+      delete process.env.EASTYUN_HOME;
     } else {
-      process.env.PILOT_HOME = previousPilotHome;
+      process.env.EASTYUN_HOME = previousPilotHome;
     }
     await rm(pilotHome, { recursive: true, force: true });
   });
@@ -26,7 +26,7 @@ test("startPilotDeckServer listens before a background channel finishes starting
     start: async () => new Promise(() => undefined),
   };
 
-  const server = await startPilotDeckServer({
+  const server = await startEastYunDeskServer({
     gateway: {} as Gateway,
     port: 0,
     channels: [stuckChannel],
@@ -41,14 +41,14 @@ test("startPilotDeckServer listens before a background channel finishes starting
 });
 
 test("overlapping hot starts and a stop of one channel never run two instances at once", async (t) => {
-  const pilotHome = await mkdtemp(join(tmpdir(), "pilotdeck-channel-hot-start-"));
-  const previousPilotHome = process.env.PILOT_HOME;
-  process.env.PILOT_HOME = pilotHome;
+  const pilotHome = await mkdtemp(join(tmpdir(), "eastyundesk-channel-hot-start-"));
+  const previousPilotHome = process.env.EASTYUN_HOME;
+  process.env.EASTYUN_HOME = pilotHome;
   t.after(async () => {
     if (previousPilotHome === undefined) {
-      delete process.env.PILOT_HOME;
+      delete process.env.EASTYUN_HOME;
     } else {
-      process.env.PILOT_HOME = previousPilotHome;
+      process.env.EASTYUN_HOME = previousPilotHome;
     }
     await rm(pilotHome, { recursive: true, force: true });
   });
@@ -74,7 +74,7 @@ test("overlapping hot starts and a stop of one channel never run two instances a
     },
   });
 
-  const server = await startPilotDeckServer({ gateway: {} as Gateway, port: 0 });
+  const server = await startEastYunDeskServer({ gateway: {} as Gateway, port: 0 });
   t.after(async () => {
     await server.close();
   });
@@ -92,16 +92,16 @@ test("overlapping hot starts and a stop of one channel never run two instances a
 });
 
 test("Feishu webhooks follow the active adapter across hot starts and stops", async (t) => {
-  const pilotHome = await mkdtemp(join(tmpdir(), "pilotdeck-feishu-webhook-"));
-  const previousPilotHome = process.env.PILOT_HOME;
-  process.env.PILOT_HOME = pilotHome;
+  const pilotHome = await mkdtemp(join(tmpdir(), "eastyundesk-feishu-webhook-"));
+  const previousPilotHome = process.env.EASTYUN_HOME;
+  process.env.EASTYUN_HOME = pilotHome;
   t.after(async () => {
-    if (previousPilotHome === undefined) delete process.env.PILOT_HOME;
-    else process.env.PILOT_HOME = previousPilotHome;
+    if (previousPilotHome === undefined) delete process.env.EASTYUN_HOME;
+    else process.env.EASTYUN_HOME = previousPilotHome;
     await rm(pilotHome, { recursive: true, force: true });
   });
 
-  const server = await startPilotDeckServer({ gateway: {} as Gateway, port: 0 });
+  const server = await startEastYunDeskServer({ gateway: {} as Gateway, port: 0 });
   const verify = (token: string) => fetch(`${server.url}/feishu/webhook`, {
     method: "POST",
     body: JSON.stringify({ type: "url_verification", challenge: "test-challenge", token }),

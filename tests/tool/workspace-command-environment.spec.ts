@@ -14,7 +14,7 @@ import { createWriteFileTool } from "../../src/tool/builtin/writeFile.js";
 import { createReadFileTool } from "../../src/tool/builtin/readFile.js";
 import { ConcurrentToolScheduler, ToolRegistry, ToolRuntime } from "../../src/tool/index.js";
 import { resolveDefaultCommandShell } from "../../src/runtime/commandShell.js";
-import type { PilotDeckToolRuntimeContext } from "../../src/tool/protocol/types.js";
+import type { EastYunDeskToolRuntimeContext } from "../../src/tool/protocol/types.js";
 
 test("Windows literal /tmp failure diagnoses the original file and recovers through shared temp", {
   skip: process.platform !== "win32" ? "Requires real Windows Git Bash and native Python" : false,
@@ -24,7 +24,7 @@ test("Windows literal /tmp failure diagnoses the original file and recovers thro
   await mkdir(artifactRoot, { recursive: true });
   const cwd = await mkdtemp(path.join(artifactRoot, "windows-tmp-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
-  const context: PilotDeckToolRuntimeContext = {
+  const context: EastYunDeskToolRuntimeContext = {
     cwd, sessionId: "windows-tmp", turnId: "probe", permissionMode: "bypassPermissions",
     permissionContext: createDefaultPermissionContext({ cwd, mode: "bypassPermissions" }),
     resolveCommandEnv: () => prepareTurnEnvironment(process.env, cwd, "windows-tmp", "probe"),
@@ -47,7 +47,7 @@ test("Windows literal /tmp failure diagnoses the original file and recovers thro
   assert.equal(python.data?.status, "success", python.data?.error);
   const report = JSON.parse(python.data!.output.trim());
   assert.equal(await realpath(report.temp), await realpath(sessionWorkDirectory(cwd, "windows-tmp")));
-  const filename = `pilotdeck-tmp-regression-${process.pid}-${Date.now()}.json`;
+  const filename = `eastyundesk-tmp-regression-${process.pid}-${Date.now()}.json`;
   const nativeFile = path.join(gitBashTmp, filename);
   t.after(() => rm(nativeFile, { force: true }));
   const written = await createBashTool().execute({
@@ -112,7 +112,7 @@ test("AgentLoop applies the same default cwd to files and commands across turns"
       assert.equal((await permission.decide(writeTool, { file_path: "approval.json", content: "{}" }, permissionContext, "write")).type, "ask");
       assert.equal((await writeTool.checkPermissions!({ file_path: "../outside.json", content: "{}" }, permissionContext)).type, "ask");
       assert.equal((await writeTool.checkPermissions!({ file_path: ".git/config", content: "{}" }, permissionContext)).type, "deny");
-      assert.equal(context.env?.PILOTDECK_PROJECT_DIR, project);
+      assert.equal(context.env?.EASTYUNDESK_PROJECT_DIR, project);
       assert.equal((await stat(context.cwd)).isDirectory(), true);
       if (context.turnId === "first") {
         await assert.rejects(stat(sessionWorkDirectory(project, context.sessionId)), { code: "ENOENT" });
@@ -177,7 +177,7 @@ test("AgentLoop applies the same default cwd to files and commands across turns"
   }
   assert.deepEqual(observed, [expectedCwd, expectedCwd]);
   assert.deepEqual((await readdir(expectedCwd)).sort(), [
-    ".pilotdeck", "first-shell.json", "first.json", "second-shell.json", "second.json",
+    ".eastyundesk", "first-shell.json", "first.json", "second-shell.json", "second.json",
   ]);
 });
 
@@ -186,7 +186,7 @@ test("ordinary relative JSON outputs intentionally resolve at the project root",
   await mkdir(artifactRoot, { recursive: true });
   const cwd = await mkdtemp(path.join(artifactRoot, "original-cwd-repro-"));
   t.after(() => rm(cwd, { recursive: true, force: true }));
-  const context: PilotDeckToolRuntimeContext = {
+  const context: EastYunDeskToolRuntimeContext = {
     cwd, sessionId: "original-example", turnId: "fallback",
     permissionMode: "bypassPermissions",
     permissionContext: createDefaultPermissionContext({
@@ -207,7 +207,7 @@ test("ordinary relative JSON outputs intentionally resolve at the project root",
       `names = ${JSON.stringify(files)}`,
       "for name in names:",
       "    assert json.loads(pathlib.Path(name).read_text()) == {'input': 'synthetic'}",
-      "work = pathlib.Path(os.environ['PILOTDECK_WORK_DIR'])",
+      "work = pathlib.Path(os.environ['EASTYUNDESK_WORK_DIR'])",
       "assert all(not (work / name).exists() for name in names)",
       "print(json.dumps({'files_in_cwd': names, 'cwd': os.getcwd(), 'temp': tempfile.gettempdir()}))",
     ].join("\n"),
@@ -218,7 +218,7 @@ test("ordinary relative JSON outputs intentionally resolve at the project root",
   assert.deepEqual(report.files_in_cwd, files);
   assert.equal(await realpath(report.cwd), await realpath(context.cwd));
   assert.equal(await realpath(report.temp), await realpath(sessionWorkDirectory(cwd, "original-example")));
-  assert.deepEqual((await readdir(cwd)).sort(), [".pilotdeck", ...files].sort());
+  assert.deepEqual((await readdir(cwd)).sort(), [".eastyundesk", ...files].sort());
   t.diagnostic(`All ${files.length} relative JSON outputs resolve at the project root; Python reads them from the same cwd (${process.platform}).`);
 });
 
@@ -235,7 +235,7 @@ test("real Bash, Python and background jobs share cwd and a prepared temporary d
   const resolveCommandEnv = () => prepareTurnEnvironment(
     process.env, cwd, "session:example", "turn:example",
   );
-  const context: PilotDeckToolRuntimeContext = {
+  const context: EastYunDeskToolRuntimeContext = {
     cwd, sessionId: "session:example", turnId: "turn:example",
     permissionMode: "bypassPermissions",
     permissionContext: createDefaultPermissionContext({
@@ -256,7 +256,7 @@ test("real Bash, Python and background jobs share cwd and a prepared temporary d
   const python = await createExecuteCodeTool().execute({
     code: [
       "import json, os, pathlib, sys, tempfile",
-      "work = pathlib.Path(os.environ['PILOTDECK_WORK_DIR'])",
+      "work = pathlib.Path(os.environ['EASTYUNDESK_WORK_DIR'])",
       "assert json.loads((work / 'agents.json').read_text())['agents'][0]['id'] == 'example'",
       "with tempfile.NamedTemporaryFile(mode='w', delete=False) as f:",
       "    json.dump({'ok': True}, f)",
@@ -292,7 +292,7 @@ test("real Bash, Python and background jobs share cwd and a prepared temporary d
   const background = JSON.parse(waited.data!.content.trim());
   assert.equal(await realpath(background.cwd), await realpath(cwd));
   assert.equal(await realpath(background.temp), await realpath(workDir));
-  assert.deepEqual(await readdir(cwd), [".pilotdeck"]);
-  assert.equal((await readdir(workDir)).some(name => name.startsWith("pilotdeck_execute_code_")), false);
-  t.diagnostic(`Bash -> Python -> Bash JSON round trip passed; background Python shares cwd and temp; workspace root contains only .pilotdeck (${process.platform}).`);
+  assert.deepEqual(await readdir(cwd), [".eastyundesk"]);
+  assert.equal((await readdir(workDir)).some(name => name.startsWith("eastyundesk_execute_code_")), false);
+  t.diagnostic(`Bash -> Python -> Bash JSON round trip passed; background Python shares cwd and temp; workspace root contains only .eastyundesk (${process.platform}).`);
 });

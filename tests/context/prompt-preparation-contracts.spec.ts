@@ -41,7 +41,7 @@ test("custom prompts do not discover extension sections that they replace", () =
 });
 
 test("compacted contexts expose the durable transcript with custom prompts", async () => {
-  const transcriptPath = "/home/user/.pilotdeck/projects/demo/chats/session.jsonl";
+  const transcriptPath = "/home/user/.eastyundesk/projects/demo/chats/session.jsonl";
   const result = await new DefaultContextRuntime().prepareForModel(contextInput({
     transcriptPath,
     customSystemPrompt: "Custom application policy",
