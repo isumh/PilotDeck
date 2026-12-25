@@ -114,9 +114,20 @@ jobs:
       - name: Validate the release identity
         run: node apps/desktop/scripts/validate-release-identity.mjs "${{ steps.version.outputs.version }}" "${{ steps.version.outputs.release_tag }}"
 
+  # Build the Linux remote worker binaries (x64 + arm64) that electron-builder
+  # bundles into every installer. `build:runtime` calls
+  # `build-remote-worker.mjs --verify` which requires both architectures present
+  # in `resources/remote-worker/` before packaging can proceed.
+  worker:
+    name: Remote worker
+    needs: metadata
+    uses: ./.github/workflows/remote-worker.yml
+    with:
+      artifact-prefix: desktop-remote-worker
+
   build:
     name: ${{ matrix.name }}
-    needs: metadata
+    needs: [metadata, worker]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
@@ -197,6 +208,14 @@ jobs:
           EASTYUNDESK_RELEASE_DATE: ${{ needs.metadata.outputs.release_date }}
           EASTYUNDESK_RELEASE_BUILD_TIME: ${{ needs.metadata.outputs.build_time }}
         run: node apps/desktop/scripts/set-ci-version.mjs
+
+      # Download the prebuilt remote worker binaries (x64 + arm64) produced by
+      # the `worker` job. `build:runtime` verifies their presence and checksums.
+      - name: Download remote worker
+        uses: actions/download-artifact@v8
+        with:
+          name: desktop-remote-worker
+          path: resources/remote-worker
 
       # The packaging scripts run `build:runtime` (root build + desktop-flagged
       # UI build) and then electron-builder with the repository's own config.

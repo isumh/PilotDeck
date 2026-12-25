@@ -30,7 +30,7 @@ for (const scenario of ['create', 'retry completion', 'skip']) {
       } else if (pathname === '/api/projects') body = created ? [general, project] : [general];
       else if (pathname === '/api/config/provider') body = { exists: false, provider: null };
       else if (pathname === '/api/config/models') body = { models: [{ id: 'qwen3.8-27b' }] };
-      else if (pathname === '/api/config/test-connections') body = { status: 'passed', models: [{ modelId: 'qwen3.8-27b', imageInput: 'supported' }] };
+      else if (pathname === '/api/config/test-connections') body = { status: 'passed', testId: 'fixture-test', models: [{ modelId: 'qwen3.8-27b', imageInput: 'supported' }] };
       else if (pathname === '/api/config') body = { config: {}, raw: '', exists: false, success: true };
       else if (pathname === '/api/v1/providers') body = { providers: [{ id: 'yna-llm', displayName: '东云 LLM (Yna LLM)', requiresApiKey: false }] };
       else if (pathname.includes('sessions')) body = { sessions: [], total: 0, hasMore: false };
@@ -46,8 +46,10 @@ for (const scenario of ['create', 'retry completion', 'skip']) {
     await page.getByRole('button', { name: 'Start setup', exact: true }).click();
     // Language step: continue to connection
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    // Connection step: built-in yna-llm provider is pre-selected; select model, test connection, then continue
-    await page.getByRole('button', { name: 'qwen3.8-27b', exact: true }).click();
+    // Connection step: built-in yna-llm provider is pre-selected and its
+    // default model qwen3.8-27b is auto-selected. Wait for the selected model
+    // row to appear, then test the connection (mocked to pass immediately).
+    await expect(page.locator('.selected-model-name')).toContainText('qwen3.8-27b');
     await page.locator('.selected-model-test-button').click();
     await expect(page.locator('.selected-model-status.success')).toBeVisible();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
@@ -85,7 +87,7 @@ test('first-run setup follows system appearance through model testing and worksp
     '/api/v1/providers': { providers: [{ id: 'yna-llm', displayName: '东云 LLM (Yna LLM)', requiresApiKey: false }] },
     '/api/config/provider': { exists: false, provider: null },
     '/api/config/models': { models: [{ id: 'qwen3.8-27b' }] },
-    '/api/config/test-connections': { status: 'passed', models: [{ modelId: 'qwen3.8-27b', imageInput: 'supported' }] },
+    '/api/config/test-connections': { status: 'passed', testId: 'fixture-test', models: [{ modelId: 'qwen3.8-27b', imageInput: 'supported' }] },
     '/api/config': { config: {}, raw: '', exists: false, success: true },
   };
   await context.route('**/api/**', route => route.fulfill({ json: responses[new URL(route.request().url()).pathname] ?? {} }));
@@ -104,17 +106,13 @@ test('first-run setup follows system appearance through model testing and worksp
   await expect(page.locator('.setup-sidebar h2')).toHaveCSS('color', await token(page, '--pd-sidebar-ink'));
   await checkText('.page-intro h1', '.intro-copy', '.language-fieldset legend', '.language-option:not(.selected) strong', '.language-option.selected small');
 
-  // Language step → Connection step (built-in yna-llm provider pre-selected)
+  // Language step → Connection step (built-in yna-llm provider pre-selected,
+  // default model qwen3.8-27b auto-selected).
   await page.getByRole('button', { name: 'Start setup' }).click();
   await expect(page.locator('.connection-form')).toHaveCSS('background-color', elevated);
-  await checkText('.select-control', '.model-id-section-label', '.model-chip-label');
-  await page.getByRole('button', { name: 'qwen3.8-27b', exact: true }).click();
-  await checkText('.selected-model-name', '.selected-model-test-button');
+  await checkText('.select-control', '.model-id-section-label', '.selected-model-name');
   await page.locator('.selected-model-test-button').click();
-  await expect(page.getByRole('dialog')).toHaveCSS('background-color', elevated);
-  await checkText('.image-capability-model', '.image-capability-choice');
-  await page.locator('.image-capability-cancel').click();
-  await checkText('.selected-model-status.success', '.connection-failure-reason');
+  await expect(page.locator('.selected-model-status.success')).toBeVisible();
   await next.click();
 
   // Workspace step

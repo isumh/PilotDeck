@@ -24,7 +24,7 @@ COPY ui/scripts/ ui/scripts/
 # before the lockfile/workspace config is updated.
 RUN npm install -g pnpm@10.32.1 \
     && pnpm --version \
-    && HUSKY=0 pnpm install --frozen-lockfile --filter eastyundesk --filter eastyundesk-ui
+    && HUSKY=0 pnpm install --frozen-lockfile --filter eastyun-desk --filter eastyun-desk-ui
 
 # Copy all source files
 COPY src/ src/

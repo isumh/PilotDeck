@@ -29,7 +29,7 @@ jobs:
           node-version: 22.23.1
           cache: pnpm
       - name: Install Gateway test dependencies
-        run: pnpm install --frozen-lockfile --filter eastyundesk...
+        run: pnpm install --frozen-lockfile --filter eastyun-desk...
       - run: node scripts/build-remote-worker.mjs ${{ matrix.arch }}
       - name: Test packaged Worker and Gateway integration
         env:
