@@ -24,7 +24,7 @@ const productionPaths = [
   ".github/workflows/desktop-package-windows.yml",
   ".github/workflows/desktop-build.yml", ".github/workflows/desktop-windows.yml",
   ".github/workflows/desktop-linux.yml", ".github/workflows/desktop-macos.yml",
-  ".github/workflows/release.yml", ".github/workflows/release-retry.yml",
+  ".github/workflows/build-installer.yml",
 ];
 
 const shouldBuild = process.env.FORCE_RELEASE === "true"

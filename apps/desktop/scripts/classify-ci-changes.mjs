@@ -34,7 +34,7 @@ function nativeTargets(file) {
     if (path === 'scripts/verify-differential-update.cjs') return ['macos', 'windows'];
     return platforms;
   }
-  if (/^(packages\/|resources\/|skills\/|scripts\/|\.github\/workflows\/(remote-worker\.yml$|desktop-|release(?:-retry)?\.yml$))/.test(file)
+  if (/^(packages\/|resources\/|skills\/|scripts\/|\.github\/workflows\/(remote-worker\.yml$|desktop-|build-installer\.yml$))/.test(file)
     || dependencyInput(file)
     || /^ui\/(vite\.config\.|shared\/releaseArtifacts\.|server\/(supervisedBootstrap|webRuntimeSupervisor|services\/(runtimeCoordination|computerUse|updateRuntime)))/.test(file)) return platforms;
   return [];

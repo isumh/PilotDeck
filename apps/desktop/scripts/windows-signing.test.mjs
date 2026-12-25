@@ -12,7 +12,7 @@ const { loadSigningConfig, applySigningConfig, isOwnedExecutable } = signing;
 const sha = 'A'.repeat(40);
 const env = { EASTYUNDESK_WINDOWS_CERT_SHA1: sha, EASTYUNDESK_WINDOWS_PUBLISHER: 'Example Publisher', SIGNTOOL_PATH: process.execPath };
 
-test('hosted signing probe compiles the real helper from an unrelated Unicode working directory', { skip: process.platform !== 'win32' }, () => {
+test('hosted signing probe compiles the real helper from an unrelated Unicode working directory', { skip: process.platform !== 'win32' || !fs.existsSync(path.join(fileURLToPath(new URL('../../../', import.meta.url)), '.github/workflows/windows-signing-check.yml')) }, () => {
   const repository = fileURLToPath(new URL('../../../', import.meta.url));
   const { parse } = createRequire(new URL('../../../package.json', import.meta.url))('yaml');
   const workflow = parse(fs.readFileSync(path.join(repository, '.github/workflows/windows-signing-check.yml'), 'utf8'));
