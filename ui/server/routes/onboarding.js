@@ -3,6 +3,7 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { constants as fsConstants, promises as fs } from 'fs';
 import path from 'path';
 import { configRevision, readEastYunDeskConfigFile, withEastYunDeskConfigWrite, writeEastYunDeskConfig } from '../services/eastyundeskConfig.js';
+import { BUILTIN_PROVIDER_ID } from '../services/builtinProvider.js';
 import { reloadEastYunDeskConfig } from '../services/eastyundeskConfigReloader.js';
 import { suppressNextWatchEvent } from '../services/eastyundeskConfigWatcher.js';
 import { probeModelConnection } from '../services/modelConnectionProbe.js';
@@ -271,7 +272,7 @@ router.get('/providers', (_req, res) => {
         protocol: preset.protocol,
         endpoint: preset.endpoint,
         logoUrl: item.logoUrl,
-        requiresApiKey: item.id !== 'ollama',
+        requiresApiKey: item.id !== 'ollama' && item.id !== BUILTIN_PROVIDER_ID,
       };
     }),
   });
