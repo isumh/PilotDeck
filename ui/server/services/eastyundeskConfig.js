@@ -293,8 +293,9 @@ export function resolveModel(config, ref, options = {}) {
 
 // ─── Validation ──────────────────────────────────────────────────────────────
 
-function allowsMissingApiKey(providerId) {
-  return providerId === 'ollama' || providerId === 'yna-llm';
+export function allowsMissingApiKey(providerId) {
+  const normalized = String(providerId ?? '').toLowerCase();
+  return normalized === 'ollama' || normalized === BUILTIN_PROVIDER_ID;
 }
 
 function validateProvider(id, provider, errors) {

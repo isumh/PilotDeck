@@ -8,6 +8,7 @@ import {
   resolveConfiguredProviderUrl,
   resolveModel,
   validateEastYunDeskConfig,
+  allowsMissingApiKey,
 } from './eastyundeskConfig.js';
 
 const BOOTSTRAP_PLACEHOLDER_PROVIDER = '_placeholder';
@@ -129,7 +130,7 @@ export function evaluateModelConfigurationState(record, options = {}) {
   }
 
   if (
-    selected.providerId !== 'ollama'
+    !allowsMissingApiKey(selected.providerId)
     && !resolveConfiguredProviderApiKey(selected.providerId, selected.provider, options.env)
   ) {
     return needsConfiguration(record, 'missing_credential');

@@ -25,7 +25,7 @@ vi.mock('../../../utils/api', () => ({
 
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const session = { token: 'test-session-token', user: { username: 'owner' } };
-const configured = { configuration: { state: 'ready', modelRef: 'test/model' }, gateway: { state: 'unmanaged' } };
+const configured = { configuration: { state: 'ready', modelRef: 'test/model' }, gateway: { state: 'unmanaged' }, hasCompletedOnboarding: true };
 
 async function mount() {
   const i18n = await createTestI18n();

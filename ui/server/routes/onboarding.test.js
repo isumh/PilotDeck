@@ -472,6 +472,10 @@ async function createOnboardingApp(overrides = {}) {
     readEastYunDeskConfigFile: vi.fn(() => ({ config, raw: 'test-config' })),
     withEastYunDeskConfigWrite: vi.fn(async (operation) => operation()),
     writeEastYunDeskConfig,
+    allowsMissingApiKey: (providerId) => {
+      const normalized = String(providerId ?? '').toLowerCase();
+      return normalized === 'ollama' || normalized === 'yna-llm';
+    },
   }));
   vi.doMock('../services/eastyundeskConfigReloader.js', () => ({ reloadEastYunDeskConfig: vi.fn(async () => undefined) }));
   vi.doMock('../services/eastyundeskConfigWatcher.js', () => ({ suppressNextWatchEvent: vi.fn() }));

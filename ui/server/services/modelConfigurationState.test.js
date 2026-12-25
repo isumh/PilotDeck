@@ -171,6 +171,23 @@ describe('model configuration state', () => {
       env: {},
       validateGateway: false,
     })).toMatchObject({ state: 'ready', modelRef: 'ollama/qwen3:0.6b' });
+
+    const ynaLlm = {
+      agent: { model: 'yna-llm/qwen3.8-27b' },
+      model: {
+        providers: {
+          'yna-llm': {
+            protocol: 'openai',
+            url: 'http://ai-gw.ceairyn.com/v1',
+            models: { 'qwen3.8-27b': {} },
+          },
+        },
+      },
+    };
+    expect(evaluateModelConfigurationState(record(ynaLlm), {
+      env: {},
+      validateGateway: false,
+    })).toMatchObject({ state: 'ready', modelRef: 'yna-llm/qwen3.8-27b' });
   });
 
   it('reports broken model references as invalid configuration', () => {

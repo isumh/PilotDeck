@@ -1,5 +1,7 @@
 import type { ProviderCatalog } from "./types.js";
 
+export const BUILTIN_PROVIDER_ID = "yna-llm";
+
 export const PROVIDER_CATALOG: ProviderCatalog = {
 
   // ── EastYunDesk built-in provider ───────────────────────────────────────

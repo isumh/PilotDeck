@@ -18,7 +18,7 @@ import {
   isInputModality,
   type MultimodalConstraints,
 } from "../protocol/multimodal.js";
-import { lookupCatalogModel, lookupCatalogProvider } from "../catalog/index.js";
+import { lookupCatalogModel, lookupCatalogProvider, BUILTIN_PROVIDER_ID } from "../catalog/index.js";
 import { resolveApiKey, type CredentialEnv } from "./resolveCredentials.js";
 import {
   resolveCatalogProviderApiKeyEnvVar,
@@ -152,8 +152,8 @@ function resolveProviderApiKey(
   env?: CredentialEnv,
   catalogEnvVar?: string,
 ): string {
-  if (providerId === "ollama" && value === undefined) {
-    return "ollama";
+  if ((providerId === "ollama" || providerId === BUILTIN_PROVIDER_ID) && value === undefined) {
+    return providerId === "ollama" ? "ollama" : BUILTIN_PROVIDER_ID;
   }
   const hasBlankString = typeof value === "string" && value.trim().length === 0;
   const hasConfigValue = value !== undefined && value !== null && !hasBlankString;

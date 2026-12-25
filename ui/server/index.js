@@ -151,6 +151,7 @@ import {
 } from './services/spreadsheetPreview.js';
 import { startEastYunDeskConfigWatcher, stopEastYunDeskConfigWatcher } from './services/eastyundeskConfigWatcher.js';
 import { ensureDefaultEastYunDeskConfigFile } from './services/eastyundeskConfig.js';
+import { getModelConfigurationState } from './services/modelConfigurationState.js';
 import { getAlwaysOnDashboardEvents } from './services/always-on-events.js';
 import agentRoutes from './routes/agent.js';
 import updateRoutes from './routes/update.js';
@@ -3856,8 +3857,20 @@ async function startServer() {
                     // (vim, Cursor, another process) trigger a validate+reload and push
                     // a "config:reloaded" event to every connected WebSocket client.
                     // §6: seed the built-in yna-llm provider before the watcher starts.
+                    // When the file already existed and the configuration is ready,
+                    // backfill has_completed_onboarding so existing installs do not
+                    // re-trigger the first-run wizard.
                     try {
-                        await ensureDefaultEastYunDeskConfigFile();
+                        const configExistedBefore = !(await ensureDefaultEastYunDeskConfigFile());
+                        if (configExistedBefore) {
+                            const configuration = getModelConfigurationState();
+                            if (configuration.state === 'ready' || configuration.state === 'empty') {
+                                const existingUser = userDb.getFirstUser?.();
+                                if (existingUser?.id && !userDb.hasCompletedOnboarding(existingUser.id)) {
+                                    userDb.completeOnboarding(existingUser.id);
+                                }
+                            }
+                        }
                     } catch (ensureError) {
                         console.error('[Config] Failed to seed default config:', ensureError instanceof Error ? ensureError.message : String(ensureError));
                     }

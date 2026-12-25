@@ -35,6 +35,7 @@ function authValue(overrides = {}) {
     user: { username: 'local' },
     isLoading: false,
     needsSetup: false,
+    hasCompletedOnboarding: true,
     modelConfiguration: readyConfiguration,
     gatewayRuntime: { state: 'ready' },
     refreshOnboardingStatus: vi.fn(),

@@ -13,6 +13,7 @@ describe('user onboarding status route', () => {
   it('treats Ollama providers without an API key as completed onboarding', async () => {
     const { request } = await createUserApp({
       exists: true,
+      hasCompletedOnboarding: true,
       config: {
         agent: { model: 'ollama/qwen3:0.6b' },
         model: {
@@ -67,6 +68,7 @@ describe('user onboarding status route', () => {
     vi.stubEnv('OPENAI_API_KEY', 'sk-from-env');
     const { request } = await createUserApp({
       exists: true,
+      hasCompletedOnboarding: true,
       config: {
         agent: { model: 'openai/gpt-4.1-mini' },
         model: {
@@ -117,7 +119,7 @@ describe('user onboarding status route', () => {
   });
 
   it('accepts a ready configuration even when Gateway is managed elsewhere', async () => {
-    const { request } = await createUserApp({
+    const { request, completeOnboarding } = await createUserApp({
       exists: true,
       config: {
         agent: { model: 'ollama/qwen3:0.6b' },
@@ -140,14 +142,19 @@ describe('user onboarding status route', () => {
       configuration: { state: 'ready' },
       gateway: { state: 'unmanaged' },
     });
+    expect(completeOnboarding).toHaveBeenCalledWith(1);
   });
 });
 
 async function createUserApp(record) {
+  const completeOnboarding = vi.fn();
+  const hasCompletedOnboarding = vi.fn(() => record?.hasCompletedOnboarding ?? false);
   vi.doMock('../database/db.js', () => ({
     userDb: {
       getGitConfig: vi.fn(),
       updateGitConfig: vi.fn(),
+      completeOnboarding,
+      hasCompletedOnboarding,
     },
   }));
   vi.doMock('../middleware/auth.js', () => ({
@@ -171,6 +178,8 @@ async function createUserApp(record) {
 
   return {
     request: (path, init) => requestBodyJson(app, path, init),
+    completeOnboarding,
+    hasCompletedOnboarding,
   };
 }
 
