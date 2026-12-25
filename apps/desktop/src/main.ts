@@ -1025,7 +1025,23 @@ async function killProcessTree(child: ChildProcess): Promise<void> {
 }
 
 let updateController: ReturnType<typeof createUpdateController> | null = null;
+
+/** §7: auto-update is disabled on the EastYunDesk fork. */
+const UPDATES_ENABLED = false;
+
+/** Inert update controller returned when UPDATES_ENABLED is false. */
+const disabledUpdates = {
+  check: async () => ({ current: { version: app.getVersion() }, latest: null, hasUpdate: false, canDownload: false }),
+  status: () => ({ state: "idle" as const, progress: 0 }),
+  start: () => ({ state: "idle" as const, progress: 0 }),
+  cancel: () => ({ state: "idle" as const, progress: 0 }),
+  pause: () => ({ state: "idle" as const, progress: 0 }),
+  resume: () => ({ state: "idle" as const, progress: 0 }),
+  wait: async () => undefined,
+};
+
 function getUpdateController() {
+  if (!UPDATES_ENABLED) return disabledUpdates;
   if (updateController) return updateController;
   // Node bundled with Electron supports require(ESM). Reuse the same release
   // discovery module as Web, from the packaged runtime outside app.asar.

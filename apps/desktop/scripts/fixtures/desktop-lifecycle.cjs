@@ -237,24 +237,15 @@ if (process.argv.includes('--tray-second-instance')) {
       return;
     }
     if (scenario === 'update' || scenario === 'update-recovery') {
-      await window.webContents.executeJavaScript('window.eastyundeskDesktop.getUpdateStatus()');
-      assert.ok(updateOptions);
-      await updateOptions.prepareToInstall();
-      assert.equal(alive(runtimePid), false);
-      if (scenario === 'update') {
-        completedAssertions = true;
-        app.quit();
-        assert.equal(dialogs.length, 0, 'updater quit does not prompt again');
-        return;
-      }
-      await updateOptions.recoverRuntime();
-      await until(() => Number(fs.readFileSync(process.env.EASTYUNDESK_TRAY_TEST_PID, 'utf8')) !== runtimePid, 'failed install restarts runtime');
-      runtimePid = Number(fs.readFileSync(process.env.EASTYUNDESK_TRAY_TEST_PID, 'utf8'));
-      await until(() => !window.webContents.isLoading(), 'recovered UI loads');
-      app.quit();
-      await until(() => dialogs.length === 1, 'user quit protection restored after failed install');
+      // §7: auto-update is disabled; assert the update IPC is inert.
+      const status = await window.webContents.executeJavaScript('window.eastyundeskDesktop.getUpdateStatus()');
+      assert.equal(status.state, 'idle', 'disabled update controller reports idle');
+      assert.equal(status.progress, 0, 'disabled update controller reports zero progress');
+      const checkResult = await window.webContents.executeJavaScript('window.eastyundeskDesktop.checkUpdates()');
+      assert.equal(checkResult.hasUpdate, false, 'disabled update controller reports no update');
+      assert.equal(checkResult.canDownload, false, 'disabled update controller reports no download');
       completedAssertions = true;
-      dialogs[0].resolve({ response: 1 });
+      app.quit();
       return;
     }
     if (scenario === 'stop-failure') {
