@@ -28,7 +28,7 @@ test('application PR suites honor selected boundaries while main and manual runs
     assert.equal(evaluate(job, 'push', {}), true);
   }
   assert.equal(web.jobs.web['runs-on'], 'ubuntu-24.04');
-  assert.deepEqual(web.on.push.branches, ['main']);
+  assert.deepEqual(web.on.push.branches, ['main', 'feature/requirement-*']);
   assert.equal(web.concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}");
   for (const step of web.jobs.web.steps.filter(step => step.run?.includes('exec playwright'))) {
     assert.equal(evaluate(step, 'pull_request', { browser: 'false' }), false);
