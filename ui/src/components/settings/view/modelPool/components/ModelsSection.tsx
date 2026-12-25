@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  BUILTIN_PROVIDER_ID,
   findCatalogProviderById,
   type CatalogProvider,
 } from "../../../../../shared/catalogProviders";
@@ -58,6 +59,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
       : ids,
     [ids, pendingProvider],
   );
+  const hasBuiltinProvider = allIds.includes(BUILTIN_PROVIDER_ID);
 
   // A save may change the provider ID or turn a draft into a saved provider.
   // Keep its editor/modal alive; reset only when selecting a different provider.
@@ -233,6 +235,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
             type="button"
             aria-label={t("eastyunDeskConfig.panels.models.addProvider")}
             onClick={() => setPickerOpen(true)}
+            disabled={hasBuiltinProvider}
           >
             <PlusIcon size={17} />
             {t("eastyunDeskConfig.panels.models.addProviderShort")}

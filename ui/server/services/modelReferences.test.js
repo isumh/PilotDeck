@@ -211,4 +211,11 @@ describe('planModelRemoval', () => {
     expect(planModelRemoval(reportedConfig(), { providerId: 'nope' }).blocked?.code).toBe('NOT_FOUND');
     expect(planModelRemoval(reportedConfig(), { providerId: 'HX API', modelId: 'nope' }).blocked?.code).toBe('NOT_FOUND');
   });
+
+  it('rejects deletion of the built-in yna-llm provider', () => {
+    const config = { model: { providers: { 'yna-llm': { models: { 'qwen3.8-27b': {} } } } } };
+    const plan = planModelRemoval(config, { providerId: 'yna-llm' });
+    expect(plan.blocked?.code).toBe('BUILTIN_PROVIDER_PROTECTED');
+    expect(plan.config).toBeNull();
+  });
 });
