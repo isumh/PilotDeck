@@ -30,6 +30,7 @@ for (const scenario of ['create', 'retry completion', 'skip']) {
       } else if (pathname === '/api/projects') body = created ? [general, project] : [general];
       else if (pathname === '/api/config/provider') body = { exists: false, provider: null };
       else if (pathname === '/api/config/models') body = { models: [{ id: 'qwen3.8-27b' }] };
+      else if (pathname === '/api/config/test-connections') body = { status: 'passed', models: [{ modelId: 'qwen3.8-27b', imageInput: 'supported' }] };
       else if (pathname === '/api/config') body = { config: {}, raw: '', exists: false, success: true };
       else if (pathname === '/api/v1/providers') body = { providers: [{ id: 'yna-llm', displayName: '东云 LLM (Yna LLM)', requiresApiKey: false }] };
       else if (pathname.includes('sessions')) body = { sessions: [], total: 0, hasMore: false };
@@ -45,8 +46,10 @@ for (const scenario of ['create', 'retry completion', 'skip']) {
     await page.getByRole('button', { name: 'Start setup', exact: true }).click();
     // Language step: continue to connection
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    // Connection step: built-in yna-llm provider is pre-selected; select model and continue
+    // Connection step: built-in yna-llm provider is pre-selected; select model, test connection, then continue
     await page.getByRole('button', { name: 'qwen3.8-27b', exact: true }).click();
+    await page.locator('.selected-model-test-button').click();
+    await expect(page.locator('.selected-model-status.success')).toBeVisible();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Create your workspace', exact: true })).toBeVisible();
     if (scenario === 'skip') {

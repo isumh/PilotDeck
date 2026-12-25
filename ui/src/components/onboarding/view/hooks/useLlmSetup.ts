@@ -83,6 +83,7 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
     && (!selectedProviderRequiresApiKey || hasUsableApiKey(apiKey) || hasEnvironmentApiKeyFallback)
     && effectiveModelIds.length > 0,
   );
+  const connectionTestPassed = Object.values(modelTests).some(test => test.status === 'success');
 
   const resetTest = useCallback(() => {
     testGenerationRef.current += 1;
@@ -583,6 +584,7 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
     apiKeyInputRequired,
     canFetchModels,
     canContinue,
+    connectionTestPassed,
     manualModelIds,
     setModelIds,
     selectModelId,

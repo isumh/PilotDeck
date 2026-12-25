@@ -100,7 +100,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             <LanguageStep onContinue={goNext} />
           )}
           {currentStep === 'connection' && (
-            <ConnectionStep llm={llm} onBack={goBack} onContinue={handleConnectionContinue} />
+            <ConnectionStep llm={llm} onBack={goBack} onContinue={handleConnectionContinue} requirePassedTest />
           )}
           {currentStep === 'workspace' && (
             <WorkspaceStep

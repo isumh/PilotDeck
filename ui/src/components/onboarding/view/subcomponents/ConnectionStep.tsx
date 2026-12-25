@@ -23,6 +23,7 @@ type ConnectionStepProps = {
   llm: LlmSetupController;
   onBack: () => void;
   onContinue: () => void | Promise<void>;
+  requirePassedTest?: boolean;
 };
 
 type ModelChipProps = {
@@ -133,7 +134,7 @@ function SelectedModelRow({
   );
 }
 
-export default function ConnectionStep({ llm, onBack, onContinue }: ConnectionStepProps) {
+export default function ConnectionStep({ llm, onBack, onContinue, requirePassedTest = false }: ConnectionStepProps) {
   const { t } = useTranslation('onboarding');
   const [showApiKey, setShowApiKey] = useState(false);
   const [extraAvailableIds, setExtraAvailableIds] = useState<string[]>([]);
@@ -451,7 +452,7 @@ export default function ConnectionStep({ llm, onBack, onContinue }: ConnectionSt
       <FooterActions
         backLabel={t('actions.back')}
         nextLabel={t('actions.next')}
-        nextDisabled={!llm.canContinue}
+        nextDisabled={!llm.canContinue || (requirePassedTest && !llm.connectionTestPassed)}
         nextBusy={llm.saving}
         onBack={onBack}
         onNext={() => {

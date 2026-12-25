@@ -676,6 +676,12 @@
   background: var(--pd-button-hover, var(--brand-strong));
 }
 
+:where(.eastyundesk-settings-app) .add-provider-rail-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 :where(.eastyundesk-settings-app) .provider-search {
   display: flex;
   align-items: center;
@@ -925,6 +931,11 @@
 
 :where(.eastyundesk-settings-app) .button.destructive-outline:hover {
   background: var(--pd-neutral-soft, rgb(248, 248, 252));
+}
+
+:where(.eastyundesk-settings-app) .button.destructive-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 :where(.eastyundesk-settings-app) .detail-scroll {

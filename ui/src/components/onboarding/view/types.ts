@@ -49,6 +49,7 @@ export type LlmSetupController = {
   apiKeyInputRequired: boolean;
   canFetchModels: boolean;
   canContinue: boolean;
+  connectionTestPassed: boolean;
   manualModelIds: string[];
   setModelIds: (value: string[] | ((current: string[]) => string[])) => void;
   selectModelId: (modelId: string) => void;
