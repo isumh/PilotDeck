@@ -1031,7 +1031,7 @@ const UPDATES_ENABLED = false;
 
 /** Inert update controller returned when UPDATES_ENABLED is false. */
 const disabledUpdates = {
-  check: async () => ({ current: { version: app.getVersion() }, latest: null, hasUpdate: false, canDownload: false }),
+  check: async () => ({ current: { version: app.getVersion() }, latest: null, hasUpdate: false, canDownload: false, checkUnavailable: false, reason: null }),
   status: () => ({ state: "idle" as const, progress: 0 }),
   start: () => ({ state: "idle" as const, progress: 0 }),
   cancel: () => ({ state: "idle" as const, progress: 0 }),
