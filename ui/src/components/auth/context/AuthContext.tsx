@@ -76,7 +76,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (payload?.configuration) {
         setModelConfiguration(payload.configuration);
         setGatewayRuntime(payload.gateway ?? { state: 'unmanaged' });
-        setHasCompletedOnboarding(Boolean(payload.hasCompletedOnboarding));
+        // Older UI servers (rolling upgrades) may omit hasCompletedOnboarding.
+        // When configuration.state === 'ready' the server has already validated
+        // the model, so treat that as completed unless the server explicitly
+        // reports otherwise.
+        setHasCompletedOnboarding(
+          payload.hasCompletedOnboarding === undefined
+            ? payload.configuration.state === 'ready'
+            : Boolean(payload.hasCompletedOnboarding),
+        );
         return;
       }
 

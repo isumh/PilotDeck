@@ -49,6 +49,7 @@ export async function installEditorFixture(page, baseURL) {
     } };
     else if (pathname.includes('onboarding-status')) body = {
       configuration: { state: 'ready', modelRef: 'fixture/model', revision: '' }, gateway: { state: 'ready' },
+      hasCompletedOnboarding: true,
     };
     else if (pathname === '/api/projects') body = [project];
     else if (pathname === `/api/projects/${projectName}/files`) body = ['first.ts', 'second.ts', 'sample.pdf']

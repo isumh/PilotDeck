@@ -132,4 +132,28 @@ describe('AuthContext model configuration state', () => {
       expect(mocks.runtimeStatus).toHaveBeenCalledTimes(2);
     }, { timeout: 2_000 });
   });
+
+  it('treats a ready configuration without hasCompletedOnboarding as completed (rolling upgrade compatibility)', async () => {
+    // Older UI servers return { configuration: { state: 'ready' } } without
+    // the hasCompletedOnboarding flag. A ready model means onboarding is done,
+    // so ProtectedRoute must not bounce back to the onboarding wizard.
+    mocks.onboardingStatus.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        configuration: { state: 'ready', modelRef: 'yna-llm/qwen3.8-27b', configPath: null, revision: '' },
+        gateway: { state: 'ready' },
+      }),
+    });
+
+    function OnboardingProbe() {
+      const { hasCompletedOnboarding, modelConfiguration } = useAuth();
+      return <div>{hasCompletedOnboarding ? 'completed' : 'pending'}:{modelConfiguration.state}</div>;
+    }
+
+    render(<AuthProvider><OnboardingProbe /></AuthProvider>);
+
+    await waitFor(() => {
+      expect(screen.getByText('completed:ready')).toBeTruthy();
+    });
+  });
 });
