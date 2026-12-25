@@ -23,7 +23,7 @@ let checks = 0;
 let menuRequests = [];
 const openedDirectories = [];
 let captionMenu;
-let aboutDialogs = [], copiedVersion = '', openedWebsite = '';
+let aboutDialogs = [], copiedVersion = '';
 function menuTemplate() {
   return buildApplicationMenu(process.platform, appearance.language, undefined, {
     state, dispatch: command => { if (commandEnabled(command, state)) window.webContents.send('eastyundesk:command', command); },
@@ -32,7 +32,7 @@ function menuTemplate() {
         metadata: { version: '2026.930.0-test', buildTime: '2026-09-30T04:00:00Z', commitSha: 'abc123fixture' },
         platform: process.platform, arch: process.arch, osRelease: os.release(), versions: process.versions }, {
         showDialog: async options => { aboutDialogs.push(options); return { response: global.aboutResponse || 0 }; },
-        copy: text => { copiedVersion = text; }, openWebsite: async url => { openedWebsite = url; },
+        copy: text => { copiedVersion = text; },
       });
     },
   });
@@ -97,7 +97,7 @@ nativeTheme.on('updated', publish);
 global.chromeTest = { loaded: () => loaded, state: () => state, checks: () => checks, menuRequests: () => menuRequests,
   hideMain: () => window.hide(), mainVisible: () => window.isVisible(),
   refreshMenu: refresh, openedDirectories: () => openedDirectories,
-  about: () => ({ dialogs: aboutDialogs, copiedVersion, openedWebsite }) };
+  about: () => ({ dialogs: aboutDialogs, copiedVersion }) };
 app.whenReady().then(async () => {
   nativeTheme.themeSource = 'dark';
   window = new BrowserWindow({ ...windowChromeOptions(process.platform, true), show: true, width: 1320, height: 900,

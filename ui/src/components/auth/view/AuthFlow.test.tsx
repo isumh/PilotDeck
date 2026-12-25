@@ -66,7 +66,7 @@ describe('active authentication entry points', () => {
     mocks.onboardingStatus.mockImplementation(async () => response({ configuration: { state: 'needs_configuration' } }));
     await mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Start setup' }));
-    expect(screen.getByRole('heading', { name: 'Choose your model provider' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Welcome to EastYunDesk' })).toBeTruthy();
     expect(screen.queryByLabelText('Password')).toBeNull();
     expect(mocks.register).not.toHaveBeenCalled();
   });

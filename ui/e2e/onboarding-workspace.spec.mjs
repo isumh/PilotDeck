@@ -3,7 +3,7 @@ import { readable, token } from './theme-assertions.mjs';
 
 test.use({ serviceWorkers: 'block' });
 
-for (const scenario of ['create', 'clone', 'retry completion', 'skip']) {
+for (const scenario of ['create', 'retry completion', 'skip']) {
   test(`onboarding opens the selected workspace: ${scenario}`, async ({ page, context }) => {
     const project = { name: 'onboarding space-项目', displayName: 'New workspace', fullPath: '/fixture/new-workspace', sessions: [] };
     const general = { name: 'general', displayName: 'General conversation', fullPath: '/fixture/general', sessions: [] };
@@ -23,21 +23,15 @@ for (const scenario of ['create', 'clone', 'retry completion', 'skip']) {
         if (scenario === 'retry completion' && completions === 1) {
           status = 503; body = { error: 'Please retry completion' };
         } else completed = true;
-      } else if (pathname === '/api/projects/create-workspace' || pathname === '/api/projects/clone-progress') {
+      } else if (pathname === '/api/projects/create-workspace') {
         creations++; created = true;
-        if (pathname.endsWith('clone-progress')) {
-          expect(url.searchParams.get('path')).toBe('/fixture/new-workspace');
-          expect(url.searchParams.get('githubUrl')).toBe('https://github.com/example/demo.git');
-          await route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify({ type: 'complete', project })}\n\n` });
-          return;
-        }
         expect(route.request().postDataJSON()).toMatchObject({ path: '/fixture/new-workspace', workspaceType: 'new' });
         body = { project };
       } else if (pathname === '/api/projects') body = created ? [general, project] : [general];
       else if (pathname === '/api/config/provider') body = { exists: false, provider: null };
-      else if (pathname === '/api/config/models') body = { models: [{ id: 'fixture-model' }] };
+      else if (pathname === '/api/config/models') body = { models: [{ id: 'qwen3.8-27b' }] };
       else if (pathname === '/api/config') body = { config: {}, raw: '', exists: false, success: true };
-      else if (pathname === '/api/v1/providers') body = { providers: [{ id: 'ollama', displayName: 'Ollama', requiresApiKey: false }] };
+      else if (pathname === '/api/v1/providers') body = { providers: [{ id: 'yna-llm', displayName: '东云 LLM (Yna LLM)', requiresApiKey: false }] };
       else if (pathname.includes('sessions')) body = { sessions: [], total: 0, hasMore: false };
       else if (pathname.includes('credentials')) body = { credentials: [] };
       else if (pathname.includes('providers') || pathname.includes('models')) body = { providers: [], models: [] };
@@ -49,16 +43,16 @@ for (const scenario of ['create', 'clone', 'retry completion', 'skip']) {
     // Replace a previous workspace selection when onboarding finishes.
     await page.goto('/p/general');
     await page.getByRole('button', { name: 'Start setup', exact: true }).click();
-    await page.getByRole('button', { name: 'Ollama', exact: true }).click();
+    // Language step: continue to connection
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await page.getByRole('button', { name: 'fixture-model', exact: true }).click();
+    // Connection step: built-in yna-llm provider is pre-selected; select model and continue
+    await page.getByRole('button', { name: 'qwen3.8-27b', exact: true }).click();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Create your workspace', exact: true })).toBeVisible();
     if (scenario === 'skip') {
       await page.getByRole('button', { name: 'Start chatting', exact: true }).click();
     } else {
       await page.getByRole('textbox', { name: /^Workspace / }).fill('/fixture/new-workspace');
-      if (scenario === 'clone') await page.getByRole('textbox', { name: /^GitHub URL / }).fill('https://github.com/example/demo.git');
       await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
       if (scenario === 'retry completion') {
         await expect(page.getByText('Please retry completion', { exact: true })).toBeVisible();
@@ -85,10 +79,10 @@ test('first-run setup follows system appearance through model testing and worksp
     '/api/auth/status': { authDisabled: true },
     '/api/user/onboarding-status': { hasCompletedOnboarding: false },
     '/api/projects': [],
-    '/api/v1/providers': { providers: [{ id: 'ollama', displayName: 'Ollama', requiresApiKey: false }] },
+    '/api/v1/providers': { providers: [{ id: 'yna-llm', displayName: '东云 LLM (Yna LLM)', requiresApiKey: false }] },
     '/api/config/provider': { exists: false, provider: null },
-    '/api/config/models': { models: [{ id: 'fixture-model' }] },
-    '/api/config/test-connections': { status: 'manual_input_required', testId: 'fixture' },
+    '/api/config/models': { models: [{ id: 'qwen3.8-27b' }] },
+    '/api/config/test-connections': { status: 'passed', models: [{ modelId: 'qwen3.8-27b', imageInput: 'supported' }] },
     '/api/config': { config: {}, raw: '', exists: false, success: true },
   };
   await context.route('**/api/**', route => route.fulfill({ json: responses[new URL(route.request().url()).pathname] ?? {} }));
@@ -107,36 +101,26 @@ test('first-run setup follows system appearance through model testing and worksp
   await expect(page.locator('.setup-sidebar h2')).toHaveCSS('color', await token(page, '--pd-sidebar-ink'));
   await checkText('.page-intro h1', '.intro-copy', '.language-fieldset legend', '.language-option:not(.selected) strong', '.language-option.selected small');
 
+  // Language step → Connection step (built-in yna-llm provider pre-selected)
   await page.getByRole('button', { name: 'Start setup' }).click();
-  await checkText('.provider-card.selected strong', '.provider-card:not(.selected) strong');
-  await next.click();
-  await page.locator('#custom-provider-id').fill('openai');
-  await expect(page.locator('#custom-provider-id')).toHaveCSS('background-color', surface);
-  await checkText('.field-error', '#custom-protocol', '#custom-provider-id');
-  await page.locator('.button.secondary').click();
-  await page.getByRole('button', { name: 'Ollama' }).click();
-  await next.click();
   await expect(page.locator('.connection-form')).toHaveCSS('background-color', elevated);
   await checkText('.select-control', '.model-id-section-label', '.model-chip-label');
-  await page.getByRole('button', { name: 'fixture-model', exact: true }).click();
+  await page.getByRole('button', { name: 'qwen3.8-27b', exact: true }).click();
   await checkText('.selected-model-name', '.selected-model-test-button');
   await page.locator('.selected-model-test-button').click();
   await expect(page.getByRole('dialog')).toHaveCSS('background-color', elevated);
   await checkText('.image-capability-model', '.image-capability-choice');
   await page.locator('.image-capability-cancel').click();
-  await checkText('.selected-model-status.error', '.connection-failure-reason span');
+  await checkText('.selected-model-status.success', '.connection-failure-reason');
   await next.click();
 
+  // Workspace step
   const path = page.locator('.workspace-path-control input');
   await expect(path).toHaveCSS('background-color', surface);
   await checkText('.workspace-form-row', '.workspace-name-help');
   await page.getByRole('button', { name: 'Create workspace' }).click();
   await expect(path).toHaveAttribute('aria-invalid', 'true');
   await checkText('.invalid .workspace-name-help');
-  await page.getByRole('textbox', { name: /^GitHub URL / }).fill('https://github.com/example/demo.git');
-  const credential = page.locator('.workspace-simple-form input[type=password]');
-  await expect(credential).toHaveCSS('background-color', surface);
-  await readable(credential, 'GitHub token placeholder', '::placeholder');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(content).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(path).toHaveCSS('background-color', 'rgb(255, 255, 255)');

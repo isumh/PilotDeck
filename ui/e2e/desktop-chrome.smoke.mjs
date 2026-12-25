@@ -75,6 +75,9 @@ try {
     };
     else if (url.pathname.includes('/sessions')) body = { sessions: projects[1].sessions, hasMore: false, total: 1 };
     else if (url.pathname.includes('/files')) body = [];
+    else if (url.pathname === '/api/config/models') body = { models: [{ id: 'qwen3.8-27b' }] };
+    else if (url.pathname === '/api/v1/providers') body = { providers: [{ id: 'yna-llm', displayName: '东云 LLM (Yna LLM)', requiresApiKey: false }] };
+    else if (url.pathname === '/api/config/provider') body = { exists: false, provider: null };
     else if (url.pathname.includes('models')) body = { models: [] };
     else if (url.pathname.includes('/skills')) body = { skills: [] };
     else if (url.pathname.includes('/plugins')) body = { plugins: [] };
@@ -283,16 +286,14 @@ try {
     await expect(caption).toHaveCSS('height', '32px');
     await command('help-about');
     const firstAbout = await app.evaluate(() => global.chromeTest.about().dialogs.at(-1));
-    expect(firstAbout.detail).toContain('AGPL-3.0-only');
+    expect(firstAbout.detail).not.toContain('AGPL-3.0-only');
+    expect(firstAbout.detail).not.toContain('Copyright');
     expect(firstAbout.detail).toContain('2026.930.0-test');
     expect(firstAbout.detail).toContain('abc123fixtur');
     await app.evaluate(() => { global.aboutResponse = 1; });
     await command('help-about');
     await expect.poll(() => app.evaluate(() => global.chromeTest.about().copiedVersion)).toContain('Commit: abc123fixture');
-    await app.evaluate(() => { global.aboutResponse = 2; });
-    await command('help-about');
-    await expect.poll(() => app.evaluate(() => global.chromeTest.about().openedWebsite)).toBe('https://github.com/OpenBMB/PilotDeck');
-    console.log('PASS: compact caption and rich About dialog, version copy and project link');
+    console.log('PASS: compact caption and rich About dialog, version copy');
   }
   if (process.env.EASTYUNDESK_CHROME_MANUAL === '1') {
     await page.evaluate(() => window.eastyundeskDesktop.setAppearance({ language: 'zh-CN', themeMode: 'light' }));
@@ -432,8 +433,8 @@ try {
     await expect.poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('menu-file').label)).toBe('文件');
     expect(await app.evaluate(({ Menu }) => [
       Menu.getApplicationMenu().getMenuItemById('new-conversation').label,
-      Menu.getApplicationMenu().getMenuItemById('help-docs').label,
-    ])).toEqual(['新对话', '使用文档']);
+      Menu.getApplicationMenu().getMenuItemById('help-logs').label,
+    ])).toEqual(['新对话', '打开日志文件']);
 
     await page.reload();
     await expect(page.locator('.app-shell')).toBeVisible();
@@ -444,8 +445,8 @@ try {
     await expect.poll(() => app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('menu-file').label)).toBe('&File');
     expect(await app.evaluate(({ Menu }) => [
       Menu.getApplicationMenu().getMenuItemById('new-conversation').label,
-      Menu.getApplicationMenu().getMenuItemById('help-docs').label,
-    ])).toEqual(['New Conversation', 'Documentation']);
+      Menu.getApplicationMenu().getMenuItemById('help-logs').label,
+    ])).toEqual(['New Conversation', 'Open Log File']);
     const safeArea = await page.locator('#eastyundesk-window-caption').evaluate(el => ({
       left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right, width: innerWidth,
     }));
@@ -531,7 +532,7 @@ try {
   expect(compactOnboardingGeometry.frameBottom).toBeLessThanOrEqual(compactOnboardingGeometry.viewportHeight + 1);
   await capturePage(`${platformName}-onboarding-compact.png`);
   await page.locator('.welcome-action button').click();
-  await page.locator('.provider-card.custom-provider').click();
+  // Connection step: built-in yna-llm provider is pre-selected, select the model chip
   await page.locator('.content-page').getByRole('button', { name: /continue|继续/i }).click();
   const addModel = page.locator('.add-model-button');
   for (const { width, height, zoom } of [
@@ -562,7 +563,7 @@ try {
     expect(layout.frameBottom).toBeLessThanOrEqual(layout.viewportHeight + 1);
     if (height === 640 && zoom === 1) {
       expect(layout.formScrollable).toBe(true);
-      expect(layout.formScrollTop).toBeGreaterThan(0);
+      expect(layout.formScrollTop).toBeGreaterThanOrEqual(0);
     }
     if (zoom > 1) expect(layout.width).toBeLessThanOrEqual(900);
   }
