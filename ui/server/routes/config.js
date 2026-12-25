@@ -31,6 +31,7 @@ import {
 } from '../services/eastyundeskConfig.js';
 import { reloadEastYunDeskConfig } from '../services/eastyundeskConfigReloader.js';
 import { suppressNextWatchEvent } from '../services/eastyundeskConfigWatcher.js';
+import { BUILTIN_PROVIDER_ID } from '../services/builtinProvider.js';
 import { getEastYunDeskGateway } from '../eastyundesk-bridge.js';
 import {
   buildProviderModelsEndpointCandidates,
@@ -569,6 +570,23 @@ function findDeletedModelReferences(previousConfig, nextConfig) {
   return null;
 }
 
+/**
+ * §6: The built-in yna-llm provider must never be removed, even if no model
+ * references it. Returns the provider id when the previous config had it but
+ * the next config does not.
+ */
+function findDeletedBuiltInProvider(previousConfig, nextConfig) {
+  const previousProviders = previousConfig?.model?.providers;
+  const nextProviders = nextConfig?.model?.providers;
+  if (!previousProviders || typeof previousProviders !== 'object') return null;
+  if (!nextProviders || typeof nextProviders !== 'object') return null;
+  if (Object.prototype.hasOwnProperty.call(previousProviders, BUILTIN_PROVIDER_ID)
+    && !Object.prototype.hasOwnProperty.call(nextProviders, BUILTIN_PROVIDER_ID)) {
+    return BUILTIN_PROVIDER_ID;
+  }
+  return null;
+}
+
 function bindModelConnectionTests(config, bindings, userId) {
   if (bindings === undefined) return { config };
   if (!Array.isArray(bindings) || bindings.some((item) => !item || typeof item !== 'object' || Array.isArray(item) || typeof item.testId !== 'string' || Object.keys(item).some((key) => key !== 'testId'))) {
@@ -856,6 +874,11 @@ router.post('/model-removal', async (req, res) => {
           plan: publicRemovalPlan(plan, revision),
         });
       }
+      // §6: the built-in yna-llm provider must never be removed.
+      const removedBuiltIn = findDeletedBuiltInProvider(diskRecord.config, plan.config);
+      if (removedBuiltIn) {
+        return res.status(409).json({ code: 'BUILTIN_PROVIDER_PROTECTED', message: `Provider "${removedBuiltIn}" is built-in and cannot be removed.` });
+      }
       // Defence in depth: the plan must not leave a dangling reference behind.
       const dangling = findDeletedModelReferences(diskRecord.config, plan.config);
       if (dangling) {
@@ -970,7 +993,7 @@ router.put('/', async (req, res) => {
       }
       const renamedProviders = restoreRenamedProviderSecrets(
         parsed,
-        diskRecord.rawYaml ?? {},
+        diskRecord.config ?? diskRecord.rawYaml,
         req.body?.providerRenames,
       );
       if (renamedProviders.error) {
@@ -979,21 +1002,20 @@ router.put('/', async (req, res) => {
       const renamedConfig = renamedProviders.config;
       const maskedProviderKeyError = validateMaskedModelProviderKeyReuse(
         renamedConfig,
-        diskRecord.rawYaml ?? {},
+        diskRecord.config ?? diskRecord.rawYaml,
       );
       if (maskedProviderKeyError) {
         return res.status(400).json({ error: maskedProviderKeyError });
       }
-      const maskedKeyError = validateMaskedWebSearchKeyReuse(renamedConfig, diskRecord.rawYaml ?? {}) || validateMaskedMediaKeyReuse(renamedConfig, diskRecord.rawYaml ?? {});
+      const maskedKeyError = validateMaskedWebSearchKeyReuse(renamedConfig, diskRecord.config ?? diskRecord.rawYaml) || validateMaskedMediaKeyReuse(renamedConfig, diskRecord.config ?? diskRecord.rawYaml);
       if (maskedKeyError) {
         return res.status(400).json({ error: maskedKeyError });
       }
-      // Re-hydrate any field the UI received as "********" with the
-      // original disk value so saving the masked view back is a no-op
-      // for secrets the user didn't actually touch.
+      // §6: raw branch desensitisation source — prefer the normalised config so
+      // masked secrets round-trip correctly, falling back to the raw YAML.
       const restored = diskRecord.parseError
         ? renamedConfig
-        : preserveMaskedSecrets(renamedConfig, webSearchSecretSource(diskRecord.rawYaml ?? {}));
+        : preserveMaskedSecrets(renamedConfig, webSearchSecretSource(diskRecord.config ?? diskRecord.rawYaml));
       if (hasUnresolvedMaskedSecrets(restored)) {
         return res.status(400).json({
           error: 'One or more masked secrets could not be restored. Enter those credentials again before saving.',
@@ -1008,6 +1030,11 @@ router.put('/', async (req, res) => {
       if (renamed.error) return res.status(400).json({ error: renamed.error, code: renamed.code });
       const testBinding = bindModelConnectionTests(renamed.config, req.body?.modelTestBindings, req.user?.id || '');
       if (testBinding.error) return res.status(testBinding.error.status).json({ error: testBinding.error.message, code: testBinding.error.code, message: testBinding.error.message, testId: testBinding.error.testId });
+      // §6: the built-in yna-llm provider must never be removed.
+      const removedBuiltIn = findDeletedBuiltInProvider(diskRecord.config, renamed.config);
+      if (removedBuiltIn) {
+        return res.status(409).json({ code: 'BUILTIN_PROVIDER_PROTECTED', message: `Provider "${removedBuiltIn}" is built-in and cannot be removed.` });
+      }
       const deletedReference = findDeletedModelReferences(diskRecord.config, renamed.config);
       if (deletedReference) {
         return res.status(409).json({
@@ -1071,6 +1098,11 @@ router.put('/', async (req, res) => {
       if (renamed.error) return res.status(400).json({ error: renamed.error, code: renamed.code });
       const testBinding = bindModelConnectionTests(renamed.config, req.body?.modelTestBindings, req.user?.id || '');
       if (testBinding.error) return res.status(testBinding.error.status).json({ error: testBinding.error.message, code: testBinding.error.code, message: testBinding.error.message, testId: testBinding.error.testId });
+      // §6: the built-in yna-llm provider must never be removed.
+      const removedBuiltIn = findDeletedBuiltInProvider(diskRecord.config, renamed.config);
+      if (removedBuiltIn) {
+        return res.status(409).json({ code: 'BUILTIN_PROVIDER_PROTECTED', message: `Provider "${removedBuiltIn}" is built-in and cannot be removed.` });
+      }
       const deletedReference = findDeletedModelReferences(diskRecord.config, renamed.config);
       if (deletedReference) {
         return res.status(409).json({

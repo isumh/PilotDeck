@@ -11,7 +11,7 @@ function copyDesktopFixtureDependencies(root, runtime) {
     fs.mkdirSync(path.dirname(destination), { recursive: true });
     copyFilesSync(source, destination, { recursive: true, dereference: true });
   };
-  copyPackage('@eastyun-desk/config', path.join(root, 'node_modules', '@eastyundesk', 'config'), desktop);
+  copyPackage('@eastyun-desk/config', path.join(root, 'node_modules', '@eastyun-desk', 'config'), desktop);
   copyPackage('yaml', path.join(runtime, 'node_modules', 'yaml'), path.resolve(desktop, '../..'));
   fs.mkdirSync(path.join(root, 'resources'), { recursive: true });
   fs.copyFileSync(path.join(desktop, 'resources', 'uninstall-data.cjs'), path.join(root, 'resources', 'uninstall-data.cjs'));

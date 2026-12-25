@@ -7,7 +7,8 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { validateEastYunDeskConfig } from '../services/eastyundeskConfig.js';
+import { validateEastYunDeskConfig, buildDefaultEastYunDeskConfig, BUILTIN_PROVIDER_ID } from '../services/eastyundeskConfig.js';
+import { BUILTIN_PROVIDER_CONFIG } from '../services/builtinProvider.js';
 import { rewriteModelReferences } from '../services/modelReferences.js';
 import { resolveWebSearchConfig, updateWebSearchProviderConfig } from '../../../src/pilot/config/webSearchConfig.js';
 import { webSearchConfigForProvider } from '../../src/components/settings/view/agentSearch/utils/webSearchConfig.ts';
@@ -1506,6 +1507,40 @@ describe('config model reference and rename routes', () => {
     expect(saved.agent.model).toBe('HXAPI/used');
     expect(saved.model.providers.HXAPI.apiKey).toBe('key');
     expect(Object.keys(saved.model.providers)).toEqual(['HXAPI']);
+  });
+
+  it('refuses to delete the built-in yna-llm provider (config branch)', async () => {
+    const initial = buildDefaultEastYunDeskConfig();
+    initial.model.providers[BUILTIN_PROVIDER_ID] = structuredClone(BUILTIN_PROVIDER_CONFIG);
+    initial.agent.model = `${BUILTIN_PROVIDER_ID}/qwen3.8-27b`;
+    expect(initial.model.providers[BUILTIN_PROVIDER_ID]).toBeDefined();
+    const { request, configPath } = await createDiskConfigApp(stringifyYaml(initial));
+    const before = readFileSync(configPath, 'utf8');
+
+    // Try to remove yna-llm via the structured config branch.
+    const next = structuredClone(initial);
+    delete next.model.providers[BUILTIN_PROVIDER_ID];
+    const result = await request('/api/config', { method: 'PUT', body: JSON.stringify({ config: next }) });
+    expect(result.status).toBe(409);
+    expect(result.body.code).toBe('BUILTIN_PROVIDER_PROTECTED');
+    // The config file must be unchanged.
+    expect(readFileSync(configPath, 'utf8')).toBe(before);
+  });
+
+  it('refuses to delete the built-in yna-llm provider (raw branch)', async () => {
+    const initial = buildDefaultEastYunDeskConfig();
+    initial.model.providers[BUILTIN_PROVIDER_ID] = structuredClone(BUILTIN_PROVIDER_CONFIG);
+    initial.agent.model = `${BUILTIN_PROVIDER_ID}/qwen3.8-27b`;
+    const { request, configPath } = await createDiskConfigApp(stringifyYaml(initial));
+    const before = readFileSync(configPath, 'utf8');
+
+    // Try to remove yna-llm via the raw YAML branch.
+    const raw = structuredClone(initial);
+    delete raw.model.providers[BUILTIN_PROVIDER_ID];
+    const result = await request('/api/config', { method: 'PUT', body: JSON.stringify({ raw: stringifyYaml(raw) }) });
+    expect(result.status).toBe(409);
+    expect(result.body.code).toBe('BUILTIN_PROVIDER_PROTECTED');
+    expect(readFileSync(configPath, 'utf8')).toBe(before);
   });
 
   it('supports model IDs containing slashes', async () => {
