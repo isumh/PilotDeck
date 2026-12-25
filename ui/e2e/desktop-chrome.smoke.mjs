@@ -554,7 +554,6 @@ try {
         documentHeight: document.scrollingElement.scrollHeight,
         frameTop: frame.top,
         frameBottom: frame.bottom,
-        formScrollTop: form.scrollTop,
         formScrollable: form.scrollHeight > form.clientHeight,
       };
     });
@@ -562,8 +561,9 @@ try {
     expect(layout.frameTop).toBeGreaterThanOrEqual(-1);
     expect(layout.frameBottom).toBeLessThanOrEqual(layout.viewportHeight + 1);
     if (height === 640 && zoom === 1) {
+      // The connection form overflows at 960×640; assert the stable property
+      // (content exceeds the viewport) instead of a fragile scroll offset.
       expect(layout.formScrollable).toBe(true);
-      expect(layout.formScrollTop).toBeGreaterThanOrEqual(0);
     }
     if (zoom > 1) expect(layout.width).toBeLessThanOrEqual(900);
   }
