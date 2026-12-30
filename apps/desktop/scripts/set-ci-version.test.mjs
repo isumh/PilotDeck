@@ -27,7 +27,8 @@ test("CI metadata keeps the unified tag, desktop version and source commit align
       EASTYUNDESK_RELEASE_TAG: "",
       EASTYUNDESK_RELEASE_BUILD_TIME: "2026-09-06T18:00:00.000Z",
       EASTYUNDESK_COMMIT_SHA: sha,
-      EASTYUNDESK_UPDATE_REPOSITORY: "example/PilotDeck",
+      EASTYUNDESK_UPDATE_REPOSITORY: "",
+      GITHUB_REPOSITORY: "",
       GITHUB_SHA: "a-different-workflow-sha",
       GITHUB_ENV: envFile,
       GITHUB_OUTPUT: outputFile,
@@ -41,7 +42,7 @@ test("CI metadata keeps the unified tag, desktop version and source commit align
     releaseDate: "2026-09-07",
     releaseTag: "v2026.09.07-r2",
     commitSha: sha,
-    repository: "example/PilotDeck",
+    repository: "isumh/PilotDeck",
   });
   const parseEnv = (file) => Object.fromEntries(readFileSync(file, "utf8").trim().split("\n")
     .map((line) => line.split("=")));
@@ -53,4 +54,33 @@ test("CI metadata keeps the unified tag, desktop version and source commit align
   assert.deepEqual(parseEnv(outputFile), {
     version: "2026.907.1", release_date: "2026-09-07", release_tag: "v2026.09.07-r2", commit_sha: sha,
   });
+});
+
+test("CI metadata uses the fork repository when no repository is provided", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "eastyundesk-ci-repository-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, "scripts"));
+  mkdirSync(join(root, "resources"));
+  for (const script of ["set-ci-version.mjs", "release-version.mjs"]) {
+    copyFileSync(new URL(`./${script}`, import.meta.url), join(root, "scripts", script));
+  }
+  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "eastyundesk-desktop", version: "0.1.0" }));
+  const result = spawnSync(process.execPath, [join(root, "scripts", "set-ci-version.mjs")], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      EASTYUNDESK_RELEASE_DATE: "2026-09-07",
+      EASTYUNDESK_RELEASE_REVISION: "0",
+      EASTYUNDESK_RELEASE_VERSION: "",
+      EASTYUNDESK_RELEASE_TAG: "",
+      EASTYUNDESK_RELEASE_BUILD_TIME: "2026-09-06T18:00:00.000Z",
+      EASTYUNDESK_COMMIT_SHA: "1234567890abcdef1234567890abcdef12345678",
+      EASTYUNDESK_UPDATE_REPOSITORY: "",
+      GITHUB_REPOSITORY: "",
+      GITHUB_ENV: join(root, "github-env"),
+      GITHUB_OUTPUT: join(root, "github-output"),
+    },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(readFileSync(join(root, "resources", "build-metadata.json"), "utf8")).repository, "isumh/PilotDeck");
 });

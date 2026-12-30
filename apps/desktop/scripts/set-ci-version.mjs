@@ -22,7 +22,7 @@ const version = process.env.EASTYUNDESK_RELEASE_VERSION || buildDateVersion(rele
 const releaseTag = process.env.EASTYUNDESK_RELEASE_TAG || buildReleaseTag(releaseDate, revision);
 const buildTime = process.env.EASTYUNDESK_RELEASE_BUILD_TIME || new Date().toISOString();
 const commitSha = process.env.EASTYUNDESK_COMMIT_SHA || process.env.GITHUB_SHA || resolveGitCommit();
-const repository = process.env.EASTYUNDESK_UPDATE_REPOSITORY || process.env.GITHUB_REPOSITORY || "OpenBMB/PilotDeck";
+const repository = process.env.EASTYUNDESK_UPDATE_REPOSITORY || process.env.GITHUB_REPOSITORY || "isumh/PilotDeck";
 
 const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
 packageJson.version = version;
