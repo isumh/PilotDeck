@@ -237,24 +237,35 @@ if (process.argv.includes('--tray-second-instance')) {
       return;
     }
     if (scenario === 'update' || scenario === 'update-recovery') {
-      await window.webContents.executeJavaScript('window.eastyundeskDesktop.getUpdateStatus()');
-      assert.ok(updateOptions);
-      await updateOptions.prepareToInstall();
-      assert.equal(alive(runtimePid), false);
-      if (scenario === 'update') {
-        completedAssertions = true;
-        app.quit();
-        assert.equal(dialogs.length, 0, 'updater quit does not prompt again');
-        return;
+      const updateSurface = await window.webContents.executeJavaScript(`(async () => ({
+        check: await window.eastyundeskDesktop.checkUpdates(),
+        status: await window.eastyundeskDesktop.getUpdateStatus(),
+        start: await window.eastyundeskDesktop.startUpdate(),
+        pause: await window.eastyundeskDesktop.pauseUpdate(),
+        resume: await window.eastyundeskDesktop.resumeUpdate(),
+        cancel: await window.eastyundeskDesktop.cancelUpdate(),
+      }))()`);
+      assert.equal(updateOptions, undefined, 'disabled updates must never construct the update controller');
+      assert.equal(updateSurface.check.hasUpdate, false);
+      assert.equal(updateSurface.check.canDownload, false);
+      assert.equal(updateSurface.check.checkUnavailable, false);
+      assert.equal(updateSurface.check.latest, null);
+      assert.deepEqual(updateSurface.status, { state: 'idle', progress: 0 });
+      for (const action of ['start', 'pause', 'resume', 'cancel']) {
+        assert.deepEqual(updateSurface[action], { state: 'idle', progress: 0 }, `${action} is an inert no-op`);
       }
-      await updateOptions.recoverRuntime();
-      await until(() => Number(fs.readFileSync(process.env.EASTYUNDESK_TRAY_TEST_PID, 'utf8')) !== runtimePid, 'failed install restarts runtime');
-      runtimePid = Number(fs.readFileSync(process.env.EASTYUNDESK_TRAY_TEST_PID, 'utf8'));
-      await until(() => !window.webContents.isLoading(), 'recovered UI loads');
-      app.quit();
-      await until(() => dialogs.length === 1, 'user quit protection restored after failed install');
+      assert.equal(alive(runtimePid), true, 'runtime keeps running while updates are disabled');
+      assert.equal((await fetch(url)).status, 200, 'runtime still responds while updates are disabled');
+      window.close();
+      await until(() => !window.isVisible(), 'close-to-tray still hides the window while updates are disabled');
+      assert.equal(window.isDestroyed(), false);
+      if (process.platform === 'darwin') app.emit('activate'); else tray.emit('click');
+      await until(() => window.isVisible(), 'window restores after the close-to-tray check');
       completedAssertions = true;
+      app.quit();
+      await until(() => dialogs.length === 1, 'quit protection still applies while updates are disabled');
       dialogs[0].resolve({ response: 1 });
+      assert.equal(alive(runtimePid), false, 'confirmed quit still stops the runtime');
       return;
     }
     if (scenario === 'stop-failure') {
@@ -374,6 +385,9 @@ if (process.argv.includes('--tray-second-instance')) {
       await until(() => dialogs.length === 3, 'application menu uses native quit protection');
     }
     await until(() => fs.existsSync(process.env.EASTYUNDESK_TRAY_TEST_PID + '.gateway'), 'gateway has started');
+    if (scenario === 'update' || scenario === 'update-recovery') {
+      assert.equal(alive(runtimePid), false, 'update scenarios still stop the runtime through the normal quit path');
+    }
     completedAssertions = true;
     dialogs.at(-1).resolve({ response: 1 });
   }).catch(error => { console.error(error); app.exit(1); });

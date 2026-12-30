@@ -1024,8 +1024,18 @@ async function killProcessTree(child: ChildProcess): Promise<void> {
   await stopProcessTree(child);
 }
 
+const UPDATES_ENABLED = false;
+const disabledUpdates = {
+  check: async () => ({ current: { version: app.getVersion() }, latest: null, hasUpdate: false, canDownload: false, checkUnavailable: false, reason: "updatesDisabled" }),
+  status: () => ({ state: "idle" as const, progress: 0 }),
+  start: () => ({ state: "idle" as const, progress: 0 }),
+  cancel: () => ({ state: "idle" as const, progress: 0 }),
+  pause: () => ({ state: "idle" as const, progress: 0 }),
+  resume: () => ({ state: "idle" as const, progress: 0 }),
+};
 let updateController: ReturnType<typeof createUpdateController> | null = null;
 function getUpdateController() {
+  if (!UPDATES_ENABLED) return disabledUpdates;
   if (updateController) return updateController;
   // Node bundled with Electron supports require(ESM). Reuse the same release
   // discovery module as Web, from the packaged runtime outside app.asar.
