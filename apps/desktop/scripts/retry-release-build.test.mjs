@@ -4,9 +4,9 @@ import retry from './retry-release-build.cjs';
 
 const run = {
   id: 34277867930, name: 'Daily Release', path: '.github/workflows/release.yml',
-  head_repository: { full_name: 'OpenBMB/PilotDeck' }, head_branch: 'main',
+  head_repository: { full_name: 'OpenBMB/PilotDeck' }, head_branch: 'feature/requirement-4',
   head_sha: '17aa46d0c55b83ae1d35658971ecc1c2a1e4ce14',
-  event: 'schedule', status: 'completed', conclusion: 'failure', run_attempt: 1,
+  event: 'push', status: 'completed', conclusion: 'failure', run_attempt: 1,
 };
 const job = (name, conclusion) => ({ name, conclusion, status: 'completed' });
 const jobs = [
@@ -29,7 +29,7 @@ function fixture({ event = run, current = event, results = jobs } = {}) {
   return { github, context, calls, execute: () => retry.retryReleaseBuild({ github, context }) };
 }
 
-for (const event of ['schedule', 'workflow_dispatch']) {
+for (const event of ['push', 'workflow_dispatch']) {
   test(`${event}: retries the failed build and dependents using the original run`, async () => {
     const f = fixture({ event: { ...run, event } });
     assert.equal((await f.execute()).retried, true);
@@ -70,7 +70,7 @@ for (const [name, patch] of [
   ['second attempt', { run_attempt: 2 }], ['later manual attempt', { run_attempt: 3 }],
   ['missing attempt', { run_attempt: undefined }], ['successful run', { conclusion: 'success' }],
   ['cancelled run', { conclusion: 'cancelled' }], ['unfinished run', { status: 'in_progress' }],
-  ['another branch', { head_branch: 'feature' }], ['PR event', { event: 'pull_request' }],
+  ['another branch', { head_branch: 'main' }], ['PR event', { event: 'pull_request' }],
   ['another repository', { head_repository: { full_name: 'someone/PilotDeck' } }],
   ['another workflow', { name: 'Desktop Smoke' }], ['another workflow path', { path: '.github/workflows/other.yml' }],
 ]) {

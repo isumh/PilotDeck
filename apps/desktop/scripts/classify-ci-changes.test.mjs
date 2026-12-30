@@ -16,12 +16,23 @@ test('chat UI keeps full Web and browser regression without unrelated native or 
     { packaging: false, worker: false, linux: false, macos: false, windows: false, python_runtime: false, checks: false, checkpoints: false, web: true, browser: true, docker: false });
 });
 
-test('maintained documentation and OBS-only changes do not select application builds', () => {
+test('maintained documentation changes do not select application builds', () => {
   for (const files of [['docs/testing.md', 'README_CN.md', 'ui/README.md', 'scripts/README.md',
-    'tests/README.md', 'src/runtime/workspace/README.md', 'packages/remote-worker/README.md', 'apps/desktop/resources/installer/README.md'], ['.github/scripts/release_to_obs.py', '.github/workflows/obs-release-retention.yml', '.github/workflows/release-to-obs.yml']]) {
-    // The OBS workflow owns its credential-free tests; it does not need Web or native builds.
+    'tests/README.md', 'src/runtime/workspace/README.md', 'packages/remote-worker/README.md', 'apps/desktop/resources/installer/README.md']]) {
     assert.deepEqual(classifyCiChanges(files), { packaging: false, worker: false, linux: false, macos: false, windows: false, python_runtime: false, checks: false, checkpoints: false, web: false, browser: false, docker: false });
   }
+});
+
+test('retained regression workflows keep their narrow routing', () => {
+  const smoke = classifyCiChanges(['.github/workflows/desktop-smoke.yml']);
+  assert.equal(smoke.checkpoints, true);
+  assert.equal(smoke.checks, true);
+  assert.equal(smoke.packaging, true);
+  const web = classifyCiChanges(['.github/workflows/web-regression.yml']);
+  assert.equal(web.web, true);
+  assert.equal(web.browser, true);
+  assert.equal(web.docker, true);
+  assert.equal(web.packaging, false);
 });
 
 test('backend and Windows path boundaries retain cross-platform regression', () => {

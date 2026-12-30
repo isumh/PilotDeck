@@ -127,7 +127,7 @@ jobs:
           key: python-archives-v1-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('scripts/python/runtime.json') }}
 
       - name: Restore pinned CPython and uv archives
-        if: ${{ !startsWith(github.ref, 'refs/heads/feature/requirement-') }}
+        if: "!startsWith(github.ref, 'refs/heads/feature/requirement-')"
         uses: actions/cache/restore@v6
         with: *python-archives
 
