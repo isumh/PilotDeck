@@ -36,7 +36,7 @@ Install it from a EastYunDesk source checkout or installed app directory:
 
 ```bash
 cd /path/to/EastYunDesk
-corepack pnpm install --frozen-lockfile --filter eastyundesk --filter eastyun-desk-ui
+corepack pnpm install --frozen-lockfile --filter eastyun-desk --filter eastyun-desk-ui
 corepack pnpm run install:browser
 ```
 

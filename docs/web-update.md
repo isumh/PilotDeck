@@ -26,7 +26,7 @@ process. Automatic downgrades and Git conflict resolution are not supported.
 Build both parts before starting a production deployment:
 
 ```sh
-pnpm install --frozen-lockfile --filter eastyundesk --filter eastyun-desk-ui
+pnpm install --frozen-lockfile --filter eastyun-desk --filter eastyun-desk-ui
 pnpm run build:web
 pnpm --dir ui run start:built
 ```

@@ -416,7 +416,7 @@ cd EastYunDesk
 
 node --version          # must be v22.13.0 or newer, and below v23
 corepack enable         # enables the pinned pnpm version from package.json
-corepack pnpm install --frozen-lockfile --filter eastyundesk --filter eastyun-desk-ui
+corepack pnpm install --frozen-lockfile --filter eastyun-desk --filter eastyun-desk-ui
 ```
 
 EastYunDesk uses the committed `pnpm-lock.yaml` for reproducible source installs. The filters keep Electron packaging dependencies out of Web-only installs. Prefer the `corepack pnpm ...` command above instead of `npm install`; on macOS, this also avoids unnecessary native rebuild fallbacks when matching prebuilt packages are available.

@@ -42,7 +42,7 @@ Run commands in sequence with explicit lines:
 Set-Location C:\path\to\EastYunDesk
 node --version
 corepack enable
-corepack pnpm install --frozen-lockfile --filter eastyundesk --filter eastyun-desk-ui
+corepack pnpm install --frozen-lockfile --filter eastyun-desk --filter eastyun-desk-ui
 ```
 
 Use `npm.cmd` or `pnpm.cmd` when PowerShell execution policy blocks `.ps1` shims:
