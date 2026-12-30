@@ -13,11 +13,6 @@ on:
         required: false
         default: "0"
         type: string
-      require_macos_signing:
-        description: Build signed and notarized validation artifacts without publishing a release
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
@@ -35,5 +30,3 @@ jobs:
     with:
       release_date: ${{ needs.assets.outputs.release_date }}
       revision: ${{ inputs.revision || '0' }}
-      require_macos_signing: ${{ inputs.require_macos_signing }}
-    secrets: inherit

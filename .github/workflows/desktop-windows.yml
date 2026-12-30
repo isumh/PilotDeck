@@ -11,10 +11,6 @@ on:
         description: Zero-based same-day build revision
         default: "0"
         type: string
-      require_windows_signing:
-        description: Require Certum cloud signing (main branch only)
-        default: true
-        type: boolean
 
 permissions:
   contents: read
@@ -32,4 +28,3 @@ jobs:
     with:
       release_date: ${{ needs.assets.outputs.release_date }}
       revision: ${{ inputs.revision || '0' }}
-      require_windows_signing: ${{ inputs.require_windows_signing }}
