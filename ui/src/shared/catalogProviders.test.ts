@@ -95,6 +95,6 @@ describe('built-in yna-llm provider catalog entry', () => {
     expect(builtin?.protocol).toBe('openai-responses');
     expect(builtin?.defaultUrl).toBe(BUILTIN_PROVIDER_URL);
     expect(builtin?.models.map((model) => model.id)).toEqual([BUILTIN_MODEL_ID]);
-    expect(builtin?.requiresApiKey).toBe(true);
+    expect(builtin?.requiresApiKey).toBe(false);
   });
 });

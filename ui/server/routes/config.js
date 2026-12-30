@@ -13,6 +13,7 @@ import { spawn } from 'child_process';
 import { prepareBackgroundSpawnOptions } from '../utils/processSpawn.js';
 import { parse as parseYaml } from 'yaml';
 import {
+  BUILTIN_PROVIDER_ID,
   configRevision,
   getPilotDeckConfigPath,
   hasUnresolvedMaskedSecrets,
@@ -802,6 +803,7 @@ const MODEL_REMOVAL_BLOCKED_STATUS = {
   REPLACEMENT_INVALID: 400,
   REPLACEMENT_REQUIRED: 409,
   ROUTER_REQUIRES_MODEL: 409,
+  BUILTIN_PROVIDER: 403,
 };
 
 function publicRemovalPlan(plan, revision) {
@@ -825,6 +827,12 @@ router.post('/model-removal', async (req, res) => {
     return res.status(400).json({ code: 'INVALID_REQUEST', message: 'providerId is required; modelId, replacement and baseRevision must be strings.' });
   }
   const target = { providerId: body.providerId.trim(), modelId: (body.modelId ?? '').trim() };
+  if (target.providerId === BUILTIN_PROVIDER_ID) {
+    return res.status(403).json({
+      code: 'BUILTIN_PROVIDER',
+      message: `Provider "${BUILTIN_PROVIDER_ID}" is built in and cannot be removed.`,
+    });
+  }
   const replacement = (body.replacement ?? '').trim();
   const baseRevision = (body.baseRevision ?? '').trim();
 
@@ -843,7 +851,7 @@ router.post('/model-removal', async (req, res) => {
         });
       }
 
-      const source = diskRecord.exists && isRecord(diskRecord.rawYaml) ? diskRecord.rawYaml : diskRecord.config;
+      const source = diskRecord.exists ? (diskRecord.config ?? diskRecord.rawYaml) : diskRecord.config;
       const plan = planModelRemoval(source, target, { replacement });
       if (body.dryRun) return res.json(publicRemovalPlan(plan, revision));
       if (!baseRevision) {

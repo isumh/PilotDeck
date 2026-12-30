@@ -2,7 +2,7 @@ import express from 'express';
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import { constants as fsConstants, promises as fs } from 'fs';
 import path from 'path';
-import { configRevision, readPilotDeckConfigFile, withPilotDeckConfigWrite, writePilotDeckConfig } from '../services/pilotdeckConfig.js';
+import { BUILTIN_PROVIDER_ID, BUILTIN_PROVIDER_URL, configRevision, readPilotDeckConfigFile, withPilotDeckConfigWrite, writePilotDeckConfig } from '../services/pilotdeckConfig.js';
 import { reloadPilotDeckConfig } from '../services/pilotdeckConfigReloader.js';
 import { suppressNextWatchEvent } from '../services/pilotdeckConfigWatcher.js';
 import { probeModelConnection } from '../services/modelConnectionProbe.js';
@@ -23,6 +23,12 @@ const PROBE_PER_USER_LIMIT = 1;
 const CLONE_GLOBAL_LIMIT = 2;
 const CLONE_PER_USER_LIMIT = 1;
 const CLONE_TIMEOUT_MS = 5 * 60 * 1000;
+
+const BUILTIN_PROVIDER = {
+  id: BUILTIN_PROVIDER_ID,
+  protocol: 'openai-responses',
+  endpoint: BUILTIN_PROVIDER_URL,
+};
 const tests = new Map();
 const testRateBuckets = new Map();
 const testKeySecret = randomBytes(32);
@@ -40,8 +46,10 @@ const PRESETS = {
   zhipu: { protocol: 'openai', endpoint: 'https://api.z.ai/api/paas/v4' },
   openrouter: { protocol: 'openai', endpoint: 'https://openrouter.ai/api/v1' },
   ollama: { protocol: 'openai', endpoint: 'http://localhost:11434/v1' },
+  [BUILTIN_PROVIDER.id]: { protocol: BUILTIN_PROVIDER.protocol, endpoint: BUILTIN_PROVIDER.endpoint },
 };
 const PROVIDER_CATALOG = [
+  { id: BUILTIN_PROVIDER.id, displayName: 'YNA LLM', logoUrl: '' },
   { id: 'anthropic', displayName: 'Anthropic', logoUrl: '/onboarding/providers/anthropic.svg' },
   { id: 'openai', displayName: 'OpenAI', logoUrl: '/onboarding/providers/openai.svg' },
   { id: 'openai-responses', displayName: 'OpenAI (Responses API)', logoUrl: '/onboarding/providers/openai.svg' },
@@ -141,7 +149,9 @@ export function connectionTestMatchesProvider(record, provider) {
   const endpoint = canonicalEndpoint(text(provider?.url) || presetEndpoint);
   const testedEndpoint = canonicalEndpoint(record?.provider?.endpoint);
   if (!record || !provider || !endpoint || !testedEndpoint || record.provider.protocol !== provider.protocol || testedEndpoint !== endpoint) return false;
-  return presetIdFor(provider.providerId) === 'ollama' || sameKey(record.keyFingerprint, text(provider.apiKey));
+  return presetIdFor(provider.providerId) === 'ollama'
+    || presetIdFor(provider.providerId) === BUILTIN_PROVIDER.id
+    || sameKey(record.keyFingerprint, text(provider.apiKey));
 }
 function hasOnlyKeys(value, keys) {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -269,7 +279,7 @@ router.get('/providers', (_req, res) => {
         protocol: preset.protocol,
         endpoint: preset.endpoint,
         logoUrl: item.logoUrl,
-        requiresApiKey: item.id !== 'ollama',
+        requiresApiKey: item.id !== 'ollama' && item.id !== BUILTIN_PROVIDER.id,
       };
     }),
   });
@@ -282,7 +292,7 @@ export function prepareConnectionTest(body, userId, allowPresetEndpointOverride 
   const models = [...new Set(requestedModels.filter(Boolean))];
   const retry = retryPolicy(body?.retryPolicy);
   const apiKey = text(body?.apiKey);
-  if (!hasOnlyKeys(body, ['providerId', 'protocol', 'endpoint', 'apiKey', 'models', 'retryPolicy']) || !provider || !models.length || models.length !== requestedModels.length || models.length > MAX_MODELS_PER_TEST || !retry || (presetIdFor(provider.providerId) !== 'ollama' && !apiKey)) {
+  if (!hasOnlyKeys(body, ['providerId', 'protocol', 'endpoint', 'apiKey', 'models', 'retryPolicy']) || !provider || !models.length || models.length !== requestedModels.length || models.length > MAX_MODELS_PER_TEST || !retry || (presetIdFor(provider.providerId) !== 'ollama' && presetIdFor(provider.providerId) !== BUILTIN_PROVIDER.id && !apiKey)) {
     throw Object.assign(new Error('providerId, models, retryPolicy, and the required API key are invalid.'), { status: 400, code: 'INVALID_REQUEST' });
   }
   const release = probeInFlight.tryAcquire(userId);

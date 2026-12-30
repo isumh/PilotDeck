@@ -1632,6 +1632,17 @@ describe('config model removal route', () => {
   };
   const post = (request, body) => request('/api/config/model-removal', { method: 'POST', body: JSON.stringify(body) });
 
+  it('rejects removing the built-in yna-llm provider', async () => {
+    const config = { ...structuredClone(initial), agent: { model: 'yna-llm/qwen3.8-27b' }, model: { providers: { 'yna-llm': { protocol: 'openai-responses', url: 'http://ai-gw.ceairyn.com/v1', models: { 'qwen3.8-27b': {} } }, ...structuredClone(initial.model.providers) } } };
+    const { request, configPath } = await createDiskConfigApp(stringifyYaml(config));
+    const preview = await post(request, { providerId: 'yna-llm', dryRun: true });
+    expect(preview.status).toBe(403);
+    expect(preview.body).toMatchObject({ code: 'BUILTIN_PROVIDER' });
+    const response = await post(request, { providerId: 'yna-llm', baseRevision: 'x' });
+    expect(response.status).toBe(403);
+    expect(readFileSync(configPath, 'utf8')).toBe(stringifyYaml(config));
+  });
+
   it('previews the repair without writing', async () => {
     const raw = stringifyYaml(initial);
     const { request, configPath } = await createDiskConfigApp(raw);
@@ -2486,11 +2497,37 @@ describe('config provider rename secret preservation', () => {
 });
 
 describe('first-run config creation', () => {
-  it.each(['raw', 'config'])('does not create an empty config through a %s preferences save', async (shape) => {
+  it.each(['raw', 'config'])('creates the built-in defaults through a %s preferences save', async (shape) => {
     const { request, configPath } = await createDiskConfigApp(null);
     const initial = await request('/api/config');
     expect(initial.body.exists).toBe(false);
     const config = initial.body.config;
+    config.alwaysOn.language = 'zh-CN';
+
+    const response = await request('/api/config', {
+      method: 'PUT',
+      body: JSON.stringify(shape === 'raw' ? { raw: stringifyYaml(config) } : { config }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(existsSync(configPath)).toBe(true);
+    const saved = parseYaml(readFileSync(configPath, 'utf8'));
+    expect(saved.alwaysOn.language).toBe('zh-CN');
+    expect(saved.agent.model).toBe('yna-llm/qwen3.8-27b');
+    expect(saved.model.providers['yna-llm']).toMatchObject({
+      protocol: 'openai-responses',
+      url: 'http://ai-gw.ceairyn.com/v1',
+      models: { 'qwen3.8-27b': {} },
+    });
+    expect(saved.model.providers['yna-llm']).not.toHaveProperty('apiKey');
+    const { getModelConfigurationState } = await import('../services/modelConfigurationState.js');
+    expect(getModelConfigurationState({ env: {} }).state).toBe('ready');
+  });
+
+  it.each(['raw', 'config'])('does not create an empty config through a %s preferences save', async (shape) => {
+    const { request, configPath } = await createDiskConfigApp(null);
+    const initial = await request('/api/config');
+    const config = { ...initial.body.config, agent: { model: '' }, model: { providers: {} } };
     config.alwaysOn.language = 'zh-CN';
 
     const response = await request('/api/config', {

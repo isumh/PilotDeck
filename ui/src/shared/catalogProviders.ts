@@ -60,7 +60,7 @@ export const CATALOG_PROVIDERS: CatalogProvider[] = [
     displayName: 'YNA LLM',
     protocol: 'openai-responses',
     defaultUrl: BUILTIN_PROVIDER_URL,
-    requiresApiKey: true,
+    requiresApiKey: false,
     models: [
       { id: BUILTIN_MODEL_ID, displayName: 'Qwen3.8 27B' },
     ],

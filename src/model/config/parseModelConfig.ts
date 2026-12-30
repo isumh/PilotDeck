@@ -156,8 +156,8 @@ function resolveProviderApiKey(
   env?: CredentialEnv,
   catalogEnvVar?: string,
 ): string {
-  if (providerId === "ollama" && value === undefined) {
-    return "ollama";
+  if ((providerId === "ollama" || providerId === "yna-llm") && value === undefined) {
+    return providerId;
   }
   const hasBlankString = typeof value === "string" && value.trim().length === 0;
   const hasConfigValue = value !== undefined && value !== null && !hasBlankString;

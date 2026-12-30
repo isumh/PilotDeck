@@ -57,10 +57,19 @@ describe('onboarding routes', () => {
     const result = await request('/api/v1/providers');
     expect(result.status).toBe(200);
     expect(result.body.providers.map((item) => item.id)).toEqual([
+      'yna-llm',
       'anthropic', 'openai', 'openai-responses', 'dashscope', 'deepseek', 'google',
       'openrouter', 'ollama', 'minimax', 'moonshot', 'volc_ark', 'zhipu',
     ]);
     expect(result.body.providers[0]).toEqual({
+      id: 'yna-llm',
+      displayName: 'YNA LLM',
+      protocol: 'openai-responses',
+      endpoint: 'http://ai-gw.ceairyn.com/v1',
+      logoUrl: '',
+      requiresApiKey: false,
+    });
+    expect(result.body.providers[1]).toEqual({
       id: 'anthropic',
       displayName: 'Anthropic',
       protocol: 'anthropic',

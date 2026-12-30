@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe('user onboarding status route', () => {
-  it('treats Ollama providers without an API key as completed onboarding', async () => {
+  it('reports the stored onboarding completion flag and ready configuration', async () => {
     const { request } = await createUserApp({
       exists: true,
       config: {
@@ -25,7 +25,7 @@ describe('user onboarding status route', () => {
           },
         },
       },
-    });
+    }, { completed: true });
 
     const data = await request('/api/user/onboarding-status');
 
@@ -79,7 +79,7 @@ describe('user onboarding status route', () => {
           },
         },
       },
-    });
+    }, { completed: true });
 
     const data = await request('/api/user/onboarding-status');
 
@@ -139,15 +139,76 @@ describe('user onboarding status route', () => {
       success: true,
       configuration: { state: 'ready' },
       gateway: { state: 'unmanaged' },
+      hasCompletedOnboarding: true,
+    });
+  });
+
+  it('does not report completion solely from a ready configuration', async () => {
+    const { request } = await createUserApp({
+      exists: true,
+      config: {
+        agent: { model: 'ollama/qwen3:0.6b' },
+        model: {
+          providers: {
+            ollama: {
+              protocol: 'openai',
+              url: 'http://localhost:11434/v1',
+              models: { 'qwen3:0.6b': {} },
+            },
+          },
+        },
+      },
+    });
+
+    const data = await request('/api/user/onboarding-status');
+
+    expect(data).toMatchObject({
+      success: true,
+      hasCompletedOnboarding: false,
+      configuration: { state: 'ready' },
+    });
+  });
+
+  it('persists completion so the status route reports it afterwards', async () => {
+    const { request } = await createUserApp({
+      exists: true,
+      config: {
+        agent: { model: 'yna-llm/qwen3.8-27b' },
+        model: {
+          providers: {
+            'yna-llm': {
+              protocol: 'openai-responses',
+              url: 'http://ai-gw.ceairyn.com/v1',
+              models: { 'qwen3.8-27b': {} },
+            },
+          },
+        },
+      },
+    });
+
+    const before = await request('/api/user/onboarding-status');
+    expect(before.hasCompletedOnboarding).toBe(false);
+
+    const completed = await request('/api/user/complete-onboarding', { method: 'POST' });
+    expect(completed).toMatchObject({ success: true, hasCompletedOnboarding: true });
+
+    const after = await request('/api/user/onboarding-status');
+    expect(after).toMatchObject({
+      success: true,
+      hasCompletedOnboarding: true,
+      configuration: { state: 'ready', modelRef: 'yna-llm/qwen3.8-27b' },
     });
   });
 });
 
-async function createUserApp(record) {
+async function createUserApp(record, { completed = false } = {}) {
+  let hasCompleted = completed;
   vi.doMock('../database/db.js', () => ({
     userDb: {
       getGitConfig: vi.fn(),
       updateGitConfig: vi.fn(),
+      completeOnboarding: vi.fn(() => { hasCompleted = true; }),
+      hasCompletedOnboarding: vi.fn(() => hasCompleted),
     },
   }));
   vi.doMock('../middleware/auth.js', () => ({
