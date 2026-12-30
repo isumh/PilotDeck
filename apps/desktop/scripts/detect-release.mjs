@@ -5,7 +5,7 @@ import { isDeveloperDoc, isTestInput } from "./build-inputs.mjs";
 import { buildDateVersion, buildReleaseTag, formatReleaseDate, parseRevision } from "./release-version.mjs";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-const releaseDate = process.env.PILOTDECK_RELEASE_DATE || formatReleaseDate(new Date());
+const releaseDate = process.env.EASTYUNDESK_RELEASE_DATE || formatReleaseDate(new Date());
 const tags = git("tag", "--list", "v*", "--sort=-version:refname").split("\n");
 const published = tags.flatMap(tag => {
   const match = /^v(\d{4})\.(\d{2})\.(\d{2})(?:-r([2-9]\d*|1\d+))?$/.exec(tag);

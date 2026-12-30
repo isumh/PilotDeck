@@ -4,7 +4,7 @@ on:
   workflow_run:
     workflows: [Daily Release]
     types: [completed]
-    branches: [main]
+    branches: ['feature/requirement-*']
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
     if: >-
       ${{ github.event.workflow_run.run_attempt == 1 &&
           github.event.workflow_run.conclusion == 'failure' &&
-          contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event) }}
+          contains(fromJSON('["push", "workflow_dispatch"]'), github.event.workflow_run.event) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

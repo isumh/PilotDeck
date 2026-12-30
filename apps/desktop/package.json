@@ -186,7 +186,7 @@
     },
     "publish": {
       "provider": "generic",
-      "url": "https://github.com/OpenBMB/PilotDeck/releases/latest/download"
+      "url": "https://github.com/isumh/PilotDeck/releases/latest/download"
     }
   }
 }

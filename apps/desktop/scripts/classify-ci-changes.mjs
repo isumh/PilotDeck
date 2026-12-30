@@ -34,7 +34,7 @@ function nativeTargets(file) {
     if (/^scripts\/(download-node|prepare-electron|verify-runtime-pty|linux-desktop-entry)\.test\.mjs$/.test(path)) return ['linux'];
     if (path === 'scripts/process-scope.test.mjs') return ['macos', 'windows'];
     if (path === 'scripts/desktop-lifecycle.test.mjs') return ['linux', 'windows'];
-    if (/^resources\/(installer\/|installer[^/]*\.nsh$|PilotDeck\.VisualElementsManifest\.xml$)/.test(path)
+    if (/^resources\/(installer\/|installer[^/]*\.nsh$|EastYunDesk\.VisualElementsManifest\.xml$)/.test(path)
       || /^scripts\/(windows-signing\.|setup-cloud-signing\.ps1$|verify-windows-|verify-installer|prepare-windows-installer\.|check-windows-build-host\.)/.test(path)
       || path === 'scripts/verify-update-download.cjs') return ['windows'];
     if (path === 'resources/entitlements.mac.plist'

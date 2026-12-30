@@ -8,8 +8,8 @@ function eligibleRun(run, repository) {
     && run.name === 'Daily Release'
     && run.path === '.github/workflows/release.yml'
     && run.head_repository?.full_name === repository
-    && run.head_branch === 'main'
-    && ['schedule', 'workflow_dispatch'].includes(run.event)
+    && typeof run.head_branch === 'string' && run.head_branch.startsWith('feature/requirement-')
+    && ['push', 'workflow_dispatch'].includes(run.event)
     && run.status === 'completed' && run.conclusion === 'failure'
     && run.run_attempt === 1;
 }
@@ -30,7 +30,7 @@ async function retryReleaseBuild({ github, context }) {
   const original = context.payload.workflow_run;
   const repository = `${context.repo.owner}/${context.repo.repo}`;
   const skip = message => ({ retried: false, message });
-  if (!eligibleRun(original, repository)) return skip('No retry: only the first failed Daily Release on main is eligible.');
+  if (!eligibleRun(original, repository)) return skip('No retry: only the first failed Daily Release on a feature/requirement-* branch is eligible.');
 
   const params = { ...context.repo, run_id: original.id };
   const jobs = await github.paginate('GET /repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt_number}/jobs', {

@@ -60,7 +60,7 @@ async function stop() {
   }
   // Managed Node processes intentionally live in separate process groups.
   // Match only this smoke run's private EASTYUN_HOME before terminating them.
-  const marker = Buffer.from(`\0PILOT_HOME=${path.join(root, 'pilot-home')}\0`);
+  const marker = Buffer.from(`\0EASTYUN_HOME=${path.join(root, 'pilot-home')}\0`);
   const ownedPids = () => fs.readdirSync('/proc').filter(name => /^\d+$/.test(name))
     .map(Number).filter(pid => {
       if (pid === process.pid) return false;
