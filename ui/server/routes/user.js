@@ -104,11 +104,13 @@ router.post('/complete-onboarding', authenticateToken, async (req, res) => {
         configuration,
       });
     }
+    userDb.completeOnboarding(req.user.id);
     res.json({
       success: true,
       message: 'Onboarding completed successfully',
       configuration,
       gateway: runtimeCoordination.getGatewayState(),
+      hasCompletedOnboarding: true,
     });
   } catch (error) {
     console.error('Error completing onboarding:', error);
@@ -124,7 +126,7 @@ router.get('/onboarding-status', authenticateToken, async (req, res) => {
       success: true,
       configuration,
       gateway: runtimeCoordination.getGatewayState(),
-      hasCompletedOnboarding: configuration.state === 'ready' || configuration.state === 'empty'
+      hasCompletedOnboarding: userDb.hasCompletedOnboarding(req.user.id) === true,
     });
   } catch (error) {
     console.error('Error checking onboarding status:', error);

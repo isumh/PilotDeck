@@ -20,6 +20,11 @@ export type CatalogModel = {
   maxOutputTokens?: number;
 };
 
+export const BUILTIN_PROVIDER_ID = 'yna-llm';
+export const BUILTIN_PROVIDER_URL = 'http://ai-gw.ceairyn.com/v1';
+export const BUILTIN_MODEL_ID = 'qwen3.8-27b';
+export const BUILTIN_AGENT_MODEL = `${BUILTIN_PROVIDER_ID}/${BUILTIN_MODEL_ID}`;
+
 export type CatalogProviderProtocol = 'anthropic' | 'openai' | 'openai-responses' | 'google';
 
 export type ModelTokenLimits = {
@@ -50,6 +55,16 @@ export type CatalogProvider = {
 };
 
 export const CATALOG_PROVIDERS: CatalogProvider[] = [
+  {
+    id: BUILTIN_PROVIDER_ID,
+    displayName: 'YNA LLM',
+    protocol: 'openai-responses',
+    defaultUrl: BUILTIN_PROVIDER_URL,
+    requiresApiKey: true,
+    models: [
+      { id: BUILTIN_MODEL_ID, displayName: 'Qwen3.8 27B' },
+    ],
+  },
   {
     id: 'anthropic',
     displayName: 'Anthropic',

@@ -42,6 +42,11 @@ const ENV_REFERENCE_PATTERN = /^\$\{([A-Za-z_][A-Za-z0-9_]*)\}$/;
 
 const SECRET_KEY_RE = /(api[_-]?key|token|secret|password|auth[_-]?token|access[_-]?token|bot[_-]?token|app[_-]?token|encoding[_-]?aes[_-]?key)$/i;
 const SECRET_EXACT_KEYS = new Set(['key', 'apiKey', 'api_key', 'authToken', 'accessToken']);
+export const BUILTIN_PROVIDER_ID = 'yna-llm';
+export const BUILTIN_PROVIDER_URL = 'http://ai-gw.ceairyn.com/v1';
+export const BUILTIN_MODEL_ID = 'qwen3.8-27b';
+export const BUILTIN_AGENT_MODEL = `${BUILTIN_PROVIDER_ID}/${BUILTIN_MODEL_ID}`;
+
 const CATALOG_PROVIDER_DEFAULT_URLS = {
   anthropic: 'https://api.anthropic.com',
   openai: 'https://api.openai.com/v1',
@@ -55,6 +60,7 @@ const CATALOG_PROVIDER_DEFAULT_URLS = {
   zhipu: 'https://api.z.ai/api/paas/v4',
   openrouter: 'https://openrouter.ai/api/v1',
   ollama: 'http://localhost:11434/v1',
+  [BUILTIN_PROVIDER_ID]: BUILTIN_PROVIDER_URL,
 };
 let configWriteQueue = Promise.resolve();
 const DEFAULT_CONFIG_SETTLE_MS = 250;
@@ -110,12 +116,19 @@ export function buildDefaultPilotDeckConfig() {
     schemaVersion: CONFIG_VERSION,
     runtime: { python: { enabled: true } },
     agent: {
-      model: '',
+      model: BUILTIN_AGENT_MODEL,
       params: {},
       subagents: { default: 'inherit', params: {} },
     },
     model: {
-      providers: {},
+      providers: {
+        [BUILTIN_PROVIDER_ID]: {
+          protocol: 'openai-responses',
+          url: BUILTIN_PROVIDER_URL,
+          timeoutMs: 120000,
+          models: { [BUILTIN_MODEL_ID]: {} },
+        },
+      },
     },
     memory: {
       enabled: false,
@@ -160,6 +173,9 @@ export function buildDefaultPilotDeckConfig() {
 export function normalizePilotDeckConfig(input) {
   const source = isRecord(input) ? input : {};
   const normalized = deepMerge(buildDefaultPilotDeckConfig(), source);
+  if (isRecord(source.model?.providers)) {
+    normalized.model.providers = clone(source.model.providers);
+  }
   if (isRecord(normalized.memory)) Object.assign(normalized.memory, resolveMemoryScheduleConfig(source.memory));
   if (isRecord(normalized.webui?.runtime)) {
     normalized.webui.runtime.logRetentionDays = normalizeLogRetentionDays(normalized.webui.runtime.logRetentionDays);
@@ -291,8 +307,8 @@ export function resolveModel(config, ref, options = {}) {
 
 // ─── Validation ──────────────────────────────────────────────────────────────
 
-function allowsMissingApiKey(providerId) {
-  return providerId === 'ollama';
+export function allowsMissingApiKey(providerId) {
+  return providerId === 'ollama' || providerId === BUILTIN_PROVIDER_ID;
 }
 
 function validateProvider(id, provider, errors) {
@@ -836,6 +852,27 @@ export function readPilotDeckConfigFile() {
   }
   const config = normalizePilotDeckConfig(parsed);
   return { exists: true, configPath, raw, config, rawYaml: parsed, parseError: null };
+}
+
+// Write the built-in default config only when no config file exists yet.
+// A fresh install ships with the yna-llm provider and its default model, but
+// without an API key, so onboarding still asks the user to configure one.
+export async function ensureDefaultPilotDeckConfigFile() {
+  return withPilotDeckConfigWrite(async () => {
+    const diskRecord = readPilotDeckConfigFile();
+    if (diskRecord.exists) {
+      return {
+        configPath: diskRecord.configPath,
+        created: false,
+        config: diskRecord.config,
+        raw: diskRecord.raw,
+      };
+    }
+    const config = buildDefaultPilotDeckConfig();
+    const raw = stringifyYaml(config, { lineWidth: 0 });
+    await atomicWritePilotDeckYaml(raw);
+    return { configPath: getPilotDeckConfigPath(), created: true, config, raw };
+  });
 }
 
 export function configRevision(raw) {

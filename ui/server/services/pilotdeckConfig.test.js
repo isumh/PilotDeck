@@ -16,8 +16,14 @@ import { fileSymlinkOrSkip } from '../test-support/symlink.js';
 import { parse as parseYaml } from 'yaml';
 import { parseMemoryConfig } from '../../../src/pilot/config/parseMemoryConfig.js';
 import {
+    BUILTIN_AGENT_MODEL,
+    BUILTIN_MODEL_ID,
+    BUILTIN_PROVIDER_ID,
+    BUILTIN_PROVIDER_URL,
+    allowsMissingApiKey,
     applyConfigToProcessEnv,
     buildDefaultPilotDeckConfig,
+    ensureDefaultPilotDeckConfigFile,
     buildMemoryLlmOptions,
     buildMemoryDefaults,
     buildRuntimeEnv,
@@ -91,17 +97,58 @@ function useTempConfig(contents, filename = 'pilotdeck.yaml') {
 }
 
 describe('first-run background config writes', () => {
-    it('does not create a partial config for a background preferences update', async () => {
+    it('creates a config from the built-in defaults for a background preferences update', async () => {
         const configPath = useTempConfig(null);
 
-        await expect(updatePilotDeckConfig((config) => {
+        const result = await updatePilotDeckConfig((config) => {
             config.alwaysOn = { language: 'zh-CN' };
-        }, { paths: [['alwaysOn', 'language']], settleMs: 0 })).rejects.toMatchObject({
-            code: 'MODEL_CONFIGURATION_REQUIRED',
+        }, { paths: [['alwaysOn', 'language']], settleMs: 0 });
+
+        expect(result.config.alwaysOn).toMatchObject({ language: 'zh-CN' });
+        expect(result.config.agent.model).toBe(BUILTIN_AGENT_MODEL);
+        expect(result.config.model.providers[BUILTIN_PROVIDER_ID]).toMatchObject({
+            protocol: 'openai-responses',
+            url: BUILTIN_PROVIDER_URL,
+            models: { [BUILTIN_MODEL_ID]: {} },
         });
+        expect(result.config.model.providers[BUILTIN_PROVIDER_ID]).not.toHaveProperty('apiKey');
+        expect(existsSync(configPath)).toBe(true);
+    });
+
+    it('does not create an empty model pool through a background preferences update', async () => {
+        const configPath = useTempConfig(null);
+
+        await expect(writePilotDeckConfig({
+            agent: { model: '_placeholder/_placeholder' },
+            model: { providers: {} },
+        })).rejects.toBeTruthy();
 
         expect(existsSync(configPath)).toBe(false);
         expect(readdirSync(dirname(configPath))).toEqual([]);
+    });
+
+    it('writes the built-in default provider only when the config file is missing', async () => {
+        const configPath = useTempConfig(null);
+
+        const created = await ensureDefaultPilotDeckConfigFile();
+
+        expect(created.created).toBe(true);
+        expect(created.configPath).toBe(configPath);
+        expect(existsSync(configPath)).toBe(true);
+        expect(created.config.agent.model).toBe(BUILTIN_AGENT_MODEL);
+        expect(created.config.model.providers[BUILTIN_PROVIDER_ID]).toMatchObject({
+            protocol: 'openai-responses',
+            url: BUILTIN_PROVIDER_URL,
+            models: { [BUILTIN_MODEL_ID]: {} },
+        });
+        expect(created.config.model.providers[BUILTIN_PROVIDER_ID]).not.toHaveProperty('apiKey');
+
+        const existingRaw = 'schemaVersion: 1\nagent:\n  model: openai/gpt-4.1-mini\nmodel:\n  providers:\n    openai:\n      protocol: openai\n      url: https://api.openai.com/v1\n      apiKey: keep-me\n      models:\n        gpt-4.1-mini: {}\n';
+        writeFileSync(configPath, existingRaw, 'utf8');
+        const kept = await ensureDefaultPilotDeckConfigFile();
+
+        expect(kept.created).toBe(false);
+        expect(readFileSync(configPath, 'utf8')).toBe(existingRaw);
     });
 
     it('does not create a bootstrap placeholder config', async () => {
@@ -165,7 +212,14 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
         expect(record.rawYaml).toBeNull();
         expect(record.parseError).toEqual(expect.any(String));
         expect(record.config.schemaVersion).toBe(1);
-        expect(record.config.model.providers).toEqual({});
+        expect(record.config.model.providers).toEqual({
+            [BUILTIN_PROVIDER_ID]: {
+                protocol: 'openai-responses',
+                url: BUILTIN_PROVIDER_URL,
+                timeoutMs: 120000,
+                models: { [BUILTIN_MODEL_ID]: {} },
+            },
+        });
     });
 
     it('changes the revision for secret-only disk edits while keeping the response masked', () => {
@@ -1243,5 +1297,24 @@ describe('model thinking settings', () => {
             expect(result.valid).toBe(false);
             expect(result.errors.join(' ')).toContain('thinking');
         }
+    });
+});
+
+describe('built-in default provider validation', () => {
+    it('allows a missing API key for ollama and the built-in provider only', () => {
+        expect(allowsMissingApiKey('ollama')).toBe(true);
+        expect(allowsMissingApiKey(BUILTIN_PROVIDER_ID)).toBe(true);
+        expect(allowsMissingApiKey('openai')).toBe(false);
+    });
+
+    it('validates the built-in default config without an API key', () => {
+        const validation = validatePilotDeckConfig(buildDefaultPilotDeckConfig());
+        expect(validation.valid).toBe(true);
+    });
+
+    it('keeps an explicit provider map without inheriting the built-in provider', () => {
+        const normalized = normalizePilotDeckConfig({ model: { providers: { openai: { protocol: 'openai', url: 'https://api.openai.com/v1', apiKey: 'k', models: { 'gpt-4.1-mini': {} } } } } });
+        expect(normalized.model.providers).not.toHaveProperty(BUILTIN_PROVIDER_ID);
+        expect(normalized.model.providers).toHaveProperty('openai');
     });
 });

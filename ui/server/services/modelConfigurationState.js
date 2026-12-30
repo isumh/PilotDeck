@@ -2,6 +2,7 @@ import fs from 'fs';
 import { parseModelConfig } from '../../../src/model/config/parseModelConfig.js';
 import { loadPilotConfig } from '../../../src/pilot/config/loadPilotConfig.js';
 import {
+  allowsMissingApiKey,
   configRevision,
   readPilotDeckConfigFile,
   resolveConfiguredProviderApiKey,
@@ -129,7 +130,7 @@ export function evaluateModelConfigurationState(record, options = {}) {
   }
 
   if (
-    selected.providerId !== 'ollama'
+    !allowsMissingApiKey(selected.providerId)
     && !resolveConfiguredProviderApiKey(selected.providerId, selected.provider, options.env)
   ) {
     return needsConfiguration(record, 'missing_credential');

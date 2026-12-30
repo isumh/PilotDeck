@@ -42,3 +42,14 @@ export async function startServerAfterStartup({
   await startupFn();
   return await listenFn();
 }
+
+export async function backfillOnboardingCompletion({
+  configExistedBefore,
+  configurationState,
+  markAllOnboardingCompleted,
+}) {
+  if (!configExistedBefore) return false;
+  if (configurationState?.state !== 'ready') return false;
+  await markAllOnboardingCompleted();
+  return true;
+}

@@ -150,6 +150,8 @@ import {
     getSpreadsheetSheetPreviewPdf,
 } from './services/spreadsheetPreview.js';
 import { startPilotDeckConfigWatcher, stopPilotDeckConfigWatcher } from './services/pilotdeckConfigWatcher.js';
+import { ensureDefaultPilotDeckConfigFile, getPilotDeckConfigPath } from './services/pilotdeckConfig.js';
+import { getModelConfigurationState } from './services/modelConfigurationState.js';
 import { getAlwaysOnDashboardEvents } from './services/always-on-events.js';
 import agentRoutes from './routes/agent.js';
 import updateRoutes from './routes/update.js';
@@ -165,7 +167,7 @@ import { initializeDatabase, sessionNamesDb, applyCustomSessionNames, userDb } f
 import { configureWebPush } from './services/vapid-keys.js';
 import { runtimeCoordination } from './services/runtimeCoordination.js';
 
-import { createLocalUserIfNeeded, runServerStartupBeforeListen, startServerAfterStartup } from './services/server-startup.js';
+import { backfillOnboardingCompletion, createLocalUserIfNeeded, runServerStartupBeforeListen, startServerAfterStartup } from './services/server-startup.js';
 import { validateApiKey, authenticateToken, authenticateWebSocket } from './middleware/auth.js';
 import { DISABLE_LOCAL_AUTH, IS_PLATFORM } from './constants/config.js';
 import { getConnectableHost } from '../shared/networkHosts.js';
@@ -3776,6 +3778,8 @@ async function ensureLocalUserWhenAuthDisabled() {
 // Initialize database and start server
 async function startServer() {
     try {
+        const configExistedBefore = fs.existsSync(getPilotDeckConfigPath());
+        await ensureDefaultPilotDeckConfigFile();
         await startServerAfterStartup({
             startupFn: async () => {
                 await computerUse.initialize();
@@ -3783,6 +3787,11 @@ async function startServer() {
                     initializeDatabaseFn: initializeDatabase,
                     ensureLocalUserWhenAuthDisabledFn: ensureLocalUserWhenAuthDisabled,
                     configureWebPushFn: configureWebPush
+                });
+                await backfillOnboardingCompletion({
+                    configExistedBefore,
+                    configurationState: getModelConfigurationState(),
+                    markAllOnboardingCompleted: () => userDb.markAllOnboardingCompleted(),
                 });
             },
             listenFn: async () => {

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { findCatalogProviderById } from './catalogProviders';
+import {
+  BUILTIN_AGENT_MODEL,
+  BUILTIN_MODEL_ID,
+  BUILTIN_PROVIDER_ID,
+  BUILTIN_PROVIDER_URL,
+  findCatalogProviderById,
+} from './catalogProviders';
 import { resolveModelTokenLimits } from './modelTokenLimits';
 import { parseModelConfig } from '../../../src/model/config/parseModelConfig.js';
 
@@ -72,5 +78,23 @@ describe('catalogProviders maxOutputTokens', () => {
     expect(ollama?.requiresApiKey).toBe(false);
     expect(ollama?.models.find((model) => model.id === 'qwen3:0.6b')?.maxContextTokens).toBe(40_960);
     expect(ollama?.models.find((model) => model.id === 'llama3.1:8b')?.maxOutputTokens).toBe(8_192);
+  });
+});
+
+describe('built-in yna-llm provider catalog entry', () => {
+  it('exposes the built-in provider constants', () => {
+    expect(BUILTIN_PROVIDER_ID).toBe('yna-llm');
+    expect(BUILTIN_PROVIDER_URL).toBe('http://ai-gw.ceairyn.com/v1');
+    expect(BUILTIN_MODEL_ID).toBe('qwen3.8-27b');
+    expect(BUILTIN_AGENT_MODEL).toBe('yna-llm/qwen3.8-27b');
+  });
+
+  it('lists the built-in provider with its default model and no bundled API key', () => {
+    const builtin = findCatalogProviderById(BUILTIN_PROVIDER_ID);
+
+    expect(builtin?.protocol).toBe('openai-responses');
+    expect(builtin?.defaultUrl).toBe(BUILTIN_PROVIDER_URL);
+    expect(builtin?.models.map((model) => model.id)).toEqual([BUILTIN_MODEL_ID]);
+    expect(builtin?.requiresApiKey).toBe(true);
   });
 });

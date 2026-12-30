@@ -269,6 +269,14 @@ const userDb = {
     } catch (err) {
       throw err;
     }
+  },
+
+  markAllOnboardingCompleted: () => {
+    try {
+      db.prepare('UPDATE users SET has_completed_onboarding = 1').run();
+    } catch (err) {
+      throw err;
+    }
   }
 };
 
