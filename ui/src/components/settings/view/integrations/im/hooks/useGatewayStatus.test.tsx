@@ -1,6 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { authenticatedFetch } from "../../../../../../utils/api";
+import { isVisibleImChannel } from "../channelCatalog";
 import type { GatewayStatus } from "../types";
 import { useGatewayStatus } from "./useGatewayStatus";
 
@@ -57,16 +58,35 @@ describe("useGatewayStatus", () => {
     vi.useRealTimers();
   });
 
-  it("keeps refreshing while Weixin login is starting or waiting", async () => {
-    let finishRefresh!: (response: Response) => void;
-    mockedFetch
-      .mockResolvedValueOnce({
-        json: async () => gatewayStatus({
+  it("exposes only WeCom in the IM channel whitelist", () => {
+    expect(isVisibleImChannel("wecom")).toBe(true);
+    for (const hidden of ["feishu", "weixin", "slack", "telegram"]) {
+      expect(isVisibleImChannel(hidden)).toBe(false);
+    }
+  });
+
+  it("does not keep polling hidden channels such as Weixin or Slack", async () => {
+    mockedFetch.mockResolvedValue({
+      json: async () => ({
+        ...gatewayStatus({
           state: "waiting_for_login",
           qrUrl: "https://example.test/qr",
         }),
-      } as Response)
-      .mockImplementationOnce(() => new Promise<Response>(resolve => { finishRefresh = resolve; }));
+        slack: {
+          enabled: true,
+          hasBotToken: true,
+          hasAppToken: true,
+          botTokenHint: "xoxb-***",
+          runtime: { state: "starting" },
+        },
+        telegram: {
+          enabled: true,
+          hasToken: true,
+          tokenHint: "123:***",
+          runtime: { state: "starting" },
+        },
+      }),
+    } as Response);
 
     const { result } = renderHook(() => useGatewayStatus());
     expect(result.current.loading).toBe(true);
@@ -76,24 +96,12 @@ describe("useGatewayStatus", () => {
     expect(result.current.status?.weixin.runtime?.state).toBe(
       "waiting_for_login",
     );
+    expect(mockedFetch).toHaveBeenCalledTimes(1);
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(3000);
+      await vi.advanceTimersByTimeAsync(9000);
     });
 
-    expect(mockedFetch).toHaveBeenCalledTimes(2);
-    expect(result.current.loading).toBe(false);
-    expect(result.current.status?.weixin.runtime?.state).toBe("waiting_for_login");
-    await act(async () => {
-      finishRefresh({
-        json: async () => gatewayStatus({ state: "connected", accountId: "wx-account" }),
-      } as Response);
-    });
-    expect(result.current.status?.weixin.runtime?.state).toBe("connected");
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(3000);
-    });
-    expect(mockedFetch).toHaveBeenCalledTimes(2);
+    expect(mockedFetch).toHaveBeenCalledTimes(1);
   });
 });

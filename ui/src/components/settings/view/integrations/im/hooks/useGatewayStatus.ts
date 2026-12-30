@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { authenticatedFetch } from "../../../../../../utils/api";
+import { isVisibleImChannel } from "../channelCatalog";
 import type { GatewayStatus } from "../types";
 
 type FetchGatewayStatusOptions = { showLoading?: boolean };
@@ -32,10 +33,13 @@ export function useGatewayStatus() {
     void fetchStatus({ showLoading: true });
   }, [fetchStatus]);
 
-  const weixinState = status?.weixin?.runtime?.state;
+  const weixinState = isVisibleImChannel("weixin")
+    ? status?.weixin?.runtime?.state
+    : undefined;
   // Token channels start in the background after a save; keep polling until
   // they report connected/failed so the summary line settles by itself.
   const tokenChannelPending = (["slack", "telegram"] as const).some((key) => {
+    if (!isVisibleImChannel(key)) return false;
     const channel = status?.[key];
     if (!channel?.enabled) return false;
     const state = channel.runtime?.state;
@@ -43,7 +47,8 @@ export function useGatewayStatus() {
   });
 
   useEffect(() => {
-    const weixinWaiting = weixinState === "starting" || weixinState === "waiting_for_login";
+    const weixinWaiting =
+      weixinState === "starting" || weixinState === "waiting_for_login";
     if (!weixinWaiting && !tokenChannelPending) {
       return undefined;
     }
