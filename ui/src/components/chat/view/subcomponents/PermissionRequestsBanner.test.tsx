@@ -109,7 +109,7 @@ it('shows each command and only approves the current batch once', async () => {
 });
 
 it('prevents duplicate persistent grants without adding a notice or details', async () => {
-  localStorage.setItem('pilotdeck-settings', JSON.stringify({ allowedTools: ['bash:curl:*'] }));
+  localStorage.setItem('eastyundesk-settings', JSON.stringify({ allowedTools: ['bash:curl:*'] }));
   try {
     const { decide, update } = await mountRequests([{ ...command('a'), context: { proposedRules: [] } }]);
     expect(screen.queryByText(/allow rule is saved/)).toBeNull();
@@ -122,7 +122,7 @@ it('prevents duplicate persistent grants without adding a notice or details', as
     update([{ ...command('b'), context: { reviewReason: 'timeout' } }]);
     expect(screen.getByTitle(/Review timed out/)).toBeTruthy();
   } finally {
-    localStorage.removeItem('pilotdeck-settings');
+    localStorage.removeItem('eastyundesk-settings');
   }
 });
 

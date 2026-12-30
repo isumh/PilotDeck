@@ -1,5 +1,5 @@
 import { isAbsolute, relative, resolve } from "node:path";
-import type { PilotDeckToolDefinition, PilotDeckToolRuntimeContext } from "../../tool/index.js";
+import type { EastYunDeskToolDefinition, EastYunDeskToolRuntimeContext } from "../../tool/index.js";
 import { buildPlanModeViolationMessage, buildPlanModeBashViolationMessage } from "../../tool/planModeConstraints.js";
 import { matchPermissionRule, personalDecision, shellCoverage } from "../policy/matchPermissionRule.js";
 import type {
@@ -13,9 +13,9 @@ import type {
 
 export class PermissionRuntime {
   async decide(
-    tool: PilotDeckToolDefinition,
+    tool: EastYunDeskToolDefinition,
     input: unknown,
-    context: PilotDeckToolRuntimeContext,
+    context: EastYunDeskToolRuntimeContext,
     toolCallId: string,
   ): Promise<PermissionDecision> {
     const permissionContext = context.permissionContext;
@@ -128,9 +128,9 @@ export class PermissionRuntime {
   }
 
   private async allowSessionRule(
-    tool: PilotDeckToolDefinition,
+    tool: EastYunDeskToolDefinition,
     input: unknown,
-    context: PilotDeckToolRuntimeContext,
+    context: EastYunDeskToolRuntimeContext,
     toolCallId: string,
     rule: PermissionRule,
     preflight?: { checked?: PermissionResult },
@@ -151,7 +151,7 @@ export class PermissionRuntime {
 
 function normalizeToolPermission(
   result: PermissionResult | undefined,
-  tool: PilotDeckToolDefinition,
+  tool: EastYunDeskToolDefinition,
   input: unknown,
   toolCallId: string,
   context: PermissionContext,
@@ -182,7 +182,7 @@ function normalizeToolPermission(
 }
 
 function decideByMode(
-  tool: PilotDeckToolDefinition,
+  tool: EastYunDeskToolDefinition,
   input: unknown,
   toolCallId: string,
   context: PermissionContext,
@@ -253,7 +253,7 @@ function denyFromRule(rule: PermissionRule): PermissionDecision {
 }
 
 function askFromRule(
-  tool: PilotDeckToolDefinition,
+  tool: EastYunDeskToolDefinition,
   input: unknown,
   toolCallId: string,
   rule: PermissionRule,
@@ -267,7 +267,7 @@ function askFromRule(
 }
 
 function ask(
-  tool: PilotDeckToolDefinition,
+  tool: EastYunDeskToolDefinition,
   input: unknown,
   toolCallId: string,
   reason: PermissionDecisionReason,
@@ -280,7 +280,7 @@ function ask(
 }
 
 function createPermissionRequest(
-  tool: PilotDeckToolDefinition,
+  tool: EastYunDeskToolDefinition,
   input: unknown,
   toolCallId: string,
   reason: PermissionDecisionReason,
@@ -347,7 +347,7 @@ function summarizeInput(input: unknown): string {
  * and the absolute path both match.
  */
 function isPlanDirectoryWrite(
-  tool: PilotDeckToolDefinition,
+  tool: EastYunDeskToolDefinition,
   input: unknown,
   context: PermissionContext,
 ): boolean {

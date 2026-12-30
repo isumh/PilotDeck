@@ -16,7 +16,7 @@ async function registerProject(home: string, project: string) {
 }
 
 test('legacy due-mode tasks notify only after execution, with durable per-user acknowledgement', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-reminders-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-reminders-'));
   const project = join(home, 'project'); await mkdir(project);
   await registerProject(home, project);
   let now = new Date('2026-06-01T08:00:00Z');
@@ -85,7 +85,7 @@ test('legacy due-mode tasks notify only after execution, with durable per-user a
 });
 
 test('Run Now and the following scheduled execution produce separate result reminders', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-reminder-run-now-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-reminder-run-now-'));
   const project = join(home, 'project');
   const runs = new EventEmitter();
   const emitted: string[] = [];
@@ -143,7 +143,7 @@ test('Run Now and the following scheduled execution produce separate result remi
 });
 
 test('restart excludes legacy reminders without a matching project and task while retaining undelivered results', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-reminder-owners-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-reminder-owners-'));
   const project = join(home, 'project');
   const other = join(home, 'other');
   const now = () => new Date('2026-06-01T08:00:00Z');
@@ -178,7 +178,7 @@ test('restart excludes legacy reminders without a matching project and task whil
 });
 
 test('an unreadable project defers only its own reminders until the store is readable again', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-reminder-recovery-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-reminder-recovery-'));
   const now = () => new Date('2026-06-01T08:00:00Z');
   const manager = createCronManager({ config: defaultCronConfig(), pilotHome: home, now });
   manager.bindGateway({ closeSession: async () => {} } as unknown as Gateway);
@@ -207,7 +207,7 @@ test('an unreadable project defers only its own reminders until the store is rea
 });
 
 test('deletion during execution suppresses the late live notification and keeps the run history', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-reminder-late-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-reminder-late-'));
   const project = join(home, 'project');
   const runs = new EventEmitter();
   const finish = once(runs, 'finish');
@@ -242,7 +242,7 @@ test('deletion during execution suppresses the late live notification and keeps 
 });
 
 test('result notifications honor findings/failure policy and retain independent periodic occurrences', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-reminder-results-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-reminder-results-'));
   const project = join(home, 'project'); await mkdir(project);
   await registerProject(home, project);
   const manager = createCronManager({ config: { ...defaultCronConfig(), maxConcurrentRuns: 4 }, pilotHome: home,
@@ -279,7 +279,7 @@ test('result notifications honor findings/failure policy and retain independent 
 });
 
 test('reminder storage serializes duplicate creation and preserves malformed stores', async () => {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-reminder-store-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-reminder-store-'));
   const path = join(home, 'reminders.json'); const store = new CronReminderStore(path);
   try {
     const reminder = { id: 'a'.repeat(64), taskId: 'task', projectKey: '/project', sessionKey: 'cron:task', title: 'Meeting', body: 'Meeting now',

@@ -12,8 +12,8 @@ import { readPermissionSettings, writePermissionSettings } from "../../src/permi
 
 test("local gateway routes a single review, preserves personal rules and falls back to a live human decision", { timeout: 45000 }, async t => {
   const home = await mkdtemp(join(tmpdir(), "pd-approval-"));
-  const configPath = join(home, "pilotdeck.yaml");
-  const env = { PATH: process.env.PATH, PILOT_HOME: home, PILOTDECK_CONFIG_PATH: configPath };
+  const configPath = join(home, "eastyundesk.yaml");
+  const env = { PATH: process.env.PATH, EASTYUN_HOME: home, EASTYUNDESK_CONFIG_PATH: configPath };
   const calls: Array<{ model: string; messages: unknown[]; tools?: unknown[]; response_format?: { type: string } }> = [];
   let answer = '{"decision":"allow","reason":""}';
   const server = createServer(async (request, response) => {

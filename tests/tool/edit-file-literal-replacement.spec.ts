@@ -37,7 +37,7 @@ const DOLLAR_STRINGS = [
 for (const replaceAll of [false, true]) {
   for (const newString of DOLLAR_STRINGS) {
     test(`edit_file writes ${JSON.stringify(newString)} literally (replace_all: ${replaceAll})`, async () => {
-      const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-edit-literal-"));
+      const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-edit-literal-"));
       try {
         await writeFile(join(projectRoot, "target.txt"), "before\nPLACEHOLDER\nafter\n");
         const runtimeContext = context(projectRoot);
@@ -109,7 +109,7 @@ const LINE_ENDING_CASES = [
 
 for (const fixture of LINE_ENDING_CASES) {
   test(`edit_file ${fixture.name}`, async () => {
-    const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-edit-eol-"));
+    const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-edit-eol-"));
     try {
       const filePath = join(projectRoot, "target.txt");
       await writeFile(filePath, fixture.before);
@@ -130,7 +130,7 @@ for (const fixture of LINE_ENDING_CASES) {
 }
 
 test("edit_file rejects duplicate matches across LF and CRLF without changing the file", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-edit-eol-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-edit-eol-"));
   try {
     const filePath = join(projectRoot, "target.txt");
     const before = "old\nvalue\nold\r\nvalue\r\n";
@@ -150,7 +150,7 @@ test("edit_file rejects duplicate matches across LF and CRLF without changing th
 
 for (const ranged of [false, true]) {
   test(`read_file LF output edits CRLF source: 3 single-line and 9 multiline edits (${ranged ? "indexed range" : "full read"})`, async () => {
-    const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-read-edit-eol-"));
+    const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-read-edit-eol-"));
     try {
       const filePath = join(projectRoot, "target.txt");
       const cases = Array.from({ length: 12 }, (_, index) => ({

@@ -14,7 +14,7 @@ test("server startup leaves terminal and optional channels unloaded until reques
   });
   await session.post("Debugger.enable");
 
-  await import("../../src/cli/pilotdeckServer.js");
+  await import("../../src/cli/eastyundeskServer.js");
   const { loadEnabledChannels } = await import("../../src/adapters/channel/loadEnabledChannels.js");
   assert.deepEqual(await loadEnabledChannels({ telegram: { enabled: false } }), []);
   for (const key of ["cli", "tui", "telegram", "slack", "weixin", "qq"]) {

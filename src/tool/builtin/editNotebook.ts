@@ -1,8 +1,8 @@
 import { withFileMutation } from "./filesystem/coordinateMutation.js";
 import { readFile, stat } from "node:fs/promises";
-import type { PilotDeckToolDefinition } from "../protocol/types.js";
-import { PilotDeckToolRuntimeError } from "../protocol/errors.js";
-import { resolvePilotDeckWorkspacePath } from "./filesystem/pathSafety.js";
+import type { EastYunDeskToolDefinition } from "../protocol/types.js";
+import { EastYunDeskToolRuntimeError } from "../protocol/errors.js";
+import { resolveEastYunDeskWorkspacePath } from "./filesystem/pathSafety.js";
 import { isNotebookPath } from "./filesystem/fileTypeSafety.js";
 import { writeTextFile } from "./filesystem/writeTextFile.js";
 import {
@@ -54,7 +54,7 @@ export type EditNotebookOutput = {
   error?: string;
 };
 
-export function createEditNotebookTool(): PilotDeckToolDefinition<EditNotebookInput, EditNotebookOutput> {
+export function createEditNotebookTool(): EastYunDeskToolDefinition<EditNotebookInput, EditNotebookOutput> {
   return {
     name: "edit_notebook",
     aliases: ["NotebookEdit"],
@@ -125,7 +125,7 @@ export function createEditNotebookTool(): PilotDeckToolDefinition<EditNotebookIn
     isConcurrencySafe: () => false,
     isDestructive: () => false,
     validateInput: async (input, context) => {
-      const resolved = resolvePilotDeckWorkspacePath(input.notebook_path, context, { mustExist: true, forWrite: true });
+      const resolved = resolveEastYunDeskWorkspacePath(input.notebook_path, context, { mustExist: true, forWrite: true });
       if (!resolved.ok) {
         return {
           ok: false,
@@ -163,7 +163,7 @@ export function createEditNotebookTool(): PilotDeckToolDefinition<EditNotebookIn
       try {
         await validateWriteSnapshotFresh(context, resolved.absolutePath);
       } catch (error) {
-        const normalized = error instanceof PilotDeckToolRuntimeError ? error.message : String(error);
+        const normalized = error instanceof EastYunDeskToolRuntimeError ? error.message : String(error);
         if (
           normalized === "File has not been read yet. Read it first before writing to it."
           || normalized === "File has changed since the last read. Read it again before writing to it."
@@ -215,12 +215,12 @@ export function createEditNotebookTool(): PilotDeckToolDefinition<EditNotebookIn
       return { ok: true, input };
     },
     execute: async (input, context) => {
-      const resolved = resolvePilotDeckWorkspacePath(input.notebook_path, context, { mustExist: true, forWrite: true });
+      const resolved = resolveEastYunDeskWorkspacePath(input.notebook_path, context, { mustExist: true, forWrite: true });
       if (!resolved.ok) {
-        throw new PilotDeckToolRuntimeError(resolved.error.code, resolved.error.message, resolved.error.details);
+        throw new EastYunDeskToolRuntimeError(resolved.error.code, resolved.error.message, resolved.error.details);
       }
       if (!isNotebookPath(resolved.absolutePath)) {
-        throw new PilotDeckToolRuntimeError(
+        throw new EastYunDeskToolRuntimeError(
           "invalid_tool_input",
           "File must be a Jupyter notebook (.ipynb file). Use edit_file for non-notebook files.",
         );
@@ -276,11 +276,11 @@ export function editNotebookContent(originalContent: string, input: EditNotebook
   notebook.cells ??= [];
   const cells = notebook.cells;
     const mode = input.edit_mode ?? "replace";
-    if (!input.cell_id && mode !== "insert") throw new PilotDeckToolRuntimeError("invalid_tool_input", "cell_id is required unless edit_mode is insert.");
-    if (mode === "insert" && !input.cell_type) throw new PilotDeckToolRuntimeError("invalid_tool_input", "insert requires cell_type.");
+    if (!input.cell_id && mode !== "insert") throw new EastYunDeskToolRuntimeError("invalid_tool_input", "cell_id is required unless edit_mode is insert.");
+    if (mode === "insert" && !input.cell_type) throw new EastYunDeskToolRuntimeError("invalid_tool_input", "insert requires cell_type.");
     if (input.cell_id) {
       const found = locateCellIndex(cells, input.cell_id);
-      if (!found.found && !(mode === "replace" && found.parsedIndex === cells.length)) throw new PilotDeckToolRuntimeError("invalid_tool_input", `Cell ${input.cell_id} does not exist in the notebook.`);
+      if (!found.found && !(mode === "replace" && found.parsedIndex === cells.length)) throw new EastYunDeskToolRuntimeError("invalid_tool_input", `Cell ${input.cell_id} does not exist in the notebook.`);
     }
   const requestedMode = input.edit_mode ?? "replace";
   const located = input.cell_id ? locateCellIndex(cells, input.cell_id) : { found: false, index: 0, parsedIndex: undefined };
@@ -304,7 +304,7 @@ export function editNotebookContent(originalContent: string, input: EditNotebook
 
   if (effectiveMode === "delete") {
     if (cellIndex < 0 || cellIndex >= cells.length) {
-      throw new PilotDeckToolRuntimeError(
+      throw new EastYunDeskToolRuntimeError(
         "invalid_tool_input",
         `Cell ${input.cell_id ?? `cell-${cellIndex}`} does not exist in the notebook.`,
       );
@@ -315,7 +315,7 @@ export function editNotebookContent(originalContent: string, input: EditNotebook
   } else {
     const targetCell = cells[cellIndex];
     if (!targetCell) {
-      throw new PilotDeckToolRuntimeError(
+      throw new EastYunDeskToolRuntimeError(
         "invalid_tool_input",
         `Cell ${input.cell_id ?? `cell-${cellIndex}`} does not exist in the notebook.`,
       );
@@ -350,7 +350,7 @@ export function editNotebookContent(originalContent: string, input: EditNotebook
 async function readNotebookJson(filePath: string): Promise<string> {
   return readFile(filePath, "utf8").catch((error: unknown) => {
     if (isNodeError(error) && error.code === "ENOENT") {
-      throw new PilotDeckToolRuntimeError("file_not_found", `File ${filePath} does not exist.`);
+      throw new EastYunDeskToolRuntimeError("file_not_found", `File ${filePath} does not exist.`);
     }
     throw error;
   });
@@ -362,7 +362,7 @@ function parseNotebook(raw: string): NotebookContent {
     if (!document || !Array.isArray(document.cells)) throw new Error("Notebook cells must be an array.");
     return document;
   } catch (error) {
-    throw new PilotDeckToolRuntimeError(
+    throw new EastYunDeskToolRuntimeError(
       "invalid_tool_input",
       "Notebook is not valid JSON.",
       { cause: error instanceof Error ? error.message : String(error) },

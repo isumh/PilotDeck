@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getDraftInputStorageKey, PILOTDECK_SETTINGS_KEY, safeLocalStorage } from './chatStorage';
+import { getDraftInputStorageKey, EASTYUNDESK_SETTINGS_KEY, safeLocalStorage } from './chatStorage';
 
 describe('getDraftInputStorageKey', () => {
   it('scopes drafts to a project and conversation', () => {
@@ -43,11 +43,11 @@ describe('draft recovery when browser storage fills up', () => {
     localStorage.setItem(receipt, 'original run');
     fillLocalStorage();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    safeLocalStorage.setItem(PILOTDECK_SETTINGS_KEY, '{}');
+    safeLocalStorage.setItem(EASTYUNDESK_SETTINGS_KEY, '{}');
     expect(localStorage.getItem(draft)).toBe('unsent');
     expect(localStorage.getItem(other)).toBe('another conversation');
     expect(localStorage.getItem(receipt)).toBe('original run');
-    expect(safeLocalStorage.getItem(PILOTDECK_SETTINGS_KEY)).toBeNull();
+    expect(safeLocalStorage.getItem(EASTYUNDESK_SETTINGS_KEY)).toBeNull();
   });
 
   it('restores the latest edit and queue identity on same-tab reload without overwriting durable copies', async () => {

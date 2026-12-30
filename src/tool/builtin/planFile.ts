@@ -4,7 +4,7 @@ import {
   ensureWritableDirectory,
   ensurePilotProjectGitIgnore,
   isVirtualProjectRoot,
-  PILOT_PROJECT_DIR_NAME,
+  EASTYUN_PROJECT_DIR_NAME,
   resolvePilotHomeProjectArtifactDir,
   resolveRuntimeArtifactFallbackDir,
 } from "../../pilot/index.js";
@@ -31,7 +31,7 @@ export function createPlanFileManager(options: {
         projectRoot: options.projectRoot,
         artifact: "plans",
       })
-    : resolve(options.projectRoot, PILOT_PROJECT_DIR_NAME, "plans");
+    : resolve(options.projectRoot, EASTYUN_PROJECT_DIR_NAME, "plans");
   const fallbackPlanDir = resolveRuntimeArtifactFallbackDir({
     pilotHome: options.pilotHome,
     purpose: "plans",

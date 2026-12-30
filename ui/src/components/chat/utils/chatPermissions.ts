@@ -1,6 +1,6 @@
 import { safeJsonParse } from '../../../lib/utils.js';
-import type { ChatMessage, PendingPermissionRequest, PilotDeckPermissionSuggestion } from '../types/types.js';
-import { getPilotDeckSettings } from './chatStorage';
+import type { ChatMessage, PendingPermissionRequest, EastYunDeskPermissionSuggestion } from '../types/types.js';
+import { getEastYunDeskSettings } from './chatStorage';
 
 export function proposedRules(request: PendingPermissionRequest): string[] {
   const context = request.context;
@@ -16,7 +16,7 @@ export function reviewReason(request: PendingPermissionRequest) {
   return reasons.find(value => value === reason);
 }
 
-export function buildPilotDeckToolPermissionEntry(toolName?: string, toolInput?: unknown) {
+export function buildEastYunDeskToolPermissionEntry(toolName?: string, toolInput?: unknown) {
   if (!toolName) return null;
   // Legacy failed calls have no pending gateway request. Keep their
   // session-only retry limited to an exact, unambiguous input.
@@ -58,7 +58,7 @@ export function formatToolInputForDisplay(input: unknown) {
   }
 }
 
-// Backend `PilotDeckToolErrorCode` values that map to "user can fix this by
+// Backend `EastYunDeskToolErrorCode` values that map to "user can fix this by
 // granting a permission rule". Anything else (e.g. `tool_execution_failed`,
 // `file_not_found`, `tool_timeout`) is a real failure unrelated to ACL state,
 // and surfacing the "Add to Allowed Tools" CTA for those cases is actively
@@ -105,20 +105,20 @@ export function isToolPermissionError(message: ChatMessage | null | undefined): 
   return /^(?:Error:\s*)?(?:Permission\s+(?:denied|required|cancelled)\b|(?:Network (?:fetch|search)|Tool [^\n]+) requires permission\b)/i.test(content);
 }
 
-export function getPilotDeckPermissionSuggestion(
+export function getEastYunDeskPermissionSuggestion(
   message: ChatMessage | null | undefined,
   _provider: string,
-): PilotDeckPermissionSuggestion | null {
+): EastYunDeskPermissionSuggestion | null {
   // migration every provider routes tool calls through the same gateway
   // PermissionContext, so the "Permission added" affordance is useful
   // regardless of which model is selected.
   if (!message || !isToolPermissionError(message)) return null;
 
   const toolName = message?.toolName;
-  const entry = buildPilotDeckToolPermissionEntry(toolName, message.toolInput);
+  const entry = buildEastYunDeskToolPermissionEntry(toolName, message.toolInput);
   if (!entry) return null;
 
-  const settings = getPilotDeckSettings();
+  const settings = getEastYunDeskSettings();
   const isAllowed = settings.allowedTools.includes(entry);
   return { toolName: toolName || 'UnknownTool', entry, isAllowed };
 }

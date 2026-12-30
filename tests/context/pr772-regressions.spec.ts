@@ -67,7 +67,7 @@ test("recovery follows persisted tool-result paths to evidence absent from JSONL
   try {
     const marker = "UNIQUE_MIDDLE_BUILD_FAILURE";
     const budget = new ToolResultBudget({
-      toolResultsDir: join(root, ".pilotdeck", "tool-results", "turn"),
+      toolResultsDir: join(root, ".eastyundesk", "tool-results", "turn"),
       maxResultSizeChars: 120, maxResultSizeTokens: 20, previewBytes: 80,
     });
     const result = await budget.applyToMessage({

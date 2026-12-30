@@ -88,8 +88,8 @@ test('a corrupt window file cannot reset appearance or layout', t => {
   assert.equal(prepared.options.width, 1320);
   assert.equal(fs.readFileSync(path.join(directory, 'appearance.json'), 'utf8'), appearance);
   assert.deepEqual(normalizeLayout({ user: 'x', codeEditorFontSize: '9999', 'sidebar-v2-width': '248',
-    'pilotdeck:files-panel-layout': 'horizontal', 'pilotdeck:dashboard-panel-width': 'NaN' }),
-    { 'sidebar-v2-width': '248', 'pilotdeck:files-panel-layout': 'horizontal' });
+    'eastyundesk:files-panel-layout': 'horizontal', 'eastyundesk:dashboard-panel-width': 'NaN' }),
+    { 'sidebar-v2-width': '248', 'eastyundesk:files-panel-layout': 'horizontal' });
 });
 
 test('closing flushes pending geometry and runtime zoom without saving startup or transient bounds', t => {
@@ -125,7 +125,7 @@ test('closing flushes pending geometry and runtime zoom without saving startup o
   webContents.emit('dom-ready');
   assert.equal(zoom, 1.2);
   zoom = 1.5;
-  webContents.ipc.emit('pilotdeck:zoom-changed');
+  webContents.ipc.emit('eastyundesk:zoom-changed');
   const normal = { ...bounds, width: 1168 };
   bounds = normal;
   win.emit('resize');

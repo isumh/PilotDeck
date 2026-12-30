@@ -11,8 +11,8 @@ const DEFAULT_PLAYWRIGHT_BROWSER = "chrome-for-testing";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 function findRuntimeRoot() {
-  const explicit = process.env.PILOTDECK_RUNTIME_ROOT?.trim();
-  if (explicit) return assertRuntimeRoot(resolve(explicit), "PILOTDECK_RUNTIME_ROOT");
+  const explicit = process.env.EASTYUNDESK_RUNTIME_ROOT?.trim();
+  if (explicit) return assertRuntimeRoot(resolve(explicit), "EASTYUNDESK_RUNTIME_ROOT");
 
   const candidates = [
     resolve(__dirname, "..", "..", "..", "..", "..", "..", ".."),
@@ -21,22 +21,22 @@ function findRuntimeRoot() {
   for (const candidate of candidates) {
     if (isRuntimeRoot(candidate)) return candidate;
   }
-  throw new Error("PilotDeck runtime root not found. Set PILOTDECK_RUNTIME_ROOT and retry.");
+  throw new Error("EastYunDesk runtime root not found. Set EASTYUNDESK_RUNTIME_ROOT and retry.");
 }
 
 function assertRuntimeRoot(candidate, source) {
   if (isRuntimeRoot(candidate)) return candidate;
   throw new Error(
-    `PilotDeck runtime root from ${source} is incomplete: ${candidate}. ` +
+    `EastYunDesk runtime root from ${source} is incomplete: ${candidate}. ` +
       "Expected node_modules/@playwright/mcp/cli.js, node_modules/playwright-core/browsers.json, " +
-      "and dist/src/cli/pilotdeck.js.",
+      "and dist/src/cli/eastyundesk.js.",
   );
 }
 
 function isRuntimeRoot(candidate) {
   return existsSync(resolve(candidate, "node_modules", "@playwright", "mcp", "cli.js")) &&
     existsSync(resolve(candidate, "node_modules", "playwright-core", "browsers.json")) &&
-    existsSync(resolve(candidate, "dist", "src", "cli", "pilotdeck.js"));
+    existsSync(resolve(candidate, "dist", "src", "cli", "eastyundesk.js"));
 }
 
 function resolveBrowsersPath(runtimeRoot) {
@@ -46,9 +46,9 @@ function resolveBrowsersPath(runtimeRoot) {
   if (explicit === "0" && hasInstalledBrowserMarker(bundledBrowsersPath)) return bundledBrowsersPath;
 
   if (process.env.APPDATA) {
-    return resolve(process.env.APPDATA, "PilotDeck", "playwright-browsers");
+    return resolve(process.env.APPDATA, "EastYunDesk", "playwright-browsers");
   }
-  return resolve(homedir(), ".pilotdeck", "playwright-browsers");
+  return resolve(homedir(), ".eastyundesk", "playwright-browsers");
 }
 
 function hasInstalledBrowserMarker(browsersPath) {
@@ -72,10 +72,10 @@ function expandHome(value) {
 }
 
 function resolveMirrorMode(env = process.env) {
-  if (env.PILOTDECK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR?.trim()) return "npmmirror";
-  const explicit = env.PILOTDECK_DESKTOP_PLAYWRIGHT_MIRROR?.trim().toLowerCase();
+  if (env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR?.trim()) return "npmmirror";
+  const explicit = env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_MIRROR?.trim().toLowerCase();
   if (explicit) return explicit;
-  return env.PILOTDECK_DESKTOP_DOWNLOAD_MIRROR?.trim().toLowerCase() === "china" ? "npmmirror" : "official";
+  return env.EASTYUNDESK_DESKTOP_DOWNLOAD_MIRROR?.trim().toLowerCase() === "china" ? "npmmirror" : "official";
 }
 
 function buildBrowserPlan(runtimeRoot) {
@@ -131,7 +131,7 @@ async function main() {
     return;
   }
   if (mirrorMode === "npmmirror") {
-    const archiveDir = process.env.PILOTDECK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR?.trim();
+    const archiveDir = process.env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR?.trim();
     await installBrowserArchives(plan, browsersPath, resolve(browsersPath, ".download"), archiveDir);
     return;
   }

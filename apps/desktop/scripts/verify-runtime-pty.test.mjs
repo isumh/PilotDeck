@@ -48,7 +48,7 @@ test('runtime staging probes a working PTY with the target Node on Linux and mac
 const probe = fileURLToPath(new URL('./verify-runtime-pty.cjs', import.meta.url));
 for (const scenario of ['success', 'missing-native', 'spawn-failure', 'wrong-output', 'only-in-parent']) {
   test(`runtime PTY probe: ${scenario}`, () => {
-    const root = mkdtempSync(join(tmpdir(), 'pilotdeck-pty-'));
+    const root = mkdtempSync(join(tmpdir(), 'eastyundesk-pty-'));
     try {
       const moduleRoot = join(root, 'node_modules', 'node-pty');
       mkdirSync(moduleRoot, { recursive: true });
@@ -58,7 +58,7 @@ for (const scenario of ['success', 'missing-native', 'spawn-failure', 'wrong-out
         : `exports.spawn = () => {
           ${scenario === 'spawn-failure' ? "throw new Error('spawn failed');" : ''}
           return {
-            onData(cb) { setImmediate(() => cb(${JSON.stringify(scenario === 'wrong-output' ? 'unexpected' : 'pilotdeck-pty-ok')})); },
+            onData(cb) { setImmediate(() => cb(${JSON.stringify(scenario === 'wrong-output' ? 'unexpected' : 'eastyundesk-pty-ok')})); },
             onExit(cb) { setImmediate(() => cb({ exitCode: 0 })); },
             kill() {},
           };

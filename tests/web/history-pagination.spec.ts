@@ -7,8 +7,8 @@ import { createAgentProjectSessionStorage } from '../../src/session/storage/Proj
 import { readWebSessionMessages } from '../../src/web/server/readSessionMessages.js';
 
 test('backward history pages retain complete turns, stable order and repeated prompts during appends', async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), 'pilotdeck-page-project-'));
-  const pilotHome = await mkdtemp(join(tmpdir(), 'pilotdeck-page-home-'));
+  const projectRoot = await mkdtemp(join(tmpdir(), 'eastyundesk-page-project-'));
+  const pilotHome = await mkdtemp(join(tmpdir(), 'eastyundesk-page-home-'));
   try {
     const sessionKey = 'web:pagination';
     const storage = createAgentProjectSessionStorage({ projectRoot, pilotHome, sessionId: sessionKey });
@@ -69,7 +69,7 @@ test('backward history pages retain complete turns, stable order and repeated pr
 
 for (const [sessionKey, steps, limit] of [['web:steer-pagination', 110, 100], ['cron:task', 1, 1]] as const) {
   test(`backward pages retain queued guidance identity and timing for ${sessionKey}`, async t => {
-    const root = await mkdtemp(join(tmpdir(), 'pilotdeck-steer-page-'));
+    const root = await mkdtemp(join(tmpdir(), 'eastyundesk-steer-page-'));
     t.after(() => rm(root, { recursive: true, force: true }));
     const projectRoot = join(root, 'work');
     const pilotHome = join(root, 'home');

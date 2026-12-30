@@ -8,10 +8,10 @@ import {
 import type {
   ConfigSaveOptions,
   ConfigSaveResult,
-} from "../../../../../hooks/usePilotDeckConfig";
+} from "../../../../../hooks/useEastYunDeskConfig";
 import type { ModelRemovalConfigResponse } from "../utils/modelRemoval";
 import { patch } from "../utils/patch";
-import type { PilotDeckConfig, V2Provider } from "../types";
+import type { EastYunDeskConfig, V2Provider } from "../types";
 import { providerDisplayName } from "../utils/providerRefs";
 import {
   countEnabledModels,
@@ -24,9 +24,9 @@ import ProviderAvatar from "./ProviderAvatar";
 import ProviderCard from "./ProviderCard";
 
 type ModelsSectionProps = {
-  config: PilotDeckConfig;
+  config: EastYunDeskConfig;
   onChange: (
-    next: PilotDeckConfig,
+    next: EastYunDeskConfig,
     options?: ConfigSaveOptions,
   ) => void | ConfigSaveResult | Promise<void | ConfigSaveResult>;
   /** Adopt the config the server wrote after an atomic model/provider removal. */
@@ -83,7 +83,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
   }, [selectedId]);
 
   const applyChange = async (
-    next: PilotDeckConfig,
+    next: EastYunDeskConfig,
     options?: ConfigSaveOptions,
   ): Promise<ConfigSaveResult> => {
     // Adding the first model after an empty pool restores the default in the
@@ -117,7 +117,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
     const trimmed = newId.trim();
     const renamed = buildRenamedConfig(oldId, trimmed);
     if (!renamed.ok) {
-      return { ok: false, error: t("pilotDeckConfig.panels.models.providerIdDuplicate") };
+      return { ok: false, error: t("eastYunDeskConfig.panels.models.providerIdDuplicate") };
     }
     const targetId = trimmed || oldId;
     const nextConfig = patch(renamed.config, ["model", "providers", targetId], provider);
@@ -150,7 +150,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
     const owner = selectionGeneration.current;
     const targetId = newId.trim() || pendingProvider.id;
     if (providers[targetId]) {
-      return { ok: false, error: t("pilotDeckConfig.panels.models.providerIdDuplicate") };
+      return { ok: false, error: t("eastYunDeskConfig.panels.models.providerIdDuplicate") };
     }
     const result = await applyChange(
       patch(config, ["model", "providers", targetId], provider),
@@ -208,7 +208,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
       const name = providerDisplayName(
         id,
         catalog,
-        t("pilotDeckConfig.panels.models.customProvider"),
+        t("eastYunDeskConfig.panels.models.customProvider"),
       );
       return name.toLowerCase().includes(query) || id.toLowerCase().includes(query);
     });
@@ -224,38 +224,38 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
 
   return (
     <div className="model-pool-workspace">
-      <aside className="provider-rail" aria-label={t("pilotDeckConfig.panels.models.providersKicker")}>
+      <aside className="provider-rail" aria-label={t("eastYunDeskConfig.panels.models.providersKicker")}>
         <header className="provider-rail-header">
           <div>
-            <span className="section-kicker">{t("pilotDeckConfig.panels.models.providersKicker")}</span>
-            <strong>{t("pilotDeckConfig.panels.models.connectionCount", { count: allIds.length })}</strong>
+            <span className="section-kicker">{t("eastYunDeskConfig.panels.models.providersKicker")}</span>
+            <strong>{t("eastYunDeskConfig.panels.models.connectionCount", { count: allIds.length })}</strong>
           </div>
           <button
             className="add-provider-rail-button"
             type="button"
-            aria-label={t("pilotDeckConfig.panels.models.addProvider")}
+            aria-label={t("eastYunDeskConfig.panels.models.addProvider")}
             disabled={addProviderDisabled}
             onClick={() => setPickerOpen(true)}
           >
             <PlusIcon size={17} />
-            {t("pilotDeckConfig.panels.models.addProviderShort")}
+            {t("eastYunDeskConfig.panels.models.addProviderShort")}
           </button>
         </header>
         <label className="provider-search">
           <SearchIcon />
           <input
-            placeholder={t("pilotDeckConfig.panels.models.searchProviders")}
-            aria-label={t("pilotDeckConfig.panels.models.searchProviders")}
+            placeholder={t("eastYunDeskConfig.panels.models.searchProviders")}
+            aria-label={t("eastYunDeskConfig.panels.models.searchProviders")}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
         <div className="provider-list">
           {allIds.length === 0 && (
-            <p className="provider-empty">{t("pilotDeckConfig.panels.models.emptyProviders")}</p>
+            <p className="provider-empty">{t("eastYunDeskConfig.panels.models.emptyProviders")}</p>
           )}
           {allIds.length > 0 && filteredIds.length === 0 && (
-            <p className="provider-empty">{t("pilotDeckConfig.panels.models.noMatchingProviders")}</p>
+            <p className="provider-empty">{t("eastYunDeskConfig.panels.models.noMatchingProviders")}</p>
           )}
           {filteredIds.map((id) => {
             const isDraft = pendingProvider?.id === id;
@@ -267,7 +267,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
             const name = providerDisplayName(
               id,
               catalog,
-              t("pilotDeckConfig.panels.models.customProvider"),
+              t("eastYunDeskConfig.panels.models.customProvider"),
             );
             return (
               <button
@@ -280,7 +280,7 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
                 <span className="provider-row-copy">
                   <strong>{name}</strong>
                   <small>
-                    {t("pilotDeckConfig.panels.models.modelCountShort", {
+                    {t("eastYunDeskConfig.panels.models.modelCountShort", {
                       count: countEnabledModels(provider),
                     })}
                   </small>
@@ -288,8 +288,8 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
                 {pending ? (
                   <span
                     className="connection-dot pending"
-                    title={t("pilotDeckConfig.panels.models.pending")}
-                    aria-label={t("pilotDeckConfig.panels.models.pending")}
+                    title={t("eastYunDeskConfig.panels.models.pending")}
+                    aria-label={t("eastYunDeskConfig.panels.models.pending")}
                   />
                 ) : null}
               </button>
@@ -321,8 +321,8 @@ export default function ModelsSection({ config, onChange, onServerConfig }: Mode
           onPendingChange={setSelectedPending}
         />
       ) : (
-        <section className="provider-detail empty" aria-label={t("pilotDeckConfig.panels.models.title")}>
-          <p>{t("pilotDeckConfig.panels.models.emptyProviders")}</p>
+        <section className="provider-detail empty" aria-label={t("eastYunDeskConfig.panels.models.title")}>
+          <p>{t("eastYunDeskConfig.panels.models.emptyProviders")}</p>
         </section>
       )}
 

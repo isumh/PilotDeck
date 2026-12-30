@@ -8,7 +8,7 @@ import { createRegisteredWebProjectResolver, describeWebProject, listRegisteredW
 import { createDialogProjectRegistry } from '../../src/gateway/dialog/projectRegistry.js';
 
 test('registration lookup supports current and legacy IDs and revalidates cached locations', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pilotdeck-registration-'));
+  const root = await mkdtemp(join(tmpdir(), 'eastyundesk-registration-'));
   try {
     const pilotHome = join(root, 'home');
     const workspace = join(root, 'workspace');
@@ -45,7 +45,7 @@ test('registration lookup supports current and legacy IDs and revalidates cached
 });
 
 test('ordinary dialog lookup prefers an exact registration added after a case-only rename', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'pilotdeck-registration-'));
+  const root = await mkdtemp(join(tmpdir(), 'eastyundesk-registration-'));
   t.after(() => rm(root, {recursive: true, force: true}));
   const pilotHome = join(root, 'home');
   const original = join(root, 'Workspace');
@@ -80,7 +80,7 @@ test('ordinary dialog lookup prefers an exact registration added after a case-on
 });
 
 test('list and describe use the matching registration time and session count when legacy IDs collide', async t => {
-  const root = await mkdtemp(join(tmpdir(), 'pilotdeck-registration-collision-'));
+  const root = await mkdtemp(join(tmpdir(), 'eastyundesk-registration-collision-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const pilotHome = join(root, 'home');
   const first = join(root, 'a-b');

@@ -3,7 +3,7 @@ import express from 'express';
 import { SshConnection } from '../../../src/runtime/workspace/SshWorkspace.js';
 import { handleRemoteProjectFiles } from './remoteProjectFiles.js';
 const { manage } = vi.hoisted(() => ({ manage: vi.fn(async () => ({ success: true, hash: 'new' })) }));
-vi.mock('../pilotdeck-bridge.js', () => ({ getPilotDeckGateway: async () => ({ manageCheckpoints: manage }) }));
+vi.mock('../eastyundesk-bridge.js', () => ({ getEastYunDeskGateway: async () => ({ manageCheckpoints: manage }) }));
 const servers = [];
 afterEach(async () => { for (const server of servers.splice(0)) { server.closeAllConnections(); await new Promise(r => server.close(r)); } manage.mockClear(); });
 async function fixture() {
@@ -28,7 +28,7 @@ describe('remote project file routes', () => {
     expect(entries).toContainEqual(expect.objectContaining({ name: 'empty', type: 'directory', children: [] }));
     const response = await fetch(f.url + '/files/content?path=a.txt', { headers: { Range: 'bytes=0-5' } });
     expect(response.status).toBe(206); expect(await response.text()).toBe('server');
-    expect(response.headers.get('X-PilotDeck-Content-SHA256')).toBe('original');
+    expect(response.headers.get('X-EastYunDesk-Content-SHA256')).toBe('original');
   });
   it('rejects path escape and forwards saves through the Gateway journal with the expected hash', async () => {
     const f = await fixture();

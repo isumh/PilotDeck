@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bindWeixinLogin } from "../../src/cli/pilotdeckServer.js";
+import { bindWeixinLogin } from "../../src/cli/eastyundeskServer.js";
 import { GatewayWsClient } from "../../src/gateway/client/GatewayWsClient.js";
 import { InProcessGateway } from "../../src/gateway/client/InProcessGateway.js";
 import { RemoteGateway } from "../../src/gateway/client/RemoteGateway.js";

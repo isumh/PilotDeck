@@ -33,7 +33,7 @@ test("unconfigured OpenAI providers use native keys only on scoped calls and res
     const policy = config({ enabled: true, defaultMethod: "prompt_cache_key", disabledModels: ["small"],
       methods: { small: "header", large: "header" } }, { protocol });
     assert.equal(await resolveCacheAffinity(policy, body, scope), undefined);
-    assert.equal((await resolveCacheHeader(policy, "large", scope))?.[0], "x-pilotdeck-cache-key");
+    assert.equal((await resolveCacheHeader(policy, "large", scope))?.[0], "x-eastyundesk-cache-key");
     assert.ok((await resolveCacheAffinity(policy, { model: "future" }, scope))?.body?.prompt_cache_key);
   }
 });
@@ -52,7 +52,7 @@ test("affinity validates explicit policies and skips disabled or unsupported rou
   for (const disabledModels of [[], "small", [" "], [0]]) {
     assert.throws(() => config({ ...native, disabledModels }), /cacheAffinity/);
   }
-  assert.throws(() => config({ enabled: true }, { headers: { "x-pilotdeck-cache-KEY": "fixed" } }), /conflicts/);
+  assert.throws(() => config({ enabled: true }, { headers: { "x-eastyundesk-cache-KEY": "fixed" } }), /conflicts/);
   assert.throws(() => config({ enabled: true }, { protocol: "google" }), /does not support google/);
   const scope = { mode: "session" as const, keyFor: async () => assert.fail("unexpected identity lookup") };
   for (const provider of [config(undefined, { protocol: "anthropic" }), config(undefined, { protocol: "google" }),
@@ -127,6 +127,6 @@ test("affinity methods are protocol-specific and never grant access outside the 
     const method = protocol === "anthropic" ? "metadata.user_id" : "prompt_cache_key";
     const provider = config({ enabled: true, models: ["small"], methods: { large: method } }, { protocol });
     assert.equal(await resolveCacheAffinity(provider, { model: "large" }, scope), undefined);
-    assert.equal((await resolveCacheHeader(provider, "small", scope))?.[0], "x-pilotdeck-cache-key");
+    assert.equal((await resolveCacheHeader(provider, "small", scope))?.[0], "x-eastyundesk-cache-key");
   }
 });

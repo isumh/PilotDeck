@@ -1,8 +1,8 @@
 import type { CanonicalContentBlock, CanonicalMessage, CanonicalToolResultContentBlock } from "../../model/index.js";
 import { COMPUTER_USE_DIRECTORY } from "../../model/protocol/toolLoading.js";
-import { toCanonicalToolResultBlock, type PilotDeckToolResult, type PilotDeckToolResultContent } from "../../tool/index.js";
+import { toCanonicalToolResultBlock, type EastYunDeskToolResult, type EastYunDeskToolResultContent } from "../../tool/index.js";
 
-function toCanonicalSupplementalBlock(content: PilotDeckToolResultContent): CanonicalToolResultContentBlock {
+function toCanonicalSupplementalBlock(content: EastYunDeskToolResultContent): CanonicalToolResultContentBlock {
   if (content.type === "image") {
     return {
       type: "image",
@@ -26,7 +26,7 @@ function toCanonicalSupplementalBlock(content: PilotDeckToolResultContent): Cano
   return { type: "text", text: content.type === "text" ? content.text : JSON.stringify(content) };
 }
 
-export function projectToolResults(results: PilotDeckToolResult[]): CanonicalMessage[] {
+export function projectToolResults(results: EastYunDeskToolResult[]): CanonicalMessage[] {
   const messages: CanonicalMessage[] = [];
   const toolResultContent: CanonicalContentBlock[] = [];
   const toolSelections: { toolCallId: string; names: string[] }[] = [];

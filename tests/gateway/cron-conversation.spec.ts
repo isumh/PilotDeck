@@ -27,16 +27,16 @@ memory: { enabled: false }
 `;
 
 async function syntheticProject(t: test.TestContext) {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-task-dialog-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-task-dialog-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const project = join(home, 'project'), skills = join(home, 'skills');
   await mkdir(project); await mkdir(skills);
   const projectRecord = join(home, 'projects', createProjectId(project));
   await mkdir(projectRecord, { recursive: true });
-  const configPath = join(home, 'pilotdeck.yaml');
+  const configPath = join(home, 'eastyundesk.yaml');
   await writeFile(join(projectRecord, '.cwd'), project);
   await writeFile(configPath, SYNTHETIC_CONFIG);
-  return { home, project, skills, env: { PILOT_HOME: home, PILOTDECK_CONFIG_PATH: configPath } };
+  return { home, project, skills, env: { EASTYUN_HOME: home, EASTYUNDESK_CONFIG_PATH: configPath } };
 }
 
 test('task chat and scheduled execution share history and trusted workspace, with per-turn interaction capabilities', async (t) => {
@@ -92,11 +92,11 @@ test('task chat and scheduled execution share history and trusted workspace, wit
 
 test('saved cron permissions control approval, completion reminders, and interruption', async (t) => {
   const { home, project, skills, env } = await syntheticProject(t);
-  const previousHome = process.env.PILOT_HOME;
-  process.env.PILOT_HOME = home;
+  const previousHome = process.env.EASTYUN_HOME;
+  process.env.EASTYUN_HOME = home;
   t.after(() => {
-    if (previousHome === undefined) delete process.env.PILOT_HOME;
-    else process.env.PILOT_HOME = previousHome;
+    if (previousHome === undefined) delete process.env.EASTYUN_HOME;
+    else process.env.EASTYUN_HOME = previousHome;
   });
   const events: GatewayEvent[] = [];
   let now = new Date();

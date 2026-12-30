@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { authenticatedFetch } from '../../utils/api';
 import type { Project } from '../../types/app';
 
-export const REMOTE_FILES_CHANGED = 'pilotdeck:remote-files-changed';
+export const REMOTE_FILES_CHANGED = 'eastyundesk:remote-files-changed';
 export type RemoteStatus = { state: 'connecting' | 'slow' | 'connected' | 'reconnecting' | 'disconnected'; manual?: boolean; error?: string };
 export function useRemoteWorkspace(project: Project | null): RemoteStatus & { reportProbe: (error?: string) => void } {
   const [status, setStatus] = useState<RemoteStatus>({ state: 'connecting' });

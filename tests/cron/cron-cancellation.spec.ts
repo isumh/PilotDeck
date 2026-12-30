@@ -18,7 +18,7 @@ function deferred() {
 }
 
 test('the public stop API prevents submission after a real first worktree checkout', { timeout: 20_000 }, async t => {
-  const root = await mkdtemp(join(tmpdir(), 'pilotdeck-cron-stop-worktree-'));
+  const root = await mkdtemp(join(tmpdir(), 'eastyundesk-cron-stop-worktree-'));
   const home = join(root, 'state'), project = join(root, 'source');
   await mkdir(project);
   const git = (...args: string[]) => execFileSync('git', ['-C', project, ...args], { stdio: 'pipe' });
@@ -65,7 +65,7 @@ test('the public stop API prevents submission after a real first worktree checko
 for (const trigger of ['manual', 'scheduled'] as const) {
   for (const boundary of ['preparation', 'workspace persistence'] as const) {
     test(`a stop during ${boundary} prevents ${trigger} execution from reaching Gateway`, { timeout: 10_000 }, async t => {
-      const root = await mkdtemp(join(tmpdir(), 'pilotdeck-cron-cancellation-'));
+      const root = await mkdtemp(join(tmpdir(), 'eastyundesk-cron-cancellation-'));
       t.after(() => rm(root, { recursive: true, force: true }));
       const home = join(root, 'state'), project = join(root, 'source'), workspace = join(root, 'task-worktree');
       await mkdir(project);

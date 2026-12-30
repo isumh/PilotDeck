@@ -16,7 +16,7 @@ vi.mock('../chat/hooks/useChatPermissionMode', () => ({
   useChatPermissionMode: () => ({ isPermissionModeReady: true, permissionMode: 'default' }),
 }));
 
-afterEach(() => { cleanup(); delete window.pilotdeckDesktop; vi.clearAllMocks(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); delete window.eastyundeskDesktop; vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
 it.each(['7', '8'])('uses the authenticated snapshot for local previews and rejects a mismatched observer (%s)', async observed => {
   const outgoing: string[] = [];
@@ -29,7 +29,7 @@ it.each(['7', '8'])('uses the authenticated snapshot for local previews and reje
     constructor() { receive = frame => this.onmessage({ data: JSON.stringify(frame) }); }
   });
   const publish = vi.fn(async (_activity: any) => {});
-  window.pilotdeckDesktop = { publishCompanion: publish } as unknown as Window['pilotdeckDesktop'];
+  window.eastyundeskDesktop = { publishCompanion: publish } as unknown as Window['eastyundeskDesktop'];
   const store = createSessionIndicatorStore('local', undefined);
   const activity = { sessionId: 'a', runId: 'r1', processing: true };
   store.receive({ type: 'session-activity-snapshot', scope: '7', activities: [activity] });
@@ -64,10 +64,10 @@ it('sends legacy quick chat only through the verified observer, never the foregr
     close() { this.readyState = 3; }
     constructor() { receive = frame => this.onmessage({ data: JSON.stringify(frame) }); }
   });
-  window.pilotdeckDesktop = {
+  window.eastyundeskDesktop = {
     publishCompanion: async () => {},
     onCompanionSubmit: (callback: typeof submit) => { submit = callback; return () => {}; },
-  } as unknown as Window['pilotdeckDesktop'];
+  } as unknown as Window['eastyundeskDesktop'];
   const store = createSessionIndicatorStore('local', undefined);
   const snapshot = { type: 'session-activity-snapshot', scope: '7', activities: [] };
   store.receive(snapshot);
@@ -76,7 +76,7 @@ it('sends legacy quick chat only through the verified observer, never the foregr
   expect(submit!('before handshake', 'local')).toBe(false);
   act(() => receive(snapshot));
   expect(submit!('background', 'local')).toBe(true);
-  expect(sent).toEqual([expect.objectContaining({ type: 'pilotdeck-command', command: 'background' })]);
+  expect(sent).toEqual([expect.objectContaining({ type: 'eastyundesk-command', command: 'background' })]);
   act(() => receive({ ...snapshot, scope: '8' }));
   expect(submit!('wrong profile', 'local')).toBe(false);
   expect(sendMessage).not.toHaveBeenCalled();
@@ -117,9 +117,9 @@ it('marks only displayed results in the current profile and keeps new replies an
   store.receive(snapshot);
   let read!: (results: CompanionRead[], scope: string) => void;
   const stop = vi.fn();
-  window.pilotdeckDesktop = {
+  window.eastyundeskDesktop = {
     onCompanionRead: (listener: typeof read) => { read = listener; return stop; },
-  } as unknown as Window['pilotdeckDesktop'];
+  } as unknown as Window['eastyundeskDesktop'];
   const indicators = { ...store, ...store.getSnapshot() };
   const { unmount } = render(<DesktopCompanion scope="owner" indicators={indicators} names={{}} projects={[]} />);
   const results = companionTasks(indicators, {}).flatMap(({ sessionId, unreadId }) => unreadId ? [{ sessionId, unreadId }] : []);
@@ -145,10 +145,10 @@ it('marks only displayed results in the current profile and keeps new replies an
 it('starts a fresh background chat only in General, isolates profiles and clears on logout', async () => {
   let submit: (text: string, scope: string) => boolean;
   const publish = vi.fn(async () => {});
-  window.pilotdeckDesktop = {
+  window.eastyundeskDesktop = {
     companionEnabled: async () => true, publishCompanion: publish,
     onCompanionSubmit: (callback: typeof submit) => { submit = callback; return () => {}; },
-  } as unknown as Window['pilotdeckDesktop'];
+  } as unknown as Window['eastyundeskDesktop'];
   const store = createSessionIndicatorStore('test', undefined);
   store.receive({ type: 'session-activity-snapshot', companionProgress: true, scope: 'owner', activities: [] });
   const indicators = { ...store, ...store.getSnapshot() };
@@ -159,7 +159,7 @@ it('starts a fresh background chat only in General, isolates profiles and clears
   expect(submit!('test', 'owner')).toBe(true);
   expect(sendMessage).toHaveBeenCalledTimes(1);
   expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({
-    command: 'test', background: true, type: 'pilotdeck-command',
+    command: 'test', background: true, type: 'eastyundesk-command',
     options: expect.objectContaining({ projectPath: '/fixture/general', permissionMode: 'default', modelSelection: { mode: 'auto' } }),
   }));
   unmount();

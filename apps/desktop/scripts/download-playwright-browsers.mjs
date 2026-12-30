@@ -17,14 +17,14 @@ const desktopRoot = resolve(__dirname, "..");
 const DEFAULT_INSTALL_MODE = "lazy";
 
 export function resolvePlaywrightMirrorMode(env = process.env) {
-  if (env.PILOTDECK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR?.trim()) return "npmmirror";
-  const explicit = env.PILOTDECK_DESKTOP_PLAYWRIGHT_MIRROR?.trim().toLowerCase();
+  if (env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR?.trim()) return "npmmirror";
+  const explicit = env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_MIRROR?.trim().toLowerCase();
   if (explicit) return explicit;
   return isChinaMirrorPreset(env) ? "npmmirror" : "official";
 }
 
 export function resolvePlaywrightInstallMode(env = process.env) {
-  const explicit = env.PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE?.trim().toLowerCase();
+  const explicit = env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE?.trim().toLowerCase();
   if (!explicit) return DEFAULT_INSTALL_MODE;
   if (explicit === "lazy" || explicit === "preinstall") return explicit;
   throw new Error(`Unsupported desktop Playwright install mode: ${explicit}`);
@@ -54,7 +54,7 @@ export async function installMirroredPlaywrightBrowsers(runtimeRoot, env = proce
   }
   const browsersRoot = resolve(playwrightCoreRoot, ".local-browsers");
   const tmpDir = resolve(runtimeRoot, ".playwright-download");
-  const archiveDir = env.PILOTDECK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR?.trim();
+  const archiveDir = env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR?.trim();
 
   await installBrowserArchives(plan, browsersRoot, tmpDir, archiveDir);
 }

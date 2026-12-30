@@ -60,7 +60,7 @@ export class PortForwards {
     entry.state = entry.failures ? "reconnecting" : "connecting";
     // A remote readiness marker is emitted only after OpenSSH has installed -L.
     // Holding stdin open keeps this bounded SSH session alive without a remote dependency.
-    const marker = `PILOTDECK_FORWARD_${randomUUID()}`;
+    const marker = `EASTYUNDESK_FORWARD_${randomUUID()}`;
     const child = this.start("ssh", [...sshArguments(entry.profile), "-o", "ExitOnForwardFailure=yes", "-L",
       `127.0.0.1:${entry.localPort}:127.0.0.1:${entry.remotePort}`, entry.profile.host, `printf '${marker}\\n'; cat >/dev/null`], { stdio: "pipe", windowsHide: true }) as ChildProcessWithoutNullStreams;
     entry.child = child;

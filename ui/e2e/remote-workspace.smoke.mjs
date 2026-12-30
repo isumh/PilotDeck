@@ -2,10 +2,10 @@
 import { chromium, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-const base = process.env.PILOTDECK_TEST_URL || 'http://127.0.0.1:5187';
+const base = process.env.EASTYUNDESK_TEST_URL || 'http://127.0.0.1:5187';
 const output = path.resolve('artifacts/ssh-polish/browser');
 await fs.mkdir(output, { recursive: true });
-const browser = await chromium.launch({ channel: process.env.PILOTDECK_TEST_BROWSER_CHANNEL || 'chrome', headless: true });
+const browser = await chromium.launch({ channel: process.env.EASTYUNDESK_TEST_BROWSER_CHANNEL || 'chrome', headless: true });
 try {
   for (const [language, theme] of [['en', 'light'], ['zh-CN', 'dark']]) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });

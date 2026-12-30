@@ -10,12 +10,12 @@ import { createBuiltinRegistry } from '../../src/tool/registry/createBuiltinRegi
 import { createGlobTool } from '../../src/tool/builtin/glob.js';
 import { createAgentProjectSessionStorage } from '../../src/session/storage/ProjectSessionStorage.js';
 import { writeRecoveryTranscript } from '../../src/session/transcript/RecoveryTranscript.js';
-import type { PilotDeckToolExecutionOutput, PilotDeckToolRuntimeContext } from '../../src/tool/protocol/types.js';
+import type { EastYunDeskToolExecutionOutput, EastYunDeskToolRuntimeContext } from '../../src/tool/protocol/types.js';
 
-const text = (result: PilotDeckToolExecutionOutput) => result.content.filter(c => c.type === 'text').map(c => c.text).join('\n');
+const text = (result: EastYunDeskToolExecutionOutput) => result.content.filter(c => c.type === 'text').map(c => c.text).join('\n');
 const version = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 async function fixture(t: TestContext) {
-  const home = await realpath(await mkdtemp(join(tmpdir(), 'pilotdeck-remote-tools-')));
+  const home = await realpath(await mkdtemp(join(tmpdir(), 'eastyundesk-remote-tools-')));
   const projectKey = join(home, 'remote', 'projects', 'fixture');
   await mkdir(projectKey, { recursive: true });
   const connection = new SshConnection({ id: 'fixture', host: 'example.test', name: 'Fixture' });
@@ -35,7 +35,7 @@ async function fixture(t: TestContext) {
   const registry = createBuiltinRegistry({ agent: false, webSearch: false, webFetch: false });
   const dispose = bindRemoteTools(registry, workspace, projectKey);
   t.after(async () => { dispose(); connection.dispose(); await rm(home, { recursive: true, force: true }); });
-  const context: PilotDeckToolRuntimeContext = {
+  const context: EastYunDeskToolRuntimeContext = {
     writeSnapshotPolicy: 'strict',
     sessionId: 'synthetic', turnId: 'turn', cwd: workspace.location.rootPath, projectKey,
     permissionMode: 'default', permissionContext: { cwd: workspace.location.rootPath, mode: 'default',
@@ -56,7 +56,7 @@ test('remote large-file and ranged reads authorize version-checked edits without
   await f.invoke('read_file', { file_path: 'large.txt', offset: 1, limit: 1 });
   await f.invoke('edit_file', { file_path: 'large.txt', old_string: 'external', new_string: 'fresh' });
   assert.equal(f.files.get('large.txt')!.toString(), 'fresh change\n');
-  assert.deepEqual(await readdir(join(f.projectKey, '.pilotdeck', 'remote-read')), [], 'temporary read payloads are removed');
+  assert.deepEqual(await readdir(join(f.projectKey, '.eastyundesk', 'remote-read')), [], 'temporary read payloads are removed');
 });
 
 for (const policy of [undefined, 'off', 'warn', 'strict'] as const) {
@@ -101,7 +101,7 @@ test('remote long-line pages advance with server paths and keep edits guarded by
   await f.invoke('edit_file', { file_path: 'logs/long.jsonl', old_string: 'B'.repeat(4000), new_string: 'edited page' });
   assert.ok(f.files.get('logs/long.jsonl')!.includes('edited page'));
   await assert.rejects(f.invoke('read_file', { file_path: 'logs/long.jsonl', char_offset: -1 }), /non-negative integer/);
-  assert.deepEqual(await readdir(join(f.projectKey, '.pilotdeck', 'remote-read')), []);
+  assert.deepEqual(await readdir(join(f.projectKey, '.eastyundesk', 'remote-read')), []);
 });
 
 test('remote sessions read and search only explicitly registered local recovery files and their own tool results', async t => {
@@ -137,8 +137,8 @@ test('Linux-only filenames are not interpreted as native client paths', async t 
   const result = await f.invoke('read_file', { file_path: remotePath });
   assert.ok(text(result).includes(JSON.stringify({ file_path: remotePath, offset: 1, char_offset: 4000 })));
   assert.deepEqual(f.reads, [remotePath]);
-  assert.deepEqual(await readdir(f.projectKey), ['.pilotdeck']);
-  assert.deepEqual(await readdir(join(f.projectKey, '.pilotdeck', 'remote-read')), []);
+  assert.deepEqual(await readdir(f.projectKey), ['.eastyundesk']);
+  assert.deepEqual(await readdir(join(f.projectKey, '.eastyundesk', 'remote-read')), []);
 });
 
 

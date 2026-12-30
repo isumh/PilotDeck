@@ -12,7 +12,7 @@ import { connectSocket, type GatewayConnection, type WebSocketLike } from "../..
 export type { WebSocketLike } from "../../gateway/client/connectSocket.js";
 
 import {
-  PILOTDECK_GATEWAY_PROTOCOL_VERSION_WEB,
+  EASTYUNDESK_GATEWAY_PROTOCOL_VERSION_WEB,
   type WebCancelSteerInput,
   type WebCancelSteerResult,
   type WebGatewayEvent,
@@ -74,7 +74,7 @@ export class GatewayBrowserClient {
       timeoutMs: this.options.helloTimeoutMs ?? DEFAULT_HELLO_TIMEOUT_MS,
       hello: JSON.stringify({
         type: "hello",
-        protocolVersion: this.options.protocolVersion ?? PILOTDECK_GATEWAY_PROTOCOL_VERSION_WEB,
+        protocolVersion: this.options.protocolVersion ?? EASTYUNDESK_GATEWAY_PROTOCOL_VERSION_WEB,
         clientName: this.options.clientName ?? "web",
         clientVersion: this.options.clientVersion ?? "0.1.0",
         token: this.options.token,

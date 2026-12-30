@@ -15,18 +15,18 @@ const { parseUpdateInfo } = createRequire(import.meta.url)('electron-updater/out
 const scriptsRoot = dirname(fileURLToPath(import.meta.url));
 
 test("unified release manifest links the source tag and checksummed installers", () => {
-  const assetsDir = mkdtempSync(join(tmpdir(), "pilotdeck-release-assets-"));
+  const assetsDir = mkdtempSync(join(tmpdir(), "eastyundesk-release-assets-"));
   try {
     for (const name of [
-      "PilotDeck-2026.903.0-mac-arm64.dmg",
-      "PilotDeck-2026.903.0-mac-arm64.zip",
+      "EastYunDesk-2026.903.0-mac-arm64.dmg",
+      "EastYunDesk-2026.903.0-mac-arm64.zip",
       "latest-arm64-mac.yml",
       "latest-x64.yml",
       "latest-linux.yml",
       "latest-linux-arm64.yml",
-      "PilotDeck-2026.903.0-win-x64-setup.exe",
-      "PilotDeck-2026.903.0-linux-x64.deb",
-      "PilotDeck-2026.903.0-linux-arm64.deb",
+      "EastYunDesk-2026.903.0-win-x64-setup.exe",
+      "EastYunDesk-2026.903.0-linux-x64.deb",
+      "EastYunDesk-2026.903.0-linux-arm64.deb",
     ]) {
       writeFileSync(resolve(assetsDir, name), name);
       if (/\.(exe|zip)$/.test(name)) writeFileSync(resolve(assetsDir, `${name}.blockmap`), gzipSync(JSON.stringify({
@@ -41,13 +41,13 @@ test("unified release manifest links the source tag and checksummed installers",
         encoding: "utf8",
         env: {
           ...process.env,
-          PILOTDECK_DIFFERENTIAL_UPDATES: differentialUpdates,
-          PILOTDECK_RELEASE_VERSION: "2026.903.0",
-          PILOTDECK_RELEASE_TAG: "v2026.09.03",
-          PILOTDECK_RELEASE_DATE: "2026-09-03",
-          PILOTDECK_RELEASE_BUILD_TIME: "2026-09-03T02:00:00+08:00",
-          PILOTDECK_COMMIT_SHA: "0123456789abcdef0123456789abcdef01234567",
-          PILOTDECK_UPDATE_REPOSITORY: "OpenBMB/PilotDeck",
+          EASTYUNDESK_DIFFERENTIAL_UPDATES: differentialUpdates,
+          EASTYUNDESK_RELEASE_VERSION: "2026.903.0",
+          EASTYUNDESK_RELEASE_TAG: "v2026.09.03",
+          EASTYUNDESK_RELEASE_DATE: "2026-09-03",
+          EASTYUNDESK_RELEASE_BUILD_TIME: "2026-09-03T02:00:00+08:00",
+          EASTYUNDESK_COMMIT_SHA: "0123456789abcdef0123456789abcdef01234567",
+          EASTYUNDESK_UPDATE_REPOSITORY: "OpenBMB/PilotDeck",
         },
       },
     );
@@ -105,11 +105,11 @@ test("unified release manifest links the source tag and checksummed installers",
         { name: "latest-x64.yml", platform: "win32", arch: "x64" },
         { name: "latest-linux.yml", platform: "linux", arch: "x64" },
         { name: "latest-linux-arm64.yml", platform: "linux", arch: "arm64" },
-        { name: "PilotDeck-2026.903.0-mac-arm64.zip", platform: "darwin", arch: "arm64" },
-        { name: "PilotDeck-2026.903.0-mac-arm64.dmg", platform: "darwin", arch: "arm64" },
-        { name: "PilotDeck-2026.903.0-win-x64-setup.exe", platform: "win32", arch: "x64" },
-        { name: "PilotDeck-2026.903.0-linux-x64.deb", platform: "linux", arch: "x64" },
-        { name: "PilotDeck-2026.903.0-linux-arm64.deb", platform: "linux", arch: "arm64" },
+        { name: "EastYunDesk-2026.903.0-mac-arm64.zip", platform: "darwin", arch: "arm64" },
+        { name: "EastYunDesk-2026.903.0-mac-arm64.dmg", platform: "darwin", arch: "arm64" },
+        { name: "EastYunDesk-2026.903.0-win-x64-setup.exe", platform: "win32", arch: "x64" },
+        { name: "EastYunDesk-2026.903.0-linux-x64.deb", platform: "linux", arch: "x64" },
+        { name: "EastYunDesk-2026.903.0-linux-arm64.deb", platform: "linux", arch: "arm64" },
       ].sort((left, right) => left.name.localeCompare(right.name)),
     );
     const disabled = generate('0');
@@ -123,7 +123,7 @@ test("unified release manifest links the source tag and checksummed installers",
       assert.throws(() => verifyReleaseAssets(assetsDir), /ENOENT|Unexpected release files/);
       writeFileSync(file, bytes);
     }
-    writeFileSync(join(assetsDir, 'PilotDeck-2026.903.0-linux-x64.rpm'), 'stale');
+    writeFileSync(join(assetsDir, 'EastYunDesk-2026.903.0-linux-x64.rpm'), 'stale');
     const mixed = generate();
     assert.equal(mixed.status, 0, mixed.stderr);
     for (const allowLegacy of [false, true]) assert.throws(() => verifyReleaseAssets(assetsDir, { allowLegacy }));

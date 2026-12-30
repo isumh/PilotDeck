@@ -42,12 +42,12 @@ describe('AuthContext model configuration state', () => {
 
   afterEach(() => {
     cleanup();
-    delete window.pilotdeckDesktop;
+    delete window.eastyundeskDesktop;
   });
 
   it('reveals desktop readiness from IPC without waiting for the next 500 ms HTTP poll', async () => {
     let notify: (status: { phase: string; message: string }) => void = () => {};
-    Object.defineProperty(window, 'pilotdeckDesktop', { configurable: true, value: {
+    Object.defineProperty(window, 'eastyundeskDesktop', { configurable: true, value: {
       getRuntimeStatus: () => ({ phase: 'gateway', message: 'Starting' }),
       onRuntimeStatus: (callback: typeof notify) => { notify = callback; return vi.fn(); },
     } });
@@ -79,7 +79,7 @@ describe('AuthContext model configuration state', () => {
         configuration: {
           state: 'needs_configuration',
           reason: 'missing_config',
-          configPath: '/tmp/pilotdeck.yaml',
+          configPath: '/tmp/eastyundesk.yaml',
           revision: 'revision',
         },
       }),
@@ -97,7 +97,7 @@ describe('AuthContext model configuration state', () => {
       ok: true,
       json: async () => ({
         hasCompletedOnboarding: false,
-        configuration: { state: 'ready', modelRef: 'test/model', configPath: '/tmp/pilotdeck.yaml', revision: 'revision' },
+        configuration: { state: 'ready', modelRef: 'test/model', configPath: '/tmp/eastyundesk.yaml', revision: 'revision' },
       }),
     });
     render(<AuthProvider><OnboardingProbe /></AuthProvider>);
@@ -107,7 +107,7 @@ describe('AuthContext model configuration state', () => {
       ok: true,
       json: async () => ({
         hasCompletedOnboarding: true,
-        configuration: { state: 'ready', modelRef: 'test/model', configPath: '/tmp/pilotdeck.yaml', revision: 'revision' },
+        configuration: { state: 'ready', modelRef: 'test/model', configPath: '/tmp/eastyundesk.yaml', revision: 'revision' },
       }),
     });
     cleanup();
@@ -122,7 +122,7 @@ describe('AuthContext model configuration state', () => {
         configuration: {
           state: 'ready',
           modelRef: 'openai/gpt-5',
-          configPath: '/tmp/pilotdeck.yaml',
+          configPath: '/tmp/eastyundesk.yaml',
           revision: 'revision',
         },
         gateway: { state: 'starting' },
@@ -135,7 +135,7 @@ describe('AuthContext model configuration state', () => {
           configuration: {
             state: 'ready',
             modelRef: 'openai/gpt-5',
-            configPath: '/tmp/pilotdeck.yaml',
+            configPath: '/tmp/eastyundesk.yaml',
             revision: 'revision',
           },
           gateway: { state: 'starting' },
@@ -147,7 +147,7 @@ describe('AuthContext model configuration state', () => {
           configuration: {
             state: 'ready',
             modelRef: 'openai/gpt-5',
-            configPath: '/tmp/pilotdeck.yaml',
+            configPath: '/tmp/eastyundesk.yaml',
             revision: 'revision',
           },
           gateway: { state: 'ready' },

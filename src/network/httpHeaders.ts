@@ -9,14 +9,14 @@ function validVersion(value: unknown): value is string {
 }
 
 export function requestAppVersion(env: NodeJS.ProcessEnv = process.env): string {
-  if (validVersion(env.PILOTDECK_VERSION)) return env.PILOTDECK_VERSION;
+  if (validVersion(env.EASTYUNDESK_VERSION)) return env.EASTYUNDESK_VERSION;
   if (packageVersion) return packageVersion;
   // Works from both src/network and dist/src/network, without using the user's cwd.
   let directory = dirname(fileURLToPath(import.meta.url));
   for (let depth = 0; depth < 5; depth++, directory = dirname(directory)) {
     try {
       const pkg = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
-      if (pkg.name === "pilotdeck" && validVersion(pkg.version)) return packageVersion = pkg.version;
+      if (pkg.name === "eastyundesk" && validVersion(pkg.version)) return packageVersion = pkg.version;
     } catch { /* continue towards the application root */ }
   }
   return packageVersion = "0.0.0";
@@ -25,7 +25,7 @@ export function requestAppVersion(env: NodeJS.ProcessEnv = process.env): string 
 /** Respect configured headers, including a custom User-Agent, regardless of casing. */
 export function providerHeaders(overrides?: HeadersInit, defaults?: HeadersInit): Record<string, string> {
   const headers = new Headers(defaults);
-  headers.set("user-agent", `PilotDeck/${requestAppVersion()}`);
+  headers.set("user-agent", `EastYunDesk/${requestAppVersion()}`);
   new Headers(overrides).forEach((value, name) => headers.set(name, value));
   return Object.fromEntries(headers);
 }

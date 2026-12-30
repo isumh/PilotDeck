@@ -9,7 +9,7 @@ import { describeReleaseAsset, compatibilityFeeds } from '../../../ui/shared/rel
 
 export function verifyReleaseAssets(directory, { allowLegacy = false } = {}) {
   const manifest = JSON.parse(readFileSync(join(directory, 'release.json'), 'utf8'));
-  const prefix = `PilotDeck-${manifest.version}`;
+  const prefix = `EastYunDesk-${manifest.version}`;
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
   // Only OBS repair may accept the complete historical release layout. Never
   // infer an arbitrary subset of targets from the files that happened to arrive.

@@ -54,7 +54,7 @@ test("joinUrl trims duplicate separators", () => {
 test("resolveDownloadSource prefers archive over explicit URL and base URL", () => {
   const source = resolveDownloadSource({
     env: {
-      PILOTDECK_DESKTOP_DOWNLOAD_MIRROR: "china",
+      EASTYUNDESK_DESKTOP_DOWNLOAD_MIRROR: "china",
       ARCHIVE: "/cache/pkg.zip",
       URL: "https://example.test/pkg.zip",
       BASE: "https://mirror.test",
@@ -74,7 +74,7 @@ test("resolveDownloadSource prefers archive over explicit URL and base URL", () 
 
 test("resolveDownloadSource falls back to china preset base", () => {
   const source = resolveDownloadSource({
-    env: { PILOTDECK_DESKTOP_DOWNLOAD_MIRROR: "china" },
+    env: { EASTYUNDESK_DESKTOP_DOWNLOAD_MIRROR: "china" },
     archiveEnv: "ARCHIVE",
     urlEnv: "URL",
     baseEnv: "BASE",
@@ -83,7 +83,7 @@ test("resolveDownloadSource falls back to china preset base", () => {
     relativePath: "v1/pkg.zip",
   });
 
-  assert.equal(isChinaMirrorPreset({ PILOTDECK_DESKTOP_DOWNLOAD_MIRROR: "china" }), true);
+  assert.equal(isChinaMirrorPreset({ EASTYUNDESK_DESKTOP_DOWNLOAD_MIRROR: "china" }), true);
   assert.equal(source.type, "url");
   assert.equal(source.url, "https://china.test/downloads/v1/pkg.zip");
   assert.equal(source.source, "china-preset");
@@ -92,7 +92,7 @@ test("resolveDownloadSource falls back to china preset base", () => {
 test("resolveDownloadSource uses explicit base before preset", () => {
   const source = resolveDownloadSource({
     env: {
-      PILOTDECK_DESKTOP_DOWNLOAD_MIRROR: "china",
+      EASTYUNDESK_DESKTOP_DOWNLOAD_MIRROR: "china",
       BASE: "https://internal.test/root/",
     },
     archiveEnv: "ARCHIVE",
@@ -109,28 +109,28 @@ test("resolveDownloadSource uses explicit base before preset", () => {
 
 test("resolvePlaywrightMirrorMode follows explicit mirror and china preset", () => {
   assert.equal(resolvePlaywrightMirrorMode({}), "official");
-  assert.equal(resolvePlaywrightMirrorMode({ PILOTDECK_DESKTOP_DOWNLOAD_MIRROR: "china" }), "npmmirror");
-  assert.equal(resolvePlaywrightMirrorMode({ PILOTDECK_DESKTOP_PLAYWRIGHT_MIRROR: "npmmirror" }), "npmmirror");
-  assert.equal(resolvePlaywrightMirrorMode({ PILOTDECK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR: "/cache" }), "npmmirror");
+  assert.equal(resolvePlaywrightMirrorMode({ EASTYUNDESK_DESKTOP_DOWNLOAD_MIRROR: "china" }), "npmmirror");
+  assert.equal(resolvePlaywrightMirrorMode({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_MIRROR: "npmmirror" }), "npmmirror");
+  assert.equal(resolvePlaywrightMirrorMode({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR: "/cache" }), "npmmirror");
 });
 
 test("resolvePlaywrightBrowserSet defaults to browser-only and accepts full", () => {
   assert.equal(resolvePlaywrightBrowserSet({}), "browser-only");
-  assert.equal(resolvePlaywrightBrowserSet({ PILOTDECK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "minimal" }), "browser-only");
-  assert.equal(resolvePlaywrightBrowserSet({ PILOTDECK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "browser" }), "browser-only");
-  assert.equal(resolvePlaywrightBrowserSet({ PILOTDECK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "full" }), "full");
+  assert.equal(resolvePlaywrightBrowserSet({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "minimal" }), "browser-only");
+  assert.equal(resolvePlaywrightBrowserSet({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "browser" }), "browser-only");
+  assert.equal(resolvePlaywrightBrowserSet({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "full" }), "full");
   assert.throws(
-    () => resolvePlaywrightBrowserSet({ PILOTDECK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "everything" }),
+    () => resolvePlaywrightBrowserSet({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "everything" }),
     /Unsupported desktop Playwright browser set/,
   );
 });
 
 test("resolvePlaywrightInstallMode defaults to lazy and accepts preinstall", () => {
   assert.equal(resolvePlaywrightInstallMode({}), "lazy");
-  assert.equal(resolvePlaywrightInstallMode({ PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "lazy" }), "lazy");
-  assert.equal(resolvePlaywrightInstallMode({ PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" }), "preinstall");
+  assert.equal(resolvePlaywrightInstallMode({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "lazy" }), "lazy");
+  assert.equal(resolvePlaywrightInstallMode({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" }), "preinstall");
   assert.throws(
-    () => resolvePlaywrightInstallMode({ PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "always" }),
+    () => resolvePlaywrightInstallMode({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "always" }),
     /Unsupported desktop Playwright install mode/,
   );
 });
@@ -153,7 +153,7 @@ test("buildPlaywrightBrowserPlan maps preinstall mac arm64 browser-only archive"
     platform: "darwin",
     arch: "arm64",
     macMajor: 15,
-    env: { PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
+    env: { EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
   });
 
   assert.deepEqual(plan.map((item) => item.directoryName), [
@@ -172,8 +172,8 @@ test("buildPlaywrightBrowserPlan maps full mac arm64 npmmirror archives", () => 
     arch: "arm64",
     macMajor: 15,
     env: {
-      PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall",
-      PILOTDECK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "full",
+      EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall",
+      EASTYUNDESK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "full",
     },
   });
 
@@ -197,7 +197,7 @@ test("buildPlaywrightBrowserPlan maps preinstall Windows x64 browser-only archiv
     browsersJson: fakeBrowsersJson,
     platform: "win32",
     arch: "x64",
-    env: { PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
+    env: { EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
   });
 
   assert.equal(
@@ -213,8 +213,8 @@ test("buildPlaywrightBrowserPlan uses win64 archives for Windows ARM64 preinstal
       browsersJson: fakeBrowsersJson,
       platform: "win32",
       env: {
-        PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall",
-        PILOTDECK_DESKTOP_PLAYWRIGHT_BROWSER_SET: browserSet,
+        EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall",
+        EASTYUNDESK_DESKTOP_PLAYWRIGHT_BROWSER_SET: browserSet,
       },
     };
     assert.deepEqual(
@@ -238,7 +238,7 @@ test("official installs use a compatible Ubuntu ARM64 download only for 26.04 wi
 test("Linux ARM64 uses Playwright revisions for Chromium, its headless shell and FFmpeg", () => {
   const options = {
     browsersJson: fakeBrowsersJson, platform: "linux", arch: "arm64",
-    env: { PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
+    env: { EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
   };
   const browser = buildPlaywrightBrowserPlan(options);
   assert.equal(browser.length, 1);
@@ -248,9 +248,9 @@ test("Linux ARM64 uses Playwright revisions for Chromium, its headless shell and
 
   const full = buildPlaywrightBrowserPlan({ ...options, env: {
     ...options.env,
-    PILOTDECK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "full",
-    PILOTDECK_DESKTOP_PLAYWRIGHT_CHROME_BASE_URL: "https://example.com/pw/",
-    PILOTDECK_DESKTOP_PLAYWRIGHT_FFMPEG_BASE_URL: "https://example.com/media",
+    EASTYUNDESK_DESKTOP_PLAYWRIGHT_BROWSER_SET: "full",
+    EASTYUNDESK_DESKTOP_PLAYWRIGHT_CHROME_BASE_URL: "https://example.com/pw/",
+    EASTYUNDESK_DESKTOP_PLAYWRIGHT_FFMPEG_BASE_URL: "https://example.com/media",
   } });
   assert.deepEqual(full.map(item => item.url), [
     "https://example.com/pw/builds/chromium/1224/chromium-linux-arm64.zip",
@@ -263,7 +263,7 @@ test("Linux ARM64 uses Playwright revisions for Chromium, its headless shell and
 });
 
 test("Linux ARM64 retries a missing public mirror archive once and respects private sources", async (t) => {
-  const root = mkdtempSync(join(tmpdir(), "pilotdeck-linux-browser-"));
+  const root = mkdtempSync(join(tmpdir(), "eastyundesk-linux-browser-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const archive = join(root, "fixture.zip");
   const payload = randomBytes(2 * 1024 * 1024);
@@ -290,13 +290,13 @@ test("Linux ARM64 retries a missing public mirror archive once and respects priv
   const install = (env = {}, archiveDir) => {
     const plan = buildPlaywrightBrowserPlan({
       browsersJson: fakeBrowsersJson, platform: "linux", arch: "arm64",
-      env: { PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall", ...env },
+      env: { EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall", ...env },
     });
     return installBrowserArchives(plan, join(root, "browsers"), join(root, "tmp"), archiveDir);
   };
   await assert.rejects(install({}, root), /archive not found/);
   assert.deepEqual(requests, []);
-  await assert.rejects(install({ PILOTDECK_DESKTOP_PLAYWRIGHT_CHROME_BASE_URL: "https://mirror.test" }), /404/);
+  await assert.rejects(install({ EASTYUNDESK_DESKTOP_PLAYWRIGHT_CHROME_BASE_URL: "https://mirror.test" }), /404/);
   await install();
   const path = "/builds/chromium/1224/chromium-linux-arm64.zip";
   assert.deepEqual(requests, [
@@ -308,7 +308,7 @@ test("Linux ARM64 retries a missing public mirror archive once and respects priv
 });
 
 test("installMirroredPlaywrightBrowsers installs from local archive dir", async () => {
-  const root = mkdtempSync(join(tmpdir(), "pilotdeck-playwright-archives-"));
+  const root = mkdtempSync(join(tmpdir(), "eastyundesk-playwright-archives-"));
   try {
     const runtimeRoot = resolve(root, "runtime");
     const playwrightCoreRoot = resolve(runtimeRoot, "node_modules", "playwright-core");
@@ -324,16 +324,16 @@ test("installMirroredPlaywrightBrowsers installs from local archive dir", async 
       browsersJson: fakeBrowsersJson,
       platform: process.platform,
       arch: process.arch,
-      env: { PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
+      env: { EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
     });
     for (const item of plan) {
       createZipArchive(resolve(archiveDir, item.archiveName), item.name);
     }
 
     await installMirroredPlaywrightBrowsers(runtimeRoot, {
-      PILOTDECK_DESKTOP_PLAYWRIGHT_MIRROR: "npmmirror",
-      PILOTDECK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR: archiveDir,
-      PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall",
+      EASTYUNDESK_DESKTOP_PLAYWRIGHT_MIRROR: "npmmirror",
+      EASTYUNDESK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR: archiveDir,
+      EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall",
     });
 
     for (const item of plan) {
@@ -348,7 +348,7 @@ test("installMirroredPlaywrightBrowsers installs from local archive dir", async 
 });
 
 test("installMirroredPlaywrightBrowsers skips already installed browsers", async () => {
-  const root = mkdtempSync(join(tmpdir(), "pilotdeck-playwright-existing-"));
+  const root = mkdtempSync(join(tmpdir(), "eastyundesk-playwright-existing-"));
   try {
     const runtimeRoot = resolve(root, "runtime");
     const playwrightCoreRoot = resolve(runtimeRoot, "node_modules", "playwright-core");
@@ -365,7 +365,7 @@ test("installMirroredPlaywrightBrowsers skips already installed browsers", async
       browsersJson: fakeBrowsersJson,
       platform: process.platform,
       arch: process.arch,
-      env: { PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
+      env: { EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall" },
     });
     for (const item of plan) {
       const browserDir = resolve(browsersRoot, item.directoryName);
@@ -374,9 +374,9 @@ test("installMirroredPlaywrightBrowsers skips already installed browsers", async
     }
 
     await installMirroredPlaywrightBrowsers(runtimeRoot, {
-      PILOTDECK_DESKTOP_PLAYWRIGHT_MIRROR: "npmmirror",
-      PILOTDECK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR: archiveDir,
-      PILOTDECK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall",
+      EASTYUNDESK_DESKTOP_PLAYWRIGHT_MIRROR: "npmmirror",
+      EASTYUNDESK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR: archiveDir,
+      EASTYUNDESK_DESKTOP_PLAYWRIGHT_INSTALL_MODE: "preinstall",
     });
 
     for (const item of plan) {
@@ -391,7 +391,7 @@ test("installMirroredPlaywrightBrowsers skips already installed browsers", async
 });
 
 function createZipArchive(archivePath, label, contents = label) {
-  const payloadDir = mkdtempSync(join(tmpdir(), "pilotdeck-playwright-payload-"));
+  const payloadDir = mkdtempSync(join(tmpdir(), "eastyundesk-playwright-payload-"));
   try {
     writeFileSync(resolve(payloadDir, `${label}.txt`), contents);
     // GNU tar creates a tarball even when the destination is named .zip.

@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import { createHash } from 'node:crypto';
 import mime from 'mime-types';
-import { getPilotDeckGateway } from '../pilotdeck-bridge.js';
+import { getEastYunDeskGateway } from '../eastyundesk-bridge.js';
 import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import JSZip from 'jszip';
@@ -14,7 +14,7 @@ export async function handleRemoteProjectFiles(req, res, workspace, projectKey, 
     if (result === '..' || result.startsWith('../')) throw new Error('Path is outside the remote workspace.');
     return result || '.';
   };
-  const mutate = async operation => (await getPilotDeckGateway()).manageCheckpoints({ projectKey, sessionKey: "filesystem:user", action: "filesystem", fileOperation: operation });
+  const mutate = async operation => (await getEastYunDeskGateway()).manageCheckpoints({ projectKey, sessionKey: "filesystem:user", action: "filesystem", fileOperation: operation });
   // A download or preview can span several RPCs across a reconnect.
   const release = workspace.connection.retain();
   try {
@@ -63,7 +63,7 @@ export async function handleRemoteProjectFiles(req, res, workspace, projectKey, 
       let path = relative(req.query.path ?? req.query.filePath ?? req.params[0] ?? 'index.html');
       if ((await workspace.stat(path)).type === 'directory') path = posix.join(path, 'index.html');
       const file = await workspace.read(path);
-      res.setHeader('Content-Type', mime.lookup(path) || 'application/octet-stream'); res.setHeader('X-PilotDeck-Content-SHA256', file.version);
+      res.setHeader('Content-Type', mime.lookup(path) || 'application/octet-stream'); res.setHeader('X-EastYunDesk-Content-SHA256', file.version);
       res.setHeader('Content-Length', file.bytes.length); res.setHeader('Cache-Control', 'no-store');
       if (req.query.download) res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(posix.basename(path))}`);
       if (req.headers.range) {

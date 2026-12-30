@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { PilotDeckToolResult } from "../../tool/protocol/result.js";
+import type { EastYunDeskToolResult } from "../../tool/protocol/result.js";
 import { sensitive } from "./privacy.js";
 
 type Entry = { source: "user" | "user_answer" | "approved_plan" | "fact"; value: string };
@@ -45,7 +45,7 @@ export class ApprovalHistory {
     }
   }
 
-  fact(name: string, input: unknown, result: PilotDeckToolResult) {
+  fact(name: string, input: unknown, result: EastYunDeskToolResult) {
     if (name === "ask_user_question" || name === "exit_plan_mode") return;
     const args = input as Record<string, unknown> | null;
     const target = args?.file_path ?? args?.filePath ?? (args?.terminal_id ? undefined : args?.command) ?? args?.query;

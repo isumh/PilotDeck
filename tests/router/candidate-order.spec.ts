@@ -239,7 +239,7 @@ for (const [recovers, alternateLimit, expectedRetries] of [
     const hosts: string[] = [];
     const keys: (string | null)[] = [];
     const modelRuntime = createModelRuntime(config, { fetch: async (url, init) => {
-      keys.push(new Headers(init?.headers).get("x-pilotdeck-cache-key"));
+      keys.push(new Headers(init?.headers).get("x-eastyundesk-cache-key"));
       hosts.push(new URL(String(url)).hostname);
       if (hosts.length === 6 && recovers) {
         return new Response('data: {"choices":[{"delta":{"content":"recovered"},"finish_reason":"stop"}]}\n\n');
@@ -250,7 +250,7 @@ for (const [recovers, alternateLimit, expectedRetries] of [
     const router = createRouterRuntime({
       scenarios: { default: targets[0]! }, stats: { enabled: false },
     }, { modelRuntime, modelPool: targets, events: {
-      emit(event) { if (event.type === "pilotdeck_router_retry_progress") progress.push(event); },
+      emit(event) { if (event.type === "eastyundesk_router_retry_progress") progress.push(event); },
     } });
     t.after(() => router.shutdown());
     const events = await collect(router.stream({

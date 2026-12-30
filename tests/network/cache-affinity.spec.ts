@@ -6,7 +6,7 @@ import { createModelRuntime } from "../../src/model/ModelRuntime.js";
 import { complete, streamModel } from "../../src/model/streaming/streamModel.js";
 import { SessionCacheAffinity } from "../../src/session/storage/SessionCacheAffinity.js";
 
-const header = "x-pilotdeck-cache-key";
+const header = "x-eastyundesk-cache-key";
 const request = { provider: "gateway", model: "small", stream: true,
   messages: [{ role: "user" as const, content: [{ type: "text" as const, text: "example" }] }] };
 const config = (url = "https://example.test/v1") => parseModelConfig({ providers: {
@@ -114,7 +114,7 @@ for (const protocol of ["openai", "openai-responses"]) {
   };
 
   test(`${protocol} preserves a static provider route without adding a second key`, async () => {
-    const result = await send({ headers: { "X-PilotDeck-CACHE-Key": "fixed" } });
+    const result = await send({ headers: { "X-EastYunDesk-CACHE-Key": "fixed" } });
     assert.deepEqual(result, { model: "small", native: undefined, route: "fixed" });
   });
 

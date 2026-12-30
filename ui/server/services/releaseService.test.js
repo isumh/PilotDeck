@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { compareVersions, getLatestRelease, normalizeRepository, releaseVersion } from './releaseService.js';
 
-const asset = { name: 'PilotDeck-2026.907.9-mac-arm64.zip', platform: 'darwin', arch: 'arm64', size: 42,
+const asset = { name: 'EastYunDesk-2026.907.9-mac-arm64.zip', platform: 'darwin', arch: 'arm64', size: 42,
   sha256: 'a'.repeat(64), sha512: 'A'.repeat(86) + '==' };
 const manifest = { schemaVersion: 1, tag: 'v2026.09.07-r10', sourceSha: 'a'.repeat(40),
   repository: 'OpenBMB/PilotDeck', version: '2026.907.9', date: '2026-09-07', assets: [asset] };
@@ -53,7 +53,7 @@ describe('release versions and installer manifest validation', () => {
   it('normalizes repository URLs without falling back to a different repository', () => {
     expect(normalizeRepository()).toBe('OpenBMB/PilotDeck');
     expect(normalizeRepository('https://github.com/example/PilotDeck.git')).toBe('example/PilotDeck');
-    expect(() => normalizeRepository('../PilotDeck')).toThrow();
+    expect(() => normalizeRepository('../EastYunDesk')).toThrow();
   });
   it('pins downloads to the validated manifest tag', async () => {
     const latest = await discover();

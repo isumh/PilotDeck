@@ -6,10 +6,10 @@ import test from 'node:test';
 import { includeRuntimeEntry } from './build-inputs.mjs';
 
 test('desktop staging removes test suites and build metadata while preserving runtime inputs', t => {
-  const root = mkdtempSync(join(tmpdir(), 'pilotdeck-runtime-'));
+  const root = mkdtempSync(join(tmpdir(), 'eastyundesk-runtime-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const source = join(root, 'source'), target = join(root, 'staged');
-  const keep = ['dist/src/cli/pilotdeck.js', 'dist/src/extension/plugins/builtin/example/README.md',
+  const keep = ['dist/src/cli/eastyundesk.js', 'dist/src/extension/plugins/builtin/example/README.md',
     'ui/server/index.js', 'ui/server/services/testRunner.js', 'ui/shared/releaseArtifacts.js'];
   const omit = ['dist/tests/runtime/remote-worker.spec.js', 'dist/tests/fixtures/input.txt',
     'ui/server/services/desktopUpdates.spec.ts', 'ui/server/routes/uploads.test.js',

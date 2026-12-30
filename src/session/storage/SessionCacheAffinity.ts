@@ -5,7 +5,7 @@ import { debuglog } from "node:util";
 import type { CacheAffinityContext } from "../../model/cache/CacheAffinity.js";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const debug = debuglog("pilotdeck-cache");
+const debug = debuglog("eastyundesk-cache");
 
 /** One lifetime per open transcript, shared by its independently scoped child agents. */
 export class SessionCacheAffinity {

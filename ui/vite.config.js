@@ -20,7 +20,7 @@ function iconRevision() {
   const dir = path.join(__dirname, 'public')
   const hash = createHash('sha256')
   const icons = readdirSync(path.join(dir, 'icons')).filter(name => name.endsWith('.png')).sort()
-  for (const file of ['manifest.json', 'favicon.svg', 'pilotdeck-icon-128.png', 'logo-256.png', ...icons.map(name => `icons/${name}`)]) {
+  for (const file of ['manifest.json', 'favicon.svg', 'eastyundesk-icon-128.png', 'logo-256.png', ...icons.map(name => `icons/${name}`)]) {
     hash.update(file).update(readFileSync(path.join(dir, file)))
   }
   return hash.digest('hex').slice(0, 16)
@@ -64,19 +64,19 @@ export default defineConfig(({ mode }) => {
     '@uiw/react-codemirror',
   ]
 
-  const disableLocalAuth = isLocalAuthDisabled(env.PILOTDECK_DISABLE_LOCAL_AUTH)
+  const disableLocalAuth = isLocalAuthDisabled(env.EASTYUNDESK_DISABLE_LOCAL_AUTH)
   const revision = iconRevision()
-  const stampIcons = text => text.replaceAll('__PILOTDECK_ICONS__', revision)
+  const stampIcons = text => text.replaceAll('__EASTYUNDESK_ICONS__', revision)
   const pwaFiles = ['manifest.json', 'sw.js']
   const renderPwa = name => stampIcons(readFileSync(path.join(__dirname, 'public', name), 'utf8'))
 
   return {
     define: {
-      'import.meta.env.VITE_PILOTDECK_ICONS': JSON.stringify(revision),
+      'import.meta.env.VITE_EASTYUNDESK_ICONS': JSON.stringify(revision),
       'import.meta.env.VITE_DISABLE_LOCAL_AUTH': JSON.stringify(disableLocalAuth ? 'true' : 'false'),
     },
     plugins: [react(), {
-      name: 'pilotdeck-public-icons',
+      name: 'eastyundesk-public-icons',
       transformIndexHtml: stampIcons,
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
@@ -101,7 +101,7 @@ export default defineConfig(({ mode }) => {
         const page = renderLoadingHtml({ language: 'en', themeMode: 'system' }, true);
         const style = page.match(/<style>([\s\S]*?)<\/style>/)[1];
         const body = page.match(/<body[^>]*>([\s\S]*?)<\/body>/)[1];
-        return html.replace('<div id="root"></div>', () => `<div id="pilotdeck-startup-shell"><style>${style}</style>${body}</div><div id="root"></div>`);
+        return html.replace('<div id="root"></div>', () => `<div id="eastyundesk-startup-shell"><style>${style}</style>${body}</div><div id="root"></div>`);
       },
     }, {
       name: 'appearance-first-paint',
@@ -110,13 +110,13 @@ export default defineConfig(({ mode }) => {
         // wrong canvas. Full validation and token application follow at boot.
         return [{ tag: 'script', injectTo: 'head-prepend', children: `
           try {
-            var desktop = window.pilotdeckDesktop?.getAppearance?.();
+            var desktop = window.eastyundeskDesktop?.getAppearance?.();
             var mode = desktop?.themeMode || localStorage.getItem('themeMode') || localStorage.getItem('theme') || 'system';
             if (!['light', 'dark', 'system'].includes(mode)) mode = 'system';
             var dark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
             document.documentElement.classList.toggle('dark', dark);
             document.documentElement.style.backgroundColor = dark ? '#23252b' : '#ffffff';
-            var preference = desktop?.lightAppearance || JSON.parse(localStorage.getItem('pilotdeck-light-appearance-v1') || 'null');
+            var preference = desktop?.lightAppearance || JSON.parse(localStorage.getItem('eastyundesk-light-appearance-v1') || 'null');
             var presets = ${JSON.stringify({ ...LIGHT_PRESETS, ...LEGACY_LIGHT_PRESETS })};
             var background = preference?.preset === 'custom' ? preference.custom?.background : presets[preference?.preset]?.background;
             document.documentElement.style.backgroundColor = dark ? '#23252b' : /^#[0-9a-f]{6}$/i.test(background) ? background : '#ffffff';

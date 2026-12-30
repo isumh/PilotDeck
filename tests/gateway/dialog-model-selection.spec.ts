@@ -61,15 +61,15 @@ async function fixture(t: test.TestContext, responseText = 'ok', routing: {
   judgeReply?: string;
   reply?: (request: CanonicalModelRequest, index: number) => CanonicalModelEvent[] | undefined;
 } = {}) {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-model-choice-'));
-  await writeFile(join(home, 'pilotdeck.yaml'), routing.config ?? CONFIG);
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-model-choice-'));
+  await writeFile(join(home, 'eastyundesk.yaml'), routing.config ?? CONFIG);
   await mkdir(join(home, 'skills'), { recursive: true });
   const requests: CanonicalModelRequest[] = [];
   let modelConfig: PilotConfigSnapshot['config']['model'];
   let failZeta = false;
   const options = {
     pilotHome: home, projectRoot: home,
-    env: { ...process.env, PILOT_HOME: home, PILOT_AGENT_MODEL: undefined, PILOTDECK_CONFIG_PATH: undefined },
+    env: { ...process.env, EASTYUN_HOME: home, EASTYUN_AGENT_MODEL: undefined, EASTYUNDESK_CONFIG_PATH: undefined },
     builtinSkillsRoot: join(home, 'skills'),
     __testModelFactory: (snapshot: PilotConfigSnapshot): ModelRuntime => {
       modelConfig = snapshot.config.model;
@@ -115,7 +115,7 @@ async function fixture(t: test.TestContext, responseText = 'ok', routing: {
       await storage.transcript.recordSessionMetadata('web:model-choice', 'model-selection', { modelSelection: selection });
     },
     async configureThinking(thinking: string) {
-      await writeFile(join(home, 'pilotdeck.yaml'), CONFIG.replace(
+      await writeFile(join(home, 'eastyundesk.yaml'), CONFIG.replace(
         'thinking: { state: enabled, efforts: [low, medium, high, xhigh, max] }',
         `thinking: ${thinking}`,
       ));

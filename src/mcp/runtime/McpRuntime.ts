@@ -10,10 +10,10 @@
 import { McpClient, type McpClientOptions } from "../client/McpClient.js";
 import { awaitWithAbort } from "../../runtime/abort.js";
 import type {
-  PilotDeckMcpClientStatusEntry,
-  PilotDeckMcpServerInstructions,
-  PilotDeckMcpServerSpec,
-  PilotDeckMcpToolSpec,
+  EastYunDeskMcpClientStatusEntry,
+  EastYunDeskMcpServerInstructions,
+  EastYunDeskMcpServerSpec,
+  EastYunDeskMcpToolSpec,
 } from "../protocol/types.js";
 
 export type McpRuntimeOptions = {
@@ -40,7 +40,7 @@ function createDiscovery(waitMs?: number) {
 
 export class McpRuntime {
   private readonly clients = new Map<string, McpClient>();
-  private readonly catalogs = new Map<string, PilotDeckMcpToolSpec[]>();
+  private readonly catalogs = new Map<string, EastYunDeskMcpToolSpec[]>();
   private readonly discovery = new Map<McpClient, ReturnType<typeof createDiscovery>>();
   private readonly queue: Array<() => void> = [];
   private running = 0;
@@ -51,7 +51,7 @@ export class McpRuntime {
     Pick<McpRuntimeOptions, "clientOptions" | "catalogWaitMs">;
 
   constructor(
-    public readonly servers: PilotDeckMcpServerSpec[],
+    public readonly servers: EastYunDeskMcpServerSpec[],
     options: McpRuntimeOptions = {},
   ) {
     this.options = {
@@ -75,7 +75,7 @@ export class McpRuntime {
     if (this.discovery.size) return Promise.all([...this.discovery.values()].map(job => job.done));
   }
 
-  currentCatalog(): PilotDeckMcpToolSpec[] {
+  currentCatalog(): EastYunDeskMcpToolSpec[] {
     if (this.stopped) throw new Error("MCP runtime is stopped");
     return structuredClone(this.servers.flatMap(server => this.catalogs.get(server.id) ?? []));
   }
@@ -104,7 +104,7 @@ export class McpRuntime {
         if (version === this.stopVersion) this.catalogs.set(client.spec.id, tools);
       } catch (err) {
         if (initial && version === this.stopVersion) {
-          console.warn(`[pilotdeck] MCP discovery failed (server=${client.spec.id}): ${err instanceof Error ? err.message : String(err)}`);
+          console.warn(`[eastyundesk] MCP discovery failed (server=${client.spec.id}): ${err instanceof Error ? err.message : String(err)}`);
         }
         // A failed refresh leaves the previous complete contract available.
       } finally {
@@ -121,12 +121,12 @@ export class McpRuntime {
   }
 
   /** Start each client. Errors are captured per server (do not abort the rest). */
-  async start(): Promise<PilotDeckMcpClientStatusEntry[]> {
+  async start(): Promise<EastYunDeskMcpClientStatusEntry[]> {
     this.stopped = false;
     const stopVersion = this.stopVersion;
     const queue = [...this.clients.values()];
     const concurrency = Math.max(1, Math.min(this.options.connectConcurrency, queue.length));
-    const results: PilotDeckMcpClientStatusEntry[] = [];
+    const results: EastYunDeskMcpClientStatusEntry[] = [];
 
     const workers: Promise<void>[] = [];
     for (let i = 0; i < concurrency; i++) {
@@ -170,7 +170,7 @@ export class McpRuntime {
     finally { if (this.stopInFlight === pending) this.stopInFlight = undefined; }
   }
 
-  async refreshToolCatalog(signal?: AbortSignal): Promise<PilotDeckMcpToolSpec[]> {
+  async refreshToolCatalog(signal?: AbortSignal): Promise<EastYunDeskMcpToolSpec[]> {
     await this.waitForCatalog(signal);
     return this.currentCatalog();
   }
@@ -186,8 +186,8 @@ export class McpRuntime {
   }
 
   /** Aggregate every advertised tool across every client. */
-  async listAllTools(): Promise<PilotDeckMcpToolSpec[]> {
-    const out: PilotDeckMcpToolSpec[] = [];
+  async listAllTools(): Promise<EastYunDeskMcpToolSpec[]> {
+    const out: EastYunDeskMcpToolSpec[] = [];
     for (const client of this.clients.values()) {
       if (client.getStatus() !== "ready") continue;
       try {
@@ -202,8 +202,8 @@ export class McpRuntime {
   }
 
   /** Runtime-fetched server instructions (B3 upgrade path). */
-  getInstructions(): PilotDeckMcpServerInstructions[] {
-    const out: PilotDeckMcpServerInstructions[] = [];
+  getInstructions(): EastYunDeskMcpServerInstructions[] {
+    const out: EastYunDeskMcpServerInstructions[] = [];
     for (const client of this.clients.values()) {
       if (client.getStatus() !== "ready") continue;
       if (this.options.catalogWaitMs !== undefined && !this.catalogs.has(client.spec.id)) continue;
@@ -215,7 +215,7 @@ export class McpRuntime {
     return out;
   }
 
-  statuses(): PilotDeckMcpClientStatusEntry[] {
+  statuses(): EastYunDeskMcpClientStatusEntry[] {
     return [...this.clients.values()].map((c) => ({
       serverId: c.spec.id,
       status: c.getStatus(),

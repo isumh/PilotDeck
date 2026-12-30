@@ -26,10 +26,10 @@ test('reads minos after the SDK in LLVM output without treating the SDK as the t
 
 test('only the Apple Silicon slice counts, including helpers with spaces and trailing parentheses', () => {
   const root = resolve('Fixture App.app');
-  const bin = join(root, 'Contents', 'MacOS', 'PilotDeck');
+  const bin = join(root, 'Contents', 'MacOS', 'EastYunDesk');
   const node = join(root, 'Contents', 'Resources', 'node', 'bin', 'node');
-  const driver = join(root, 'PilotDeck Computer Use.app', 'cua-driver');
-  const helper = join('Contents', 'Frameworks', 'PilotDeck Helper (GPU).app', 'Contents', 'MacOS', 'PilotDeck Helper (GPU)');
+  const driver = join(root, 'EastYunDesk Computer Use.app', 'cua-driver');
+  const helper = join('Contents', 'Frameworks', 'EastYunDesk Helper (GPU).app', 'Contents', 'MacOS', 'EastYunDesk Helper (GPU)');
   const paths = [bin, node, driver, join(root, 'arm64.so'), join(root, 'linux.node'), join(root, 'universal.dylib'), join(root, helper)];
   const inspect = (tool, args) => {
     if (tool === '/usr/bin/file') return [
@@ -49,7 +49,7 @@ test('only the Apple Silicon slice counts, including helpers with spaces and tra
   assert.equal(versions.size, 5);
   assert.equal(versions.get(helper), '12.0');
   assert.equal(versions.get('universal.dylib'), '12.0');
-  assert.deepEqual(auditDeployment(versions), [join('PilotDeck Computer Use.app', 'cua-driver') + ': 14.0']);
+  assert.deepEqual(auditDeployment(versions), [join('EastYunDesk Computer Use.app', 'cua-driver') + ': 14.0']);
   assert.throws(() => inspectApp(root, [bin], inspect), /Missing arm64 deployment metadata/);
 });
 

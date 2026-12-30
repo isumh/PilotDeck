@@ -17,14 +17,14 @@ function entry(type: string, sessionId: string, sequence: number, extra: Record<
 }
 
 test("lists historical sessions whose large inline image hides metadata from the lite preview", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-project-"));
-  const pilotHome = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-home-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-project-"));
+  const pilotHome = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-home-"));
   try {
     const chatDir = getPilotProjectChatDir(projectRoot, pilotHome);
     await mkdir(chatDir, { recursive: true });
 
     const largeSessionId = "web_s_large-image";
-    const largeTitle = "Recovered PilotDeck session title";
+    const largeTitle = "Recovered EastYunDesk session title";
     const largeInput = entry("accepted_input", largeSessionId, 1, {
       messages: [{
         role: "user",
@@ -88,8 +88,8 @@ test("lists historical sessions whose large inline image hides metadata from the
 });
 
 test("prefers a newer oversized metadata title over an older title in the lite head", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-project-"));
-  const pilotHome = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-home-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-project-"));
+  const pilotHome = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-home-"));
   try {
     const chatDir = getPilotProjectChatDir(projectRoot, pilotHome);
     await mkdir(chatDir, { recursive: true });
@@ -118,8 +118,8 @@ test("prefers a newer oversized metadata title over an older title in the lite h
 });
 
 test("preserves createdAt when metadata recovery has no lite summary", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-project-"));
-  const pilotHome = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-home-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-project-"));
+  const pilotHome = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-home-"));
   try {
     const chatDir = getPilotProjectChatDir(projectRoot, pilotHome);
     await mkdir(chatDir, { recursive: true });
@@ -155,8 +155,8 @@ test("preserves createdAt when metadata recovery has no lite summary", async () 
 });
 
 test("does not trust a trailing metadata patch as a full title snapshot", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-project-"));
-  const pilotHome = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-home-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-project-"));
+  const pilotHome = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-home-"));
   try {
     const chatDir = getPilotProjectChatDir(projectRoot, pilotHome);
     await mkdir(chatDir, { recursive: true });
@@ -188,8 +188,8 @@ test("does not trust a trailing metadata patch as a full title snapshot", async 
 });
 
 test("uses firstPrompt from a titled tail snapshot for title search", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-project-"));
-  const pilotHome = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-home-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-project-"));
+  const pilotHome = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-home-"));
   try {
     const chatDir = getPilotProjectChatDir(projectRoot, pilotHome);
     await mkdir(chatDir, { recursive: true });
@@ -225,8 +225,8 @@ test("uses firstPrompt from a titled tail snapshot for title search", async () =
 });
 
 test("uses a prompt-only tail snapshot without requiring a generated title", async () => {
-  const projectRoot = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-project-"));
-  const pilotHome = await mkdtemp(join(tmpdir(), "pilotdeck-session-list-home-"));
+  const projectRoot = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-project-"));
+  const pilotHome = await mkdtemp(join(tmpdir(), "eastyundesk-session-list-home-"));
   try {
     const chatDir = getPilotProjectChatDir(projectRoot, pilotHome);
     await mkdir(chatDir, { recursive: true });
@@ -260,7 +260,7 @@ test("uses a prompt-only tail snapshot without requiring a generated title", asy
 });
 
 test("task transcripts stay out of ordinary lists, counts and search while remaining readable as internal history", async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pilotdeck-task-scope-'));
+  const root = await mkdtemp(join(tmpdir(), 'eastyundesk-task-scope-'));
   const pilotHome = join(root, 'state'), projectRoot = join(root, 'project');
   try {
     const chatDir = getPilotProjectChatDir(projectRoot, pilotHome);
@@ -281,7 +281,7 @@ test("task transcripts stay out of ordinary lists, counts and search while remai
 });
 
 test("one invalid metadata record cannot interrupt listing or hide later inputs", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "pilotdeck-metadata-recovery-"));
+  const root = await mkdtemp(join(tmpdir(), "eastyundesk-metadata-recovery-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const options = { pilotHome: join(root, "state"), projectRoot: join(root, "work") };
   const chatDir = getPilotProjectChatDir(options.projectRoot, options.pilotHome);
@@ -303,7 +303,7 @@ test("one invalid metadata record cannot interrupt listing or hide later inputs"
 
 for (const size of [0, 160 * 1024]) {
   test(`session snapshots clear obsolete fields and ignore other record types (${size} bytes of filler)`, async (t) => {
-    const root = await mkdtemp(join(tmpdir(), "pilotdeck-metadata-snapshot-"));
+    const root = await mkdtemp(join(tmpdir(), "eastyundesk-metadata-snapshot-"));
     t.after(() => rm(root, { recursive: true, force: true }));
     const options = { pilotHome: join(root, "state"), projectRoot: join(root, "work") };
     const chatDir = getPilotProjectChatDir(options.projectRoot, options.pilotHome);
@@ -324,7 +324,7 @@ for (const size of [0, 160 * 1024]) {
 }
 
 test("a prompt-only snapshot supersedes an old input in the first preview window", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "pilotdeck-latest-prompt-"));
+  const root = await mkdtemp(join(tmpdir(), "eastyundesk-latest-prompt-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const options = { pilotHome: join(root, "state"), projectRoot: join(root, "work") };
   const chatDir = getPilotProjectChatDir(options.projectRoot, options.pilotHome);
@@ -342,7 +342,7 @@ test("a prompt-only snapshot supersedes an old input in the first preview window
 });
 
 test("fork title search uses the branch prompt instead of the copied parent input", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "pilotdeck-fork-prompt-"));
+  const root = await mkdtemp(join(tmpdir(), "eastyundesk-fork-prompt-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const options = { pilotHome: join(root, "state"), projectRoot: join(root, "work") };
   const chatDir = getPilotProjectChatDir(options.projectRoot, options.pilotHome);
@@ -358,7 +358,7 @@ test("fork title search uses the branch prompt instead of the copied parent inpu
 });
 
 test("session previews use the most recent prompt from either an input or metadata", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "pilotdeck-prompt-order-"));
+  const root = await mkdtemp(join(tmpdir(), "eastyundesk-prompt-order-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const options = { pilotHome: join(root, "state"), projectRoot: join(root, "work") };
   const chatDir = getPilotProjectChatDir(options.projectRoot, options.pilotHome);
@@ -379,7 +379,7 @@ test("session previews use the most recent prompt from either an input or metada
 });
 
 test("invalid records and nested metadata cannot overwrite the session creation date", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "pilotdeck-bad-timestamp-"));
+  const root = await mkdtemp(join(tmpdir(), "eastyundesk-bad-timestamp-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const options = { pilotHome: join(root, "state"), projectRoot: join(root, "work") };
   const chatDir = getPilotProjectChatDir(options.projectRoot, options.pilotHome);
@@ -394,7 +394,7 @@ test("invalid records and nested metadata cannot overwrite the session creation 
 });
 
 test("a JSON-shaped tail fragment only counts if the preview starts at a line boundary", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "pilotdeck-tail-fragment-"));
+  const root = await mkdtemp(join(tmpdir(), "eastyundesk-tail-fragment-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const options = { pilotHome: join(root, "state"), projectRoot: join(root, "work") };
   const chatDir = getPilotProjectChatDir(options.projectRoot, options.pilotHome);

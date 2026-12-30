@@ -35,7 +35,7 @@ function FolderPicker({ initialPath, selectFile = false, source, autoAdvanceOnSe
   const { t } = useTranslation();
   const label = (key: string) => t(`projectWizard.folderBrowser.${key}`);
   const { user } = useAuth();
-  const storageKey = `pilotdeck.folder-picker.v1:${user?.id ?? 'local'}${source ? `:${source.key}` : ''}`;
+  const storageKey = `eastyundesk.folder-picker.v1:${user?.id ?? 'local'}${source ? `:${source.key}` : ''}`;
   const [preferences, setPreferences] = useState(() => readPreferences(storageKey));
   const [columns, setColumns] = useState<Column[]>([]);
   const [home, setHome] = useState<Column>();

@@ -72,7 +72,7 @@ function renderStep(overrides: Partial<Omit<OnboardingWorkspaceStepProps, 'varia
 describe('WorkspaceStep', () => {
   afterEach(() => {
     cleanup();
-    delete window.pilotdeckDesktop;
+    delete window.eastyundeskDesktop;
   });
 
   it('lets Start chatting skip workspace and GitHub validation', () => {
@@ -96,7 +96,7 @@ describe('WorkspaceStep', () => {
 
   it('does not require GitHub URL when creating a workspace', () => {
     const { onFinish } = renderStep({
-      draft: { ...draft, workspacePath: '/tmp/pilotdeck' },
+      draft: { ...draft, workspacePath: '/tmp/eastyundesk' },
     });
 
     fireEvent.click(screen.getByRole('button', { name: /Create workspace/ }));
@@ -145,7 +145,7 @@ describe('WorkspaceStep', () => {
   it('uses the native picker for onboarding and passes the current draft', async () => {
     const onWorkspacePathChange = vi.fn();
     const pickFolder = vi.fn(async () => '/tmp/from-desktop');
-    window.pilotdeckDesktop = { pickFolder } as never;
+    window.eastyundeskDesktop = { pickFolder } as never;
     renderStep({ onWorkspacePathChange, draft: { ...draft, workspacePath: '/tmp/initial' } });
     fireEvent.click(screen.getByRole('button', { name: 'Choose file' }));
     await waitFor(() => expect(onWorkspacePathChange).toHaveBeenCalledWith('/tmp/from-desktop'));
@@ -157,7 +157,7 @@ describe('WorkspaceStep', () => {
     const onWorkspacePathChange = vi.fn();
     let finish!: (path: string) => void;
     const pickFolder = vi.fn(() => new Promise<string>(resolve => { finish = resolve; }));
-    window.pilotdeckDesktop = { pickFolder } as never;
+    window.eastyundeskDesktop = { pickFolder } as never;
     renderStep({ onWorkspacePathChange });
     const browse = screen.getByRole('button', { name: 'Choose file' });
     fireEvent.click(browse);
@@ -171,7 +171,7 @@ describe('WorkspaceStep', () => {
   it('keeps the Git clone destination when the native dialog is cancelled', async () => {
     const onWorkspacePathChange = vi.fn();
     const pickFolder = vi.fn(async () => null);
-    window.pilotdeckDesktop = { pickFolder } as never;
+    window.eastyundeskDesktop = { pickFolder } as never;
     render(<WorkspaceStep variant="dialog" draft={{ ...draft, workspacePath: '/tmp/clone', githubUrl: 'https://github.com/example/repo' }}
       error="" progress="" isCreating={false} onWorkspacePathChange={onWorkspacePathChange}
       onGithubUrlChange={vi.fn()} onTokenModeChange={vi.fn()} onSelectedGithubTokenChange={vi.fn()}

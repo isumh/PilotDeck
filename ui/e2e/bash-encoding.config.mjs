@@ -8,7 +8,7 @@ export default defineConfig({
   outputDir: '../../artifacts/bash-encoding/playwright',
   workers: 1,
   use: {
-    channel: process.env.PILOTDECK_TEST_BROWSER_CHANNEL || undefined,
+    channel: process.env.EASTYUNDESK_TEST_BROWSER_CHANNEL || undefined,
     baseURL: 'http://127.0.0.1:5273',
     screenshot: 'only-on-failure',
   },

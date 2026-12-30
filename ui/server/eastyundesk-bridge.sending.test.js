@@ -3,13 +3,13 @@ const mock = await vi.hoisted(async () => {
     const { mkdtempSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
     const { join } = await import('node:path');
-    const previousHome = process.env.PILOT_HOME;
-    const home = mkdtempSync(join(tmpdir(), 'pilotdeck-sending-'));
-    process.env.PILOT_HOME = home;
+    const previousHome = process.env.EASTYUN_HOME;
+    const home = mkdtempSync(join(tmpdir(), 'eastyundesk-sending-'));
+    process.env.EASTYUN_HOME = home;
     return { gateway: null, home, previousHome };
 });
 vi.mock('./services/gatewayConnectionCache.js', () => ({ createGatewayConnectionCache: () => ({ get: async () => mock.gateway, invalidate: () => {} }) }));
-import { abortViaGateway, enqueueInputViaGateway, gatewayEventToFrames, getInputQueueStateViaGateway, serializeQueuedInputForStorage, runChatViaGateway, createAlwaysOnTurnEventForwarder, grantSessionPermissionViaGateway, steerQueuedInputViaGateway } from './pilotdeck-bridge.js';
+import { abortViaGateway, enqueueInputViaGateway, gatewayEventToFrames, getInputQueueStateViaGateway, serializeQueuedInputForStorage, runChatViaGateway, createAlwaysOnTurnEventForwarder, grantSessionPermissionViaGateway, steerQueuedInputViaGateway } from './eastyundesk-bridge.js';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,7 +35,7 @@ it('does not submit a stopped turn when preflight finishes later', async () => {
     mock.gateway = { abortTurn: vi.fn(), submitTurn: vi.fn() };
     const writer = { send() {} };
     const submission = runChatViaGateway('send', { sessionId: sid, projectPath: '/tmp/fixture', runId: 'early' },
-        writer, 'pilotdeck', { getGateway: () => ready.promise });
+        writer, 'eastyundesk', { getGateway: () => ready.promise });
     const result = await abortViaGateway(sid, 'early', writer);
     ready.resolve(mock.gateway);
     await submission;
@@ -72,8 +72,8 @@ it('drops legacy attribution during delayed queue dispatch', async () => {
     await vi.waitFor(() => expect(calls).toEqual([undefined]));
 });
 afterAll(async () => {
-    if (mock.previousHome === undefined) delete process.env.PILOT_HOME;
-    else process.env.PILOT_HOME = mock.previousHome;
+    if (mock.previousHome === undefined) delete process.env.EASTYUN_HOME;
+    else process.env.EASTYUN_HOME = mock.previousHome;
     await rm(mock.home, { recursive: true, force: true });
 });
 it('shows idle input as sending, preserves concurrent input order, and removes each send only on acceptance', async () => {
@@ -146,7 +146,7 @@ it.each([false, true])('acknowledges a retry after execution without dispatching
     let enqueue = enqueueInputViaGateway;
     if (restart) {
         vi.resetModules();
-        enqueue = (await import('./pilotdeck-bridge.js')).enqueueInputViaGateway;
+        enqueue = (await import('./eastyundesk-bridge.js')).enqueueInputViaGateway;
     }
     const retry = await enqueue(sid, first, writer);
     expect(retry).toMatchObject({ok: true, state: {items: []}});
@@ -159,7 +159,7 @@ it.each([false, true])('acknowledges a retry after execution without dispatching
 it('uses the resulting plan from Gateway, excluding cancelled steps and private todo text', () => {
     const activity = createSessionActivityRegistry();
     const forward = event => {
-        const [frame] = gatewayEventToFrames({ ...event, runId: 'run' }, 'session', 'pilotdeck');
+        const [frame] = gatewayEventToFrames({ ...event, runId: 'run' }, 'session', 'eastyundesk');
         return activity.receive('owner', frame);
     };
     forward({ type: 'turn_started' });
@@ -190,7 +190,7 @@ it.each([true, false])('routes background chat results without taking over the f
         },
     };
     const result = await runChatViaGateway('Background test', { projectPath: '/tmp/sending-project', runId },
-        writer, 'pilotdeck', { getGateway: async () => {
+        writer, 'eastyundesk', { getGateway: async () => {
             if (!accepted) throw new Error('Gateway unavailable');
             return gateway;
         } });
@@ -205,7 +205,7 @@ it.each([true, false])('routes background chat results without taking over the f
 it('assigns a real ID before startup failure without acknowledging the input', async () => {
     const frames = [];
     const result = await runChatViaGateway('fixture', { projectPath: '/tmp/sending-project', runId: 'failed-start' },
-        { send: frame => frames.push(frame) }, 'pilotdeck', {
+        { send: frame => frames.push(frame) }, 'eastyundesk', {
             getGateway: async () => { throw new Error('Gateway unavailable'); },
         });
     expect(frames.find(frame => frame.kind === 'session_created')?.newSessionId).toBe(result.sessionKey);
@@ -223,7 +223,7 @@ it('announces a first conversation while startup is delayed and acknowledges onl
         },
     };
     const turn = runChatViaGateway('First message', { projectPath: '/tmp/sending-project', runId: 'delayed-start' },
-        { send: frame => frames.push(frame) }, 'pilotdeck', { getGateway: () => startup.promise });
+        { send: frame => frames.push(frame) }, 'eastyundesk', { getGateway: () => startup.promise });
     const announcedSession = frames.find(frame => frame.kind === 'session_created')?.newSessionId;
     expect(announcedSession).toMatch(/^web[:-]s_/);
     expect(frames.some(frame => frame.type === 'session-input-accepted')).toBe(false);
@@ -241,11 +241,11 @@ it('ends a General send when workspace preflight fails before input acceptance',
     const gateway = { submitTurn: vi.fn() };
     try {
         const result = await runChatViaGateway('fixture', { projectPath: mock.home, runId: 'workspace-failed-start' },
-            { send: frame => frames.push(frame) }, 'pilotdeck', { getGateway: async () => gateway });
+            { send: frame => frames.push(frame) }, 'eastyundesk', { getGateway: async () => gateway });
         expect(frames.find(frame => frame.kind === 'session_created')?.newSessionId).toBe(result.sessionKey);
         expect(frames.find(frame => frame.kind === 'error')).toMatchObject({
             terminal: true, sessionId: result.sessionKey, runId: 'workspace-failed-start',
-            content: 'General workspace must be separate from PILOT_HOME.',
+            content: 'General workspace must be separate from EASTYUN_HOME.',
         });
         expect(frames.some(frame => frame.type === 'session-input-accepted')).toBe(false);
         expect(gateway.submitTurn).not.toHaveBeenCalled();
@@ -255,15 +255,15 @@ it('ends a General send when workspace preflight fails before input acceptance',
     }
 });
 
-it.each(['general', 'PilotDeck'])('uses the new cwd for existing and new General conversations after migrating %s', async legacyName => {
+it.each(['general', 'EastYunDesk'])('uses the new cwd for existing and new General conversations after migrating %s', async legacyName => {
     const previousRoot = process.env.WORKSPACES_ROOT;
-    const root = await mkdtemp(path.join(os.tmpdir(), 'pilotdeck-general-turn-'));
+    const root = await mkdtemp(path.join(os.tmpdir(), 'eastyundesk-general-turn-'));
     const legacy = path.join(root, legacyName);
-    const current = path.join(root, 'PilotDeckGeneral');
+    const current = path.join(root, 'EastYunDeskGeneral');
     const sessionId = `web:general-migration-${randomUUID()}`;
     const reads = [], frames = [];
     await mkdir(legacy);
-    if (legacyName === 'PilotDeck') await writeFile(path.join(legacy, '.pilotdeck-workspace'), JSON.stringify({ product: 'PilotDeck', version: 1, id: 'old-workspace' }));
+    if (legacyName === 'EastYunDesk') await writeFile(path.join(legacy, '.eastyundesk-workspace'), JSON.stringify({ product: 'EastYunDesk', version: 1, id: 'old-workspace' }));
     await writeFile(path.join(legacy, 'report.md'), 'report from an earlier conversation');
     process.env.WORKSPACES_ROOT = root;
     const gateway = {
@@ -276,12 +276,12 @@ it.each(['general', 'PilotDeck'])('uses the new cwd for existing and new General
     try {
         const result = await runChatViaGateway('Read report.md', {
             projectPath: mock.home, sessionId, workspaceCwd: legacy,
-        }, { send: frame => frames.push(frame) }, 'pilotdeck', { getGateway: async () => gateway });
+        }, { send: frame => frames.push(frame) }, 'eastyundesk', { getGateway: async () => gateway });
         expect(result).toMatchObject({ sessionKey: sessionId, inputAccepted: true, sawTurnCompleted: true });
         expect(reads).toEqual([{ cwd: current, report: 'report from an earlier conversation' }]);
         const newConversation = await runChatViaGateway('Read report.md again', {
             projectPath: mock.home, workspaceCwd: legacy,
-        }, { send: frame => frames.push(frame) }, 'pilotdeck', { getGateway: async () => gateway });
+        }, { send: frame => frames.push(frame) }, 'eastyundesk', { getGateway: async () => gateway });
         expect(newConversation).toMatchObject({ inputAccepted: true, sawTurnCompleted: true });
         expect(reads).toHaveLength(2);
         expect(reads[1]).toEqual({ cwd: current, report: 'report from an earlier conversation' });

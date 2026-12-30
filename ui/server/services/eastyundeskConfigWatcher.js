@@ -3,13 +3,13 @@ import fsPromises from 'fs/promises';
 import path from 'path';
 import {
   configRevision,
-  getPilotDeckConfigPath,
-  readPilotDeckConfigFile,
-  serializePilotDeckConfigResponse,
-} from './pilotdeckConfig.js';
-import { reloadPilotDeckConfig } from './pilotdeckConfigReloader.js';
+  getEastYunDeskConfigPath,
+  readEastYunDeskConfigFile,
+  serializeEastYunDeskConfigResponse,
+} from './eastyundeskConfig.js';
+import { reloadEastYunDeskConfig } from './eastyundeskConfigReloader.js';
 
-// Watches ~/.pilotdeck/pilotdeck.yaml for external edits (vim, Cursor, other IDEs)
+// Watches ~/.eastyundesk/eastyundesk.yaml for external edits (vim, Cursor, other IDEs)
 // and triggers the same reload path the UI uses on save, so *any* edit takes
 // effect live. After the UI atomically commits its own write it calls
 // suppressNextWatchEvent() before fs.watch can dispatch the resulting event,
@@ -46,7 +46,7 @@ async function handleChange(configPath, owner) {
 
   let record;
   try {
-    record = readPilotDeckConfigFile();
+    record = readEastYunDeskConfigFile();
     if (expected && record.exists && configRevision(record.raw) === expected) return;
   } catch (error) {
     if (owner !== generation) return;
@@ -67,13 +67,13 @@ async function handleChange(configPath, owner) {
   if (record.parseError) {
     onEventHandler?.({
       source: 'watcher',
-      ...serializePilotDeckConfigResponse(record),
+      ...serializeEastYunDeskConfigResponse(record),
       timestamp: new Date().toISOString(),
     });
     return;
   }
 
-  const response = serializePilotDeckConfigResponse(record);
+  const response = serializeEastYunDeskConfigResponse(record);
 
   if (!response.validation.valid) {
     onEventHandler?.({
@@ -86,7 +86,7 @@ async function handleChange(configPath, owner) {
 
   let reloadResult = null;
   try {
-    reloadResult = await reloadPilotDeckConfig(record.config);
+    reloadResult = await reloadEastYunDeskConfig(record.config);
   } catch (error) {
     if (owner !== generation) return;
     onEventHandler?.({
@@ -101,7 +101,7 @@ async function handleChange(configPath, owner) {
   if (owner !== generation) return;
   onEventHandler?.({
     source: 'watcher',
-    ...serializePilotDeckConfigResponse(record, reloadResult),
+    ...serializeEastYunDeskConfigResponse(record, reloadResult),
     timestamp: new Date().toISOString(),
   });
 }
@@ -142,11 +142,11 @@ function scheduleChange(configPath, owner) {
     debounceTimer = null;
     void installWatchers(configPath, owner)
       .catch((error) => {
-        console.warn('[pilotdeck-config-watcher] failed to refresh watcher:', error?.message || error);
+        console.warn('[eastyundesk-config-watcher] failed to refresh watcher:', error?.message || error);
       })
       .then(() => { if (owner === generation) return handleChange(configPath, owner); })
       .catch((error) => {
-        console.warn('[pilotdeck-config-watcher] failed to process change:', error?.message || error);
+        console.warn('[eastyundesk-config-watcher] failed to process change:', error?.message || error);
       });
   }, 250);
 }
@@ -166,7 +166,7 @@ async function installWatchers(configPath, owner) {
         scheduleChange(configPath, owner);
       });
       activeWatcher.on('error', (error) => {
-        console.warn('[pilotdeck-config-watcher] watch error:', error?.message || error);
+        console.warn('[eastyundesk-config-watcher] watch error:', error?.message || error);
       });
       nextWatchers.push(activeWatcher);
     }
@@ -177,20 +177,20 @@ async function installWatchers(configPath, owner) {
 
   closeWatchers();
   watchers = nextWatchers;
-  console.log(`[pilotdeck-config-watcher] watching ${paths.join(', ')}`);
+  console.log(`[eastyundesk-config-watcher] watching ${paths.join(', ')}`);
 }
 
-export async function startPilotDeckConfigWatcher({ onEvent } = {}) {
-  stopPilotDeckConfigWatcher();
+export async function startEastYunDeskConfigWatcher({ onEvent } = {}) {
+  stopEastYunDeskConfigWatcher();
   const owner = generation;
   onEventHandler = typeof onEvent === 'function' ? onEvent : null;
 
-  const configPath = getPilotDeckConfigPath();
+  const configPath = getEastYunDeskConfigPath();
   const configDir = path.dirname(configPath);
   try {
     await fsPromises.mkdir(configDir, { recursive: true });
   } catch (error) {
-    console.warn('[pilotdeck-config-watcher] failed to ensure config dir:', error?.message || error);
+    console.warn('[eastyundesk-config-watcher] failed to ensure config dir:', error?.message || error);
     return;
   }
 
@@ -208,11 +208,11 @@ export async function startPilotDeckConfigWatcher({ onEvent } = {}) {
   try {
     await installWatchers(configPath, owner);
   } catch (error) {
-    console.warn('[pilotdeck-config-watcher] failed to start:', error?.message || error);
+    console.warn('[eastyundesk-config-watcher] failed to start:', error?.message || error);
   }
 }
 
-export function stopPilotDeckConfigWatcher() {
+export function stopEastYunDeskConfigWatcher() {
   generation++;
   committedRevision = null;
   onEventHandler = null;

@@ -5,7 +5,7 @@ import { dirname, join, resolve } from "node:path";
 
 function canCreateSymlinks(): boolean {
   if (process.platform !== "win32") return true;
-  const root = mkdtempSync(join(tmpdir(), "pilotdeck-link-probe-"));
+  const root = mkdtempSync(join(tmpdir(), "eastyundesk-link-probe-"));
   try {
     symlinkSync("target", join(root, "alias"), "file");
     return true;

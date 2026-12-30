@@ -61,7 +61,7 @@ export async function runWorkspaceFileOperation(root: string, pilotHome: string,
       controller.signal.throwIfAborted();
       await store.resolveFile(name);
       if (remote) {
-        if (name.split("/").some(segment => [".git", ".pilotdeck"].includes(segment))) throw new CheckpointError("INVALID_PATH", "Protected project path.");
+        if (name.split("/").some(segment => [".git", ".eastyundesk"].includes(segment))) throw new CheckpointError("INVALID_PATH", "Protected project path.");
         if (fileMutation) await history.trackEdit(target, turnId);
         if (input.operation === "save") {
           if (typeof input.content !== "string") throw new CheckpointError("INVALID_CONTENT", "File content is required.");
@@ -115,7 +115,7 @@ export async function runWorkspaceFileOperation(root: string, pilotHome: string,
         if (!(await fs.lstat(source)).isFile()) throw new CheckpointError("INVALID_PATH", "Invalid staged upload.");
         await fs.mkdir(path.dirname(target), { recursive: true });
         // A temporary sibling keeps publication atomic even across filesystems.
-        const temporary = path.join(path.dirname(target), `.pilotdeck-restore-${randomUUID()}`);
+        const temporary = path.join(path.dirname(target), `.eastyundesk-restore-${randomUUID()}`);
         try { await fs.copyFile(source, temporary, constants.COPYFILE_EXCL); controller.signal.throwIfAborted(); await fs.link(temporary, target); }
         finally { await fs.unlink(temporary).catch(() => {}); }
       }

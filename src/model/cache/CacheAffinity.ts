@@ -40,7 +40,7 @@ export type CacheAffinityContext = {
   keyFor(target: string): Promise<string | undefined>;
 };
 
-export const defaultAffinityHeader = "X-PilotDeck-Cache-Key";
+export const defaultAffinityHeader = "X-EastYunDesk-Cache-Key";
 
 // Limit custom names to routing extensions. Reject credentials, forwarding
 // controls and headers that affect HTTP framing or provider authentication.

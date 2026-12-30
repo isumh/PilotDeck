@@ -4,7 +4,7 @@ import type {
 } from "./canonical.js";
 
 export const COMPUTER_USE_DIRECTORY = "computer_use";
-export const COMPUTER_USE_PREFIX = "mcp__pilotdeck-computer-use__";
+export const COMPUTER_USE_PREFIX = "mcp__eastyundesk-computer-use__";
 export type ToolLoading = "incremental" | "additional_tools" | "tool_search" | "tool_addition" | "tool_reference";
 
 // A config reload creates new provider objects, allowing renegotiation.

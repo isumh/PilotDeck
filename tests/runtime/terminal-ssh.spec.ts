@@ -8,10 +8,10 @@ import { createTerminalTool } from "../../src/tool/builtin/terminal.js";
 import { createDefaultPermissionContext } from "../../src/permission/index.js";
 
 // Explicit opt-in only: uses the caller's SSH authentication for this host.
-const host = process.env.PILOTDECK_TEST_SSH_HOST;
+const host = process.env.EASTYUNDESK_TEST_SSH_HOST;
 test("SSH retains the same remote shell across tool calls and never falls back locally", { skip: !host, timeout: 30_000 }, async t => {
   assert.match(host!, /^[a-zA-Z0-9_][a-zA-Z0-9_.@:-]*$/);
-  const cwd = await mkdtemp(join(tmpdir(), "pilotdeck-ssh-"));
+  const cwd = await mkdtemp(join(tmpdir(), "eastyundesk-ssh-"));
   const runtime = new PersistentTerminalRuntime();
   t.after(async () => { runtime.dispose(); await rm(cwd, { recursive: true, force: true }); });
   const tool = createTerminalTool(runtime);
@@ -34,10 +34,10 @@ test("SSH retains the same remote shell across tool calls and never falls back l
   };
   const opened = await call({ command: `ssh -o BatchMode=yes -o ConnectTimeout=10 ${host}`, wait_ms: 100 });
   assert.equal(opened.status, "running");
-  const ready = await until(await call({ is_input: true, command: "stty -echo; export PILOTDECK_SYNTHETIC_STATE=persisted; cd /tmp; printf '\\nPD_READY:%s\\n' \"$$\"\n" }), (_, output) => /PD_READY:\d+/.test(output));
+  const ready = await until(await call({ is_input: true, command: "stty -echo; export EASTYUNDESK_SYNTHETIC_STATE=persisted; cd /tmp; printf '\\nPD_READY:%s\\n' \"$$\"\n" }), (_, output) => /PD_READY:\d+/.test(output));
   const remotePid = /PD_READY:(\d+)/.exec(ready.output)![1];
   context.turnId = "second";
-  const state = await until(await call({ is_input: true, command: "printf '\\nPD_STATE:%s|%s|%s\\n' \"$PILOTDECK_SYNTHETIC_STATE\" \"$PWD\" \"$$\"\n" }), (_, output) => output.includes(`PD_STATE:persisted|/tmp|${remotePid}`));
+  const state = await until(await call({ is_input: true, command: "printf '\\nPD_STATE:%s|%s|%s\\n' \"$EASTYUNDESK_SYNTHETIC_STATE\" \"$PWD\" \"$$\"\n" }), (_, output) => output.includes(`PD_STATE:persisted|/tmp|${remotePid}`));
   assert.equal(state.result.terminal_id, opened.terminal_id);
   assert.equal(state.result.exitCode, null);
   const delayed = await call({ is_input: true, command: "sleep 0.3; printf '\\nPD_ASYNC:%s\\n' done\n", wait_ms: 10 });

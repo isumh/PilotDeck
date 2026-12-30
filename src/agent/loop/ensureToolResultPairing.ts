@@ -1,5 +1,5 @@
 import type { CanonicalToolCall } from "../../model/index.js";
-import type { PilotDeckToolErrorResult, PilotDeckToolResult } from "../../tool/index.js";
+import type { EastYunDeskToolErrorResult, EastYunDeskToolResult } from "../../tool/index.js";
 import { buildToolErrorRecovery } from "../../tool/execution/errorRecovery.js";
 
 export type MissingToolResultRecoveryContext = {
@@ -9,12 +9,12 @@ export type MissingToolResultRecoveryContext = {
 
 export function ensureToolResultPairing(
   calls: CanonicalToolCall[],
-  results: PilotDeckToolResult[],
+  results: EastYunDeskToolResult[],
   now: () => Date = () => new Date(),
   message = "Tool execution did not produce a result.",
   recoveryContext?: MissingToolResultRecoveryContext,
-): PilotDeckToolResult[] {
-  const resultsByCallId = new Map<string, PilotDeckToolResult[]>();
+): EastYunDeskToolResult[] {
+  const resultsByCallId = new Map<string, EastYunDeskToolResult[]>();
   for (const result of results) {
     const queue = resultsByCallId.get(result.toolCallId);
     if (queue) {
@@ -24,7 +24,7 @@ export function ensureToolResultPairing(
     }
   }
 
-  const paired: PilotDeckToolResult[] = [];
+  const paired: EastYunDeskToolResult[] = [];
 
   for (const call of calls) {
     paired.push(
@@ -42,7 +42,7 @@ export function createMissingToolResult(
   message = "Tool execution did not produce a result.",
   recoveryContext?: MissingToolResultRecoveryContext,
   code: "tool_execution_failed" | "tool_aborted" = "tool_execution_failed",
-): PilotDeckToolErrorResult {
+): EastYunDeskToolErrorResult {
   const timestamp = now().toISOString();
   const recovery = buildToolErrorRecovery({
     code,

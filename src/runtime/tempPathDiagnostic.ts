@@ -22,7 +22,7 @@ export async function diagnoseTempPathFailure(
   },
 ): Promise<TempPathDiagnostic | undefined> {
   if ((options.platform ?? process.platform) !== "win32") return undefined;
-  const workDir = options.env?.PILOTDECK_WORK_DIR;
+  const workDir = options.env?.EASTYUNDESK_WORK_DIR;
   if (!workDir || !win32.isAbsolute(workDir)) return undefined;
   // pathlib formats a root-relative Windows path as '\\tmp\\file' in a traceback.
   const failedPath = /FileNotFoundError:[^\r\n]*['"](\/tmp(?:\/[^'"\r\n]*)?)['"]/u.exec(

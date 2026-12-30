@@ -24,7 +24,7 @@ beforeEach(() => {
   post.mockImplementation(() => response({ project: { name: 'registered', location: { kind: 'ssh', rootPath: '/srv/project' } } }));
   createWorkspace.mockImplementation(() => response({ project: { name: 'local' } }));
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); delete window.pilotdeckDesktop; delete window.refreshProjects; });
+afterEach(() => { cleanup(); vi.clearAllMocks(); delete window.eastyundeskDesktop; delete window.refreshProjects; });
 describe('project location selection', () => {
   it('keeps local project creation available when the host response is malformed', async () => {
     get.mockImplementation(() => response({}));
@@ -52,7 +52,7 @@ describe('project location selection', () => {
   });
   it('selects only a private key path; cancel preserves it and clear returns to default SSH authentication', async () => {
     const pick = vi.fn().mockResolvedValueOnce('/home/test/.ssh/id_ed25519').mockResolvedValueOnce(null);
-    window.pilotdeckDesktop = { pickSshIdentity: pick } as any;
+    window.eastyundeskDesktop = { pickSshIdentity: pick } as any;
     put.mockImplementation((_url, value) => response({ ...value, id: 'server' }));
     render(<CreateWorkspaceModal onClose={vi.fn()} />); await manage(); fireEvent.click(screen.getByRole('menuitem', { name: '编辑' }));
     fireEvent.click(screen.getByRole('button', { name: '选择文件…' }));
@@ -86,7 +86,7 @@ describe('project location selection', () => {
   });
   it('keeps a newly connected server when the initial host list arrives late', async () => {
     const pickFolder = vi.fn();
-    window.pilotdeckDesktop = { pickFolder } as never;
+    window.eastyundeskDesktop = { pickFolder } as never;
     let finishLoading!: (value: unknown) => void;
     get.mockImplementation(() => new Promise(resolve => { finishLoading = resolve; }));
     post.mockImplementation((url: string) => response(url === '/remote/connections'
@@ -106,7 +106,7 @@ describe('project location selection', () => {
   it('tracks automatic names, preserves edits and keeps the selection on native cancellation', async () => {
     const pickFolder = vi.fn().mockResolvedValueOnce('C:\\work\\项目 A').mockResolvedValueOnce(null)
       .mockResolvedValueOnce('D:\\work\\B').mockResolvedValueOnce('D:\\work\\C');
-    window.pilotdeckDesktop = { pickFolder } as never;
+    window.eastyundeskDesktop = { pickFolder } as never;
     render(<CreateWorkspaceModal onClose={vi.fn()} />);
     const name = screen.getByLabelText('项目名称') as HTMLInputElement;
     expect(screen.getByText('在 此电脑 上添加文件夹')).toBeTruthy();
@@ -136,7 +136,7 @@ describe('project location selection', () => {
       (document.activeElement as HTMLElement).blur();
       return new Promise<string | null>(resolve => { finish = resolve; });
     });
-    window.pilotdeckDesktop = { pickFolder } as never;
+    window.eastyundeskDesktop = { pickFolder } as never;
     render(<CreateWorkspaceModal onClose={vi.fn()} />);
     for (const result of ['/work/demo', null]) {
       const trigger = screen.getByRole('button', { name: result ? '添加文件夹' : '更换文件夹' });
@@ -149,7 +149,7 @@ describe('project location selection', () => {
   });
   it('never sends SSH paths to the native picker, even when changing a selected folder', async () => {
     const pickFolder = vi.fn();
-    window.pilotdeckDesktop = { pickFolder } as never;
+    window.eastyundeskDesktop = { pickFolder } as never;
     render(<CreateWorkspaceModal onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '选择项目位置' }));
     fireEvent.click(await screen.findByRole('menuitemradio', { name: /Test Linux/ }));
@@ -160,7 +160,7 @@ describe('project location selection', () => {
     expect(pickFolder).not.toHaveBeenCalled();
   });
   it('opens the local browser on native failure and accepts its selection', async () => {
-    window.pilotdeckDesktop = { pickFolder: vi.fn().mockRejectedValue(new Error('Unavailable')) } as never;
+    window.eastyundeskDesktop = { pickFolder: vi.fn().mockRejectedValue(new Error('Unavailable')) } as never;
     render(<CreateWorkspaceModal onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: '添加文件夹' }));
     fireEvent.click(await screen.findByText('Use fixture folder'));

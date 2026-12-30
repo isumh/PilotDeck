@@ -20,9 +20,9 @@ import { runWorkspaceFileOperation } from '../../src/session/checkpoints/workspa
 import { runRepositoryOperation } from '../../src/session/checkpoints/repositoryOperation.js';
 import { remoteGit, remoteFileFingerprint } from '../../src/runtime/workspace/remoteGit.js';
 import { RemoteInstructionDiscovery } from '../../src/runtime/workspace/RemoteInstructionDiscovery.js';
-import type { PilotDeckToolRuntimeContext } from '../../src/tool/protocol/types.js';
+import type { EastYunDeskToolRuntimeContext } from '../../src/tool/protocol/types.js';
 
-const binary = process.env.PILOTDECK_TEST_WORKER_BINARY ?? resolve('packages/remote-worker/target/release/pilotdeck-worker');
+const binary = process.env.EASTYUNDESK_TEST_WORKER_BINARY ?? resolve('packages/remote-worker/target/release/pilotdeck-worker');
 
 const options = { skip: !existsSync(binary), timeout: 30_000 };
 
@@ -81,7 +81,7 @@ async function fixture(t: TestContext) {
   const dispose = bindRemoteTools(registry, workspace, projectKey);
   release = () => { dispose(); connection.dispose(); };
   const history = new WorkspaceCheckpoints(projectKey, home), store = await getCheckpointStore(projectKey, home);
-  const context: PilotDeckToolRuntimeContext = { cwd: root, projectKey, sessionId: 'session', turnId: 'turn', fileHistory: history,
+  const context: EastYunDeskToolRuntimeContext = { cwd: root, projectKey, sessionId: 'session', turnId: 'turn', fileHistory: history,
     permissionMode: 'bypassPermissions', permissionContext: { cwd: root, mode: 'bypassPermissions', additionalWorkingDirectories: [], canPrompt: false, bypassAvailable: true, rules: { allow: [], deny: [], ask: [] } } };
   const invoke = (name: string, input: unknown) => registry.get(name)!.execute(input, context);
   return { root, home, workspace, projectKey, connection, call, registry, history, store, context, invoke, dispose };
@@ -146,11 +146,11 @@ test('remote project instructions refresh and enforce size and entry limits', op
   const empty = await workspace.call('fs.instructions');
   assert.deepEqual(empty.entries, []);
   assert.deepEqual(await workspace.call('fs.instructions', { known: empty.version }), { version: empty.version });
-  const rules = join(root, '.pilotdeck', 'rules');
+  const rules = join(root, '.eastyundesk', 'rules');
   await mkdir(rules, { recursive: true });
-  await writeFile(join(root, 'PILOTDECK.md'), 'Synthetic remote instruction');
-  await writeFile(join(root, '.pilotdeck', 'PILOTDECK.md'), 'nested');
-  await writeFile(join(root, 'PILOTDECK.local.md'), 'last');
+  await writeFile(join(root, 'EASTYUNDESK.md'), 'Synthetic remote instruction');
+  await writeFile(join(root, '.eastyundesk', 'EASTYUNDESK.md'), 'nested');
+  await writeFile(join(root, 'EASTYUNDESK.local.md'), 'last');
   await writeFile(join(rules, 'b.md'), 'second');
   await writeFile(join(rules, 'a.md'), 'first');
   const populated = await workspace.call('fs.instructions', { known: empty.version });
@@ -168,8 +168,8 @@ test('remote project instructions refresh and enforce size and entry limits', op
   const capped = await workspace.call('fs.instructions');
   assert.equal(capped.entries.length, 103);
   assert.equal(capped.entries.at(-1).content, 'last');
-  await rm(join(root, '.pilotdeck'), { recursive: true });
-  await rm(join(root, 'PILOTDECK.local.md'));
+  await rm(join(root, '.eastyundesk'), { recursive: true });
+  await rm(join(root, 'EASTYUNDESK.local.md'));
   assert.equal((await workspace.call('fs.instructions', { known: changedRules.version })).entries.length, 1);
   assert.ok((await new RemoteInstructionDiscovery(projectKey, home, workspace).discover()).some(layer => layer.content.includes('Synthetic remote instruction')));
 });

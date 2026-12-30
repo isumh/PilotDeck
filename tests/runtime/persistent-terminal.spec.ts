@@ -9,7 +9,7 @@ import { TerminalTextStream } from "../../src/runtime/terminal/TerminalTextStrea
 import { PersistentTerminalRuntime, type PersistentTerminalOptions, type TerminalOutput } from "../../src/runtime/terminal/PersistentTerminalRuntime.js";
 
 async function fixture(t: TestContext, options?: PersistentTerminalOptions) {
-  const cwd = await mkdtemp(join(tmpdir(), "pilotdeck-terminal-"));
+  const cwd = await mkdtemp(join(tmpdir(), "eastyundesk-terminal-"));
   const runtime = new PersistentTerminalRuntime(options);
   t.after(() => { runtime.dispose(); return rm(cwd, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }); });
   const context = { sessionId: "owner", cwd };
@@ -84,10 +84,10 @@ test("local shell directory and environment persist, while terminals stay isolat
   const f = await fixture(t);
   const first = await f.runtime.execute({ command: "/bin/bash --noprofile --norc -i" }, f.context);
   const send = (command: string) => f.runtime.execute({ terminal_id: first.terminal_id, is_input: true, command }, f.context);
-  await send("export PILOTDECK_SYNTHETIC_STATE=retained; cd /; printf 'SET_%s\\n' done\n");
-  const state = await f.until(await send("printf 'STATE=%s:%s\\n' \"$PILOTDECK_SYNTHETIC_STATE\" \"$PWD\"\n"), (_, out) => out.includes("STATE=retained:/"));
+  await send("export EASTYUNDESK_SYNTHETIC_STATE=retained; cd /; printf 'SET_%s\\n' done\n");
+  const state = await f.until(await send("printf 'STATE=%s:%s\\n' \"$EASTYUNDESK_SYNTHETIC_STATE\" \"$PWD\"\n"), (_, out) => out.includes("STATE=retained:/"));
   assert.match(state.output, /STATE=retained:\//);
-  const separate = await f.runtime.execute({ command: "printf 'SEPARATE=%s' \"${PILOTDECK_SYNTHETIC_STATE-unset}\"" }, f.context);
+  const separate = await f.runtime.execute({ command: "printf 'SEPARATE=%s' \"${EASTYUNDESK_SYNTHETIC_STATE-unset}\"" }, f.context);
   assert.match((await f.until(separate, r => r.status === "exited")).output, /SEPARATE=unset/);
   await f.until(await send("exit\n"), r => r.status === "exited");
 });

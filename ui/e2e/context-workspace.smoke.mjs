@@ -1,4 +1,4 @@
-// Run a production preview with PILOTDECK_TEST_URL, or use Vite on port 5187.
+// Run a production preview with EASTYUNDESK_TEST_URL, or use Vite on port 5187.
 // This uses synthetic API responses and never contacts a model or user profile.
 import { chromium, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
@@ -6,10 +6,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const baseUrl = process.env.PILOTDECK_TEST_URL || 'http://127.0.0.1:5187';
+const baseUrl = process.env.EASTYUNDESK_TEST_URL || 'http://127.0.0.1:5187';
 const artifacts = path.join(root, 'artifacts/context-workspace');
 await fs.mkdir(artifacts, { recursive: true });
-const browser = await chromium.launch({ channel: process.env.PILOTDECK_TEST_BROWSER_CHANNEL || 'chrome', headless: true });
+const browser = await chromium.launch({ channel: process.env.EASTYUNDESK_TEST_BROWSER_CHANNEL || 'chrome', headless: true });
 const results = [];
 try {
   for (const [language, theme, width] of [['en', 'light', 1280], ['zh-CN', 'dark', 1280], ['en', 'dark', 360], ['zh-CN', 'light', 360]]) {

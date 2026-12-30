@@ -56,7 +56,7 @@ export function inspectApp(root, paths = nativeCandidates(root), run = runTool) 
       catch (error) { throw new Error(path + ': ' + error.message); }
     }
   }
-  for (const required of [join('Contents', 'MacOS', 'PilotDeck'), join('Contents', 'Resources', 'node', 'bin', 'node')]) {
+  for (const required of [join('Contents', 'MacOS', 'EastYunDesk'), join('Contents', 'Resources', 'node', 'bin', 'node')]) {
     if (!versions.has(required)) throw new Error('Missing arm64 deployment metadata: ' + required);
   }
   return versions;

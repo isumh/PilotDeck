@@ -17,7 +17,7 @@ export default function DesktopCompanion({ indicators, scope, projects, names }:
   const { isConnected, sendMessage, ws } = useWebSocket();
   const { modelSelection, isModelSelectionReady } = useChatModelSelection();
   const { permissionMode, isPermissionModeReady } = useChatPermissionMode();
-  const desktop = window.pilotdeckDesktop!;
+  const desktop = window.eastyundeskDesktop!;
   const { progressStore, markResultsRead } = indicators;
   const progress = useSyncExternalStore(progressStore.subscribe, progressStore.getSnapshot);
   const serverScope = progressStore.legacyScope();

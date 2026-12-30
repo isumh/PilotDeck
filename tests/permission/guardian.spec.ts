@@ -376,13 +376,13 @@ test("output authorization can only narrow a verdict and never replays the shell
 
 test("a path can be reviewed without granting access to its contents", async t => {
   const { scope, cwd } = await workspace(t);
-  await writeFile(join(cwd, "pilotdeck.yaml"), "private: data");
-  scope.request.input = { command: "cat pilotdeck.yaml" };
+  await writeFile(join(cwd, "eastyundesk.yaml"), "private: data");
+  scope.request.input = { command: "cat eastyundesk.yaml" };
   const { paths } = inspectionTargets(scope.request);
-  assert.equal(await inspect(scope.request, { id: "1", name: "read_file", input: { path: "pilotdeck.yaml" } },
+  assert.equal(await inspect(scope.request, { id: "1", name: "read_file", input: { path: "eastyundesk.yaml" } },
     paths, new AbortController().signal), undefined);
   const decision = await reviewer(async req => {
-    assert.match(JSON.stringify(req.messages), /pilotdeck\.yaml/);
+    assert.match(JSON.stringify(req.messages), /eastyundesk\.yaml/);
     return reply(deny);
   })(scope);
   assert.equal(decision.reason, "denied");

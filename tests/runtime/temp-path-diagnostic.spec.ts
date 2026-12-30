@@ -6,7 +6,7 @@ const failure = "Traceback (most recent call last):\nFileNotFoundError: [Errno 2
 const options = {
   platform: "win32",
   cwd: "D:\\project with spaces",
-  env: { PILOTDECK_WORK_DIR: "D:\\project with spaces\\.pilotdeck\\work\\session" },
+  env: { EASTYUNDESK_WORK_DIR: "D:\\project with spaces\\.eastyundesk\\work\\session" },
 };
 
 test("Windows literal /tmp failures include native source and shared destination paths", async () => {
@@ -17,7 +17,7 @@ test("Windows literal /tmp failures include native source and shared destination
   assert.equal(result?.code, "windows_tmp_path_mismatch");
   assert.equal(result?.failedPath, "/tmp/agents.json");
   assert.equal(result?.gitBashPath, "C:\\Program Files\\Git\\tmp\\agents.json");
-  assert.equal(result?.suggestedSharedPath, `${options.env.PILOTDECK_WORK_DIR}\\agents.json`);
+  assert.equal(result?.suggestedSharedPath, `${options.env.EASTYUNDESK_WORK_DIR}\\agents.json`);
   assert.match(result!.message, /No command was rewritten or retried/);
 });
 

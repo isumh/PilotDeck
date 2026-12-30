@@ -10,7 +10,7 @@ import {
   type ChannelRuntimeStatusReporter,
 } from "../adapters/channel/protocol/ChannelRuntimeStatus.js";
 
-export type StartPilotDeckServerOptions = {
+export type StartEastYunDeskServerOptions = {
   gateway: Gateway;
   port?: number;
   host?: string;
@@ -24,13 +24,13 @@ export type StartPilotDeckServerOptions = {
    */
   channels?: ChannelAdapter[];
   /**
-   * Loaded pilotdeck.yaml config — passed into channel.start() so adapters can
+   * Loaded eastyundesk.yaml config — passed into channel.start() so adapters can
    * read their own section (e.g. `adapters.feishu.appId/appSecret`).
    */
   config?: PilotConfig;
 };
 
-export type PilotDeckServer = GatewayServer & {
+export type EastYunDeskServer = GatewayServer & {
   /**
    * Hot-start a channel adapter after server startup.
    * Stops any previously running instance of the same channelKey first.
@@ -55,7 +55,7 @@ export function bindWeixinLogin(
   });
 }
 
-export async function startPilotDeckServer(options: StartPilotDeckServerOptions): Promise<PilotDeckServer> {
+export async function startEastYunDeskServer(options: StartEastYunDeskServerOptions): Promise<EastYunDeskServer> {
   const consoleLogger = {
     info: (msg: string) => console.log(msg),
     warn: (msg: string) => console.warn(msg),

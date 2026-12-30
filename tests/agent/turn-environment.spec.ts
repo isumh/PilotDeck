@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 
 import { buildTurnEnvironment } from "../../src/agent/loop/AgentLoop.js";
 
-test("turn environment provides an isolated PilotDeck-owned work directory", () => {
+test("turn environment provides an isolated EastYunDesk-owned work directory", () => {
   const cwd = resolve('/workspace/project');
   const env = buildTurnEnvironment(
     { PATH: "/custom/bin", KEEP_ME: "yes" },
@@ -15,24 +15,24 @@ test("turn environment provides an isolated PilotDeck-owned work directory", () 
 
   assert.equal(env.PATH, "/custom/bin");
   assert.equal(env.KEEP_ME, "yes");
-  assert.equal(env.PILOTDECK_SESSION_ID, "web:s_123/unsafe");
-  assert.equal(env.PILOTDECK_TURN_ID, "turn:456 unsafe");
+  assert.equal(env.EASTYUNDESK_SESSION_ID, "web:s_123/unsafe");
+  assert.equal(env.EASTYUNDESK_TURN_ID, "turn:456 unsafe");
   assert.equal(
-    env.PILOTDECK_WORK_DIR,
-    join(cwd, ".pilotdeck", "work", "web-s_123-unsafe"),
+    env.EASTYUNDESK_WORK_DIR,
+    join(cwd, ".eastyundesk", "work", "web-s_123-unsafe"),
   );
   for (const key of ["TMPDIR", "TMP", "TEMP"]) {
-    assert.equal(env[key], env.PILOTDECK_WORK_DIR);
+    assert.equal(env[key], env.EASTYUNDESK_WORK_DIR);
   }
-  assert.equal(env.PILOTDECK_PROJECT_DIR, cwd);
+  assert.equal(env.EASTYUNDESK_PROJECT_DIR, cwd);
   assert.equal(
-    buildTurnEnvironment({}, cwd, "web:s_123/unsafe", "next-turn").PILOTDECK_WORK_DIR,
-    env.PILOTDECK_WORK_DIR,
+    buildTurnEnvironment({}, cwd, "web:s_123/unsafe", "next-turn").EASTYUNDESK_WORK_DIR,
+    env.EASTYUNDESK_WORK_DIR,
   );
 });
 
 test("turn environment inherits the process environment when no override is configured", () => {
-  const markerName = "PILOTDECK_TURN_ENV_INHERITANCE_TEST";
+  const markerName = "EASTYUNDESK_TURN_ENV_INHERITANCE_TEST";
   const previousMarker = process.env[markerName];
   process.env[markerName] = "inherited";
 
@@ -54,12 +54,12 @@ test("turn environment inherits the process environment when no override is conf
 test("Windows temporary environment removes inherited case aliases without mutating the source", () => {
   const base = Object.freeze({
     Temp: "stale-temp", tmp: "stale-tmp", TmpDir: "stale-tmpdir",
-    pilotdeck_work_dir: "stale-work", Path: "keep-path", KEEP: "yes",
+    eastyundesk_work_dir: "stale-work", Path: "keep-path", KEEP: "yes",
   });
   const env = buildTurnEnvironment(base, resolve("/workspace/project"), "session", "turn", "win32");
-  for (const key of ["TEMP", "TMP", "TMPDIR", "PILOTDECK_WORK_DIR"]) {
+  for (const key of ["TEMP", "TMP", "TMPDIR", "EASTYUNDESK_WORK_DIR"]) {
     assert.deepEqual(Object.keys(env).filter(name => name.toUpperCase() === key), [key]);
-    assert.equal(env[key], env.PILOTDECK_WORK_DIR);
+    assert.equal(env[key], env.EASTYUNDESK_WORK_DIR);
   }
   assert.equal(env.Path, base.Path);
   assert.equal(env.KEEP, base.KEEP);

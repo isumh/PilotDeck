@@ -50,7 +50,7 @@ settings** or choose a routing header supported by the gateway.
 
 Use `metadata.user_id` only with gateways that explicitly route on that field.
 It normally identifies a user. It does not enable Anthropic prompt caching or
-change `cache_control`. PilotDeck preserves existing `metadata.user_id` and
+change `cache_control`. EastYunDesk preserves existing `metadata.user_id` and
 `prompt_cache_key` values. It never adds a second method as a fallback.
 Google has no affinity setting. Switching protocols retains compatible methods
 and disables incompatible selections.
@@ -87,7 +87,7 @@ cacheAffinity:
   models: [small, large]
   methods:
     small: prompt_cache_key
-  header: X-PilotDeck-Cache-Key
+  header: X-EastYunDesk-Cache-Key
 ```
 
 Both lists require nonempty lists of exact model IDs. An explicit `models` list
@@ -96,7 +96,7 @@ allowlist, `disabledModels` covers both the selected ID and the final ID after
 `extraBody.model` overrides. A method set for the final ID takes precedence over
 the selected ID. A method entry alone does not enable a model.
 
-A static `X-PilotDeck-Cache-Key` provider header suppresses the automatic native
+A static `X-EastYunDesk-Cache-Key` provider header suppresses the automatic native
 key. To use a custom header, set `header` once for
 the provider. It defaults to the name shown above. A static provider header
 with the same name conflicts even if its casing differs. Authentication,
@@ -117,7 +117,7 @@ protocol, base URL and model. Retries, tool follow-ups and resumed turns reuse i
 An intact live summary may borrow the existing route. Projected summaries,
 title generation, classifiers and probes receive no automatic key.
 
-Use `NODE_DEBUG=pilotdeck-cache` to inspect key creation, restoration and
+Use `NODE_DEBUG=eastyundesk-cache` to inspect key creation, restoration and
 reuse locally. These events omit keys, paths and prompts. Only reported cache
 reads measure reuse. A stable key cannot guarantee an available replica or
 an identical token prefix.

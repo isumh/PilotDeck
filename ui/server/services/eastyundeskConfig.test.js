@@ -22,23 +22,23 @@ import {
     BUILTIN_PROVIDER_URL,
     allowsMissingApiKey,
     applyConfigToProcessEnv,
-    buildDefaultPilotDeckConfig,
-    ensureDefaultPilotDeckConfigFile,
+    buildDefaultEastYunDeskConfig,
+    ensureDefaultEastYunDeskConfigFile,
     buildMemoryLlmOptions,
     buildMemoryDefaults,
     buildRuntimeEnv,
     configRevision,
-    normalizePilotDeckConfig,
+    normalizeEastYunDeskConfig,
     maskSecrets,
-    readPilotDeckConfigFile,
+    readEastYunDeskConfigFile,
     resolveConfiguredProviderApiKey,
     resolveModel,
     sanitizeProviderCredentials,
-    serializePilotDeckConfigResponse,
-    updatePilotDeckConfig,
-    validatePilotDeckConfig,
-    writePilotDeckConfig,
-} from './pilotdeckConfig.js';
+    serializeEastYunDeskConfigResponse,
+    updateEastYunDeskConfig,
+    validateEastYunDeskConfig,
+    writeEastYunDeskConfig,
+} from './eastyundeskConfig.js';
 
 const tempDirs = [];
 
@@ -46,7 +46,7 @@ it('keeps Web memory defaults aligned with nested Gateway schedule configuration
     const config = { memory: { enabled: true, autoIndexIntervalMinutes: 45,
         schedule: { reasoningMode: 'accuracy_first', autoIndexIntervalMinutes: 1, autoDreamIntervalMinutes: 0 } } };
     const expected = { reasoningMode: 'accuracy_first', autoIndexIntervalMinutes: 1, autoDreamIntervalMinutes: 0 };
-    expect(normalizePilotDeckConfig(config).memory).toMatchObject(expected);
+    expect(normalizeEastYunDeskConfig(config).memory).toMatchObject(expected);
     expect(buildMemoryDefaults(config).defaultIndexingSettings).toEqual(expected);
     // A partial nested schedule replaces legacy flat fields, as in parseMemoryConfig.
     expect(buildMemoryDefaults({ memory: { autoIndexIntervalMinutes: 45, schedule: { reasoningMode: 'accuracy_first' } } }).defaultIndexingSettings)
@@ -79,20 +79,20 @@ it('keeps search template references editable without exposing literal secrets o
 
 afterEach(() => {
     vi.unstubAllEnvs();
-    delete process.env.PILOTDECK_CONFIG_PATH;
+    delete process.env.EASTYUNDESK_CONFIG_PATH;
     for (const dir of tempDirs.splice(0)) {
         rmSync(dir, { recursive: true, force: true });
     }
 });
 
-function useTempConfig(contents, filename = 'pilotdeck.yaml') {
-    const dir = mkdtempSync(join(tmpdir(), 'pilotdeck-config-test-'));
+function useTempConfig(contents, filename = 'eastyundesk.yaml') {
+    const dir = mkdtempSync(join(tmpdir(), 'eastyundesk-config-test-'));
     tempDirs.push(dir);
     const configPath = join(dir, filename);
     if (contents !== null) {
         writeFileSync(configPath, contents, 'utf8');
     }
-    process.env.PILOTDECK_CONFIG_PATH = configPath;
+    process.env.EASTYUNDESK_CONFIG_PATH = configPath;
     return configPath;
 }
 
@@ -100,7 +100,7 @@ describe('first-run background config writes', () => {
     it('creates a config from the built-in defaults for a background preferences update', async () => {
         const configPath = useTempConfig(null);
 
-        const result = await updatePilotDeckConfig((config) => {
+        const result = await updateEastYunDeskConfig((config) => {
             config.alwaysOn = { language: 'zh-CN' };
         }, { paths: [['alwaysOn', 'language']], settleMs: 0 });
 
@@ -118,7 +118,7 @@ describe('first-run background config writes', () => {
     it('does not create an empty model pool through a background preferences update', async () => {
         const configPath = useTempConfig(null);
 
-        await expect(writePilotDeckConfig({
+        await expect(writeEastYunDeskConfig({
             agent: { model: '_placeholder/_placeholder' },
             model: { providers: {} },
         })).rejects.toBeTruthy();
@@ -130,7 +130,7 @@ describe('first-run background config writes', () => {
     it('writes the built-in default provider only when the config file is missing', async () => {
         const configPath = useTempConfig(null);
 
-        const created = await ensureDefaultPilotDeckConfigFile();
+        const created = await ensureDefaultEastYunDeskConfigFile();
 
         expect(created.created).toBe(true);
         expect(created.configPath).toBe(configPath);
@@ -145,7 +145,7 @@ describe('first-run background config writes', () => {
 
         const existingRaw = 'schemaVersion: 1\nagent:\n  model: openai/gpt-4.1-mini\nmodel:\n  providers:\n    openai:\n      protocol: openai\n      url: https://api.openai.com/v1\n      apiKey: keep-me\n      models:\n        gpt-4.1-mini: {}\n';
         writeFileSync(configPath, existingRaw, 'utf8');
-        const kept = await ensureDefaultPilotDeckConfigFile();
+        const kept = await ensureDefaultEastYunDeskConfigFile();
 
         expect(kept.created).toBe(false);
         expect(readFileSync(configPath, 'utf8')).toBe(existingRaw);
@@ -154,7 +154,7 @@ describe('first-run background config writes', () => {
     it('does not create a bootstrap placeholder config', async () => {
         const configPath = useTempConfig(null);
 
-        await expect(writePilotDeckConfig({
+        await expect(writeEastYunDeskConfig({
             agent: { model: '_placeholder/_placeholder' },
             model: { providers: { _placeholder: {
                 protocol: 'openai', url: 'https://example.invalid/v1',
@@ -166,9 +166,9 @@ describe('first-run background config writes', () => {
     });
 });
 
-describe('readPilotDeckConfigFile fallback behavior', () => {
+describe('readEastYunDeskConfigFile fallback behavior', () => {
     it('uses built-in Office preview by default', () => {
-        expect(buildDefaultPilotDeckConfig().webui.officePreview).toEqual({
+        expect(buildDefaultEastYunDeskConfig().webui.officePreview).toEqual({
             service: 'builtin',
             binaryPath: '',
         });
@@ -177,7 +177,7 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
     it('returns defaults when the config file is missing', () => {
         const configPath = useTempConfig(null);
 
-        const record = readPilotDeckConfigFile();
+        const record = readEastYunDeskConfigFile();
 
         expect(record.exists).toBe(false);
         expect(record.configPath).toBe(configPath);
@@ -192,7 +192,7 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
     it('reads and normalizes valid YAML', () => {
         useTempConfig('schemaVersion: 1\nmodel:\n  providers: {}\n');
 
-        const record = readPilotDeckConfigFile();
+        const record = readEastYunDeskConfigFile();
 
         expect(record.exists).toBe(true);
         expect(record.parseError).toBeNull();
@@ -205,7 +205,7 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
         const raw = 'schemaVersion: 1\nmodel:\n  providers: [\n';
         useTempConfig(raw);
 
-        const record = readPilotDeckConfigFile();
+        const record = readEastYunDeskConfigFile();
 
         expect(record.exists).toBe(true);
         expect(record.raw).toBe(raw);
@@ -225,9 +225,9 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
     it('changes the revision for secret-only disk edits while keeping the response masked', () => {
         const configPath = useTempConfig('schemaVersion: 1\nadapters:\n  feishu:\n    appSecret: super-secret-a\n');
 
-        const first = serializePilotDeckConfigResponse(readPilotDeckConfigFile());
+        const first = serializeEastYunDeskConfigResponse(readEastYunDeskConfigFile());
         writeFileSync(configPath, 'schemaVersion: 1\nadapters:\n  feishu:\n    appSecret: super-secret-b\n');
-        const second = serializePilotDeckConfigResponse(readPilotDeckConfigFile());
+        const second = serializeEastYunDeskConfigResponse(readEastYunDeskConfigFile());
 
         expect(first.revision).toMatch(/^[a-f0-9]{64}$/);
         expect(first.raw).toBe(second.raw);
@@ -250,7 +250,7 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
         ].join('\n');
         const configPath = useTempConfig(raw);
 
-        await updatePilotDeckConfig((config) => {
+        await updateEastYunDeskConfig((config) => {
             config.adapters = { ...(config.adapters ?? {}), weixin: { enabled: true } };
         }, { paths: [['adapters']], settleMs: 0 });
 
@@ -258,13 +258,13 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
         expect(saved).toContain('# hand-maintained config');
         expect(saved).toContain('            apiKey: REDACTED');
         expect(saved).toContain('                demo: {}');
-        expect(readPilotDeckConfigFile().parseError).toBeNull();
+        expect(readEastYunDeskConfigFile().parseError).toBeNull();
     });
 
     it('replaces a null YAML parent before setting a targeted child path', async () => {
         const configPath = useTempConfig('schemaVersion: 1\nadapters:\n');
 
-        await updatePilotDeckConfig((config) => {
+        await updateEastYunDeskConfig((config) => {
             config.adapters = { wecom: { enabled: true } };
         }, { paths: [['adapters', 'wecom']], settleMs: 0 });
 
@@ -277,7 +277,7 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
         const raw = 'schemaVersion: 1\nmodel:\n    providers: [\n';
         const configPath = useTempConfig(raw);
 
-        await expect(updatePilotDeckConfig((config) => {
+        await expect(updateEastYunDeskConfig((config) => {
             config.adapters = { weixin: { enabled: true } };
         }, { paths: [['adapters']], settleMs: 0 })).rejects.toMatchObject({
             code: 'INVALID_CONFIG_YAML',
@@ -291,7 +291,7 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
         const completed = 'schemaVersion: 1\ncustomEnv:\n    VALUE: external\n';
         const configPath = useTempConfig(initial);
 
-        const saving = updatePilotDeckConfig((config) => {
+        const saving = updateEastYunDeskConfig((config) => {
             config.adapters = { weixin: { enabled: true } };
         }, { paths: [['adapters']], settleMs: 30, maxAttempts: 3 });
         setTimeout(() => writeFileSync(configPath, 'schemaVersion: 1\ncustomEnv: [\n', 'utf8'), 5);
@@ -308,19 +308,19 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
         const configPath = useTempConfig('schemaVersion: 1\n');
         const dir = dirname(configPath);
 
-        await writePilotDeckConfig({ schemaVersion: 1, customEnv: { UPDATED: 'yes' } });
+        await writeEastYunDeskConfig({ schemaVersion: 1, customEnv: { UPDATED: 'yes' } });
 
-        expect(readPilotDeckConfigFile().config.customEnv.UPDATED).toBe('yes');
+        expect(readEastYunDeskConfigFile().config.customEnv.UPDATED).toBe('yes');
         expect(readdirSync(dir).filter(name => name.endsWith('.tmp'))).toEqual([]);
     });
 
     it('rejects a write when the disk changed after it was read', async () => {
         const configPath = useTempConfig('schemaVersion: 1\ncustomEnv:\n  VALUE: first\n');
-        const loaded = readPilotDeckConfigFile();
+        const loaded = readEastYunDeskConfigFile();
         const externalRaw = 'schemaVersion: 1\ncustomEnv:\n  VALUE: external\n';
         writeFileSync(configPath, externalRaw, 'utf8');
 
-        await expect(writePilotDeckConfig({
+        await expect(writeEastYunDeskConfig({
             schemaVersion: 1,
             customEnv: { VALUE: 'stale' },
         }, {
@@ -333,11 +333,11 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
 
     it('rechecks the revision after the final pre-write callback', async () => {
         const configPath = useTempConfig('schemaVersion: 1\ncustomEnv:\n  VALUE: first\n');
-        const loaded = readPilotDeckConfigFile();
+        const loaded = readEastYunDeskConfigFile();
         const externalRaw = 'schemaVersion: 1\ncustomEnv:\n  VALUE: external\n';
         const onWriteCommitted = vi.fn();
 
-        await expect(writePilotDeckConfig({
+        await expect(writeEastYunDeskConfig({
             schemaVersion: 1,
             customEnv: { VALUE: 'stale' },
         }, {
@@ -351,21 +351,21 @@ describe('readPilotDeckConfigFile fallback behavior', () => {
     });
 
     it.for(['directory', 'file'])('atomically updates a config through a %s link without replacing the link', async (type, context) => {
-        const dir = mkdtempSync(join(tmpdir(), 'pilotdeck-config-symlink-test-'));
+        const dir = mkdtempSync(join(tmpdir(), 'eastyundesk-config-symlink-test-'));
         tempDirs.push(dir);
         const managedDir = join(dir, 'managed');
         mkdirSync(managedDir);
-        const targetPath = join(managedDir, 'pilotdeck.yaml');
-        const link = join(dir, type === 'file' ? 'pilotdeck.yaml' : 'linked');
-        const configPath = type === 'file' ? link : join(link, 'pilotdeck.yaml');
+        const targetPath = join(managedDir, 'eastyundesk.yaml');
+        const link = join(dir, type === 'file' ? 'eastyundesk.yaml' : 'linked');
+        const configPath = type === 'file' ? link : join(link, 'eastyundesk.yaml');
         writeFileSync(targetPath, 'schemaVersion: 1\ncustomEnv:\n  VALUE: first\n', 'utf8');
         if (type === 'file') {
             if (!fileSymlinkOrSkip(context, targetPath, configPath)) return;
         } else symlinkSync(managedDir, link, process.platform === 'win32' ? 'junction' : 'dir');
-        process.env.PILOTDECK_CONFIG_PATH = configPath;
+        process.env.EASTYUNDESK_CONFIG_PATH = configPath;
 
-        const loaded = readPilotDeckConfigFile();
-        await writePilotDeckConfig({
+        const loaded = readEastYunDeskConfigFile();
+        await writeEastYunDeskConfig({
             schemaVersion: 1,
             customEnv: { VALUE: 'updated' },
         }, {
@@ -383,34 +383,34 @@ describe('optional feature defaults', () => {
         useTempConfig('schemaVersion: 1\n');
         const cacheAffinity = { enabled: true, header: 'X-Session-Affinity', models: ['small'] };
         const provider = { protocol: 'openai', url: 'https://example.test/v1', apiKey: 'fixture', models: { small: {} }, cacheAffinity };
-        const config = { ...buildDefaultPilotDeckConfig(), agent: { model: 'local/small' }, model: { providers: { local: provider } } };
-        await writePilotDeckConfig(config);
-        const read = readPilotDeckConfigFile().config;
-        await writePilotDeckConfig({ ...read, cron: { enabled: false } });
-        expect(readPilotDeckConfigFile().config.model.providers.local.cacheAffinity).toEqual(cacheAffinity);
+        const config = { ...buildDefaultEastYunDeskConfig(), agent: { model: 'local/small' }, model: { providers: { local: provider } } };
+        await writeEastYunDeskConfig(config);
+        const read = readEastYunDeskConfigFile().config;
+        await writeEastYunDeskConfig({ ...read, cron: { enabled: false } });
+        expect(readEastYunDeskConfigFile().config.model.providers.local.cacheAffinity).toEqual(cacheAffinity);
         provider.cacheAffinity.header = 'Authorization';
-        expect(validatePilotDeckConfig(config).errors.join(' ')).toContain('cacheAffinity');
+        expect(validateEastYunDeskConfig(config).errors.join(' ')).toContain('cacheAffinity');
     });
 
     it.each(['', 'cron:\n', 'cron: {}\n', 'cron:\n  timezone: Asia/Shanghai\n'])('enables cron when YAML omits its switch: %j', (raw) => {
         const configPath = useTempConfig(raw);
-        const { config } = readPilotDeckConfigFile();
+        const { config } = readEastYunDeskConfigFile();
         expect(config.cron.enabled).toBe(true);
         if (raw.includes('timezone')) expect(config.cron.timezone).toBe('Asia/Shanghai');
-        expect(normalizePilotDeckConfig(config)).toEqual(config);
+        expect(normalizeEastYunDeskConfig(config)).toEqual(config);
         expect(readFileSync(configPath, 'utf8')).toBe(raw);
     });
 
     it('preserves an explicit cron opt-out through a save and read', async () => {
         useTempConfig('schemaVersion: 1\n');
         const cron = { enabled: false, timezone: 'Asia/Shanghai', maxConcurrentRuns: 3 };
-        await writePilotDeckConfig({ ...buildDefaultPilotDeckConfig(), cron });
-        expect(readPilotDeckConfigFile().config.cron).toEqual(cron);
+        await writeEastYunDeskConfig({ ...buildDefaultEastYunDeskConfig(), cron });
+        expect(readEastYunDeskConfigFile().config.cron).toEqual(cron);
     });
 
     it('keeps advanced features and message channels off for a new user', () => {
         useTempConfig(null);
-        expect(readPilotDeckConfigFile().config).toMatchObject({
+        expect(readEastYunDeskConfigFile().config).toMatchObject({
             memory: { enabled: false },
             router: { enabled: false },
             tools: { webSearch: { enabled: false } },
@@ -431,13 +431,13 @@ describe('optional feature defaults', () => {
             alwaysOn: { projects: { '/test-project': { enabled } } },
             adapters: { feishu: { enabled, appId: 'app' }, weixin: { enabled }, wecom: { enabled, token: 'bot' } },
         };
-        const normalized = normalizePilotDeckConfig(configured);
+        const normalized = normalizeEastYunDeskConfig(configured);
         expect(normalized).toMatchObject(configured);
-        expect(normalizePilotDeckConfig(normalized)).toEqual(normalized);
+        expect(normalizeEastYunDeskConfig(normalized)).toEqual(normalized);
     });
 
     it('preserves legacy configured sections without an enabled flag', () => {
-        const normalized = normalizePilotDeckConfig({
+        const normalized = normalizeEastYunDeskConfig({
             memory: { model: 'test/model' },
             router: { scenarios: { default: 'test/model' } },
             tools: { webSearch: { provider: 'tavily', apiKey: 'search-key' } },
@@ -448,7 +448,7 @@ describe('optional feature defaults', () => {
     });
 });
 
-describe('validatePilotDeckConfig gateway validation', () => {
+describe('validateEastYunDeskConfig gateway validation', () => {
     it('uses catalog default URLs for memory and runtime settings', () => {
         const config = {
             agent: { model: 'deepseek/model-a' },
@@ -467,8 +467,8 @@ describe('validatePilotDeckConfig gateway validation', () => {
 
         expect(buildMemoryLlmOptions(config).baseUrl).toBe('https://api.deepseek.com/v1');
         expect(buildRuntimeEnv(config)).toMatchObject({
-            PILOTDECK_API_BASE_URL: 'https://api.deepseek.com/v1',
-            PILOTDECK_MEMORY_BASE_URL: 'https://api.deepseek.com/v1',
+            EASTYUNDESK_API_BASE_URL: 'https://api.deepseek.com/v1',
+            EASTYUNDESK_MEMORY_BASE_URL: 'https://api.deepseek.com/v1',
         });
     });
 
@@ -489,8 +489,8 @@ describe('validatePilotDeckConfig gateway validation', () => {
         };
 
         expect(buildRuntimeEnv(config)).toMatchObject({
-            PILOTDECK_API_KEY: 'sk-from-env',
-            PILOTDECK_MEMORY_API_KEY: 'sk-from-env',
+            EASTYUNDESK_API_KEY: 'sk-from-env',
+            EASTYUNDESK_MEMORY_API_KEY: 'sk-from-env',
         });
         expect(buildRuntimeEnv(config)).not.toHaveProperty('OPENAI_API_KEY');
         expect(buildMemoryLlmOptions(config).apiKey).toBe('sk-from-env');
@@ -533,10 +533,10 @@ describe('validatePilotDeckConfig gateway validation', () => {
             applyConfigToProcessEnv(openaiConfig);
             expect(process.env.OPENAI_API_KEY).toBe('openai-from-env');
             expect(process.env.ANTHROPIC_API_KEY).toBe('anthropic-from-env');
-            expect(process.env.PILOTDECK_API_KEY).toBe('openai-from-config');
+            expect(process.env.EASTYUNDESK_API_KEY).toBe('openai-from-config');
 
             applyConfigToProcessEnv(anthropicConfig);
-            expect(process.env.PILOTDECK_API_KEY).toBe('anthropic-from-env');
+            expect(process.env.EASTYUNDESK_API_KEY).toBe('anthropic-from-env');
         } finally {
             for (const key of Object.keys(process.env)) {
                 if (!(key in originalEnv)) delete process.env[key];
@@ -547,7 +547,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
 
     it('accepts an omitted URL for catalog providers', () => {
         for (const providerId of ['openai', 'minimax']) {
-            const validation = validatePilotDeckConfig({
+            const validation = validateEastYunDeskConfig({
                 agent: { model: `${providerId}/gpt-test` },
                 model: {
                     providers: {
@@ -568,7 +568,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
 
     it('accepts an omitted API key when the catalog environment key is available', () => {
         vi.stubEnv('ANTHROPIC_API_KEY', 'anthropic-from-env');
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: { model: 'ollama/qwen' },
             model: {
                 providers: {
@@ -592,7 +592,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
 
     it('rejects an omitted API key when the catalog environment key is unavailable', () => {
         vi.stubEnv('ANTHROPIC_API_KEY', '');
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: { model: 'anthropic/claude' },
             model: {
                 providers: {
@@ -616,7 +616,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
             url: 'https://proxy.example/v1',
             models: { 'gpt-test': {} },
         };
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: { model: 'openai/gpt-test' },
             model: { providers: { openai: provider } },
         });
@@ -634,7 +634,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
             apiKey: '${PROXY_API_KEY}',
             models: { 'gpt-test': {} },
         };
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: { model: 'openai/gpt-test' },
             model: { providers: { openai: provider } },
         });
@@ -644,7 +644,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('migrates the legacy interactive spreadsheet mode to built-in preview', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             webui: {
                 officePreview: {
                     service: 'libreoffice',
@@ -661,7 +661,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('migrates the legacy print spreadsheet mode to LibreOffice preview', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             webui: {
                 officePreview: {
                     service: 'libreoffice',
@@ -678,7 +678,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('migrates the legacy disabled Office service to built-in preview', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             webui: {
                 officePreview: {
                     service: 'none',
@@ -691,7 +691,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('rejects unsupported Office preview services', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             webui: {
                 officePreview: {
                     service: 'unexpected',
@@ -706,14 +706,14 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('rejects non-object gateway config', () => {
-        const validation = validatePilotDeckConfig({ gateway: true });
+        const validation = validateEastYunDeskConfig({ gateway: true });
 
         expect(validation.valid).toBe(false);
         expect(validation.errors).toContain('gateway: gateway config must be an object.');
     });
 
     it('rejects unsupported gateway bindAddress', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             gateway: {
                 bindAddress: '0.0.0.0',
             },
@@ -724,7 +724,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('warns when gateway.tokenPath is configured', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             gateway: {
                 tokenPath: '/tmp/token',
             },
@@ -737,7 +737,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('accepts valid gateway config', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             gateway: {
                 bindAddress: '127.0.0.1',
             },
@@ -748,7 +748,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('accepts Ollama providers without an apiKey', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: { model: 'ollama/qwen3:0.6b' },
             model: {
                 providers: {
@@ -768,7 +768,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('accepts null model definitions as empty objects', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: { model: 'ollama/qwen3:0.6b' },
             model: {
                 providers: {
@@ -790,7 +790,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('still treats absent model keys as missing', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: { model: 'ollama/missing-model' },
             model: {
                 providers: {
@@ -831,7 +831,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('warns instead of failing when agent.subagents.default references a missing provider', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: {
                 model: 'ollama/qwen3:0.6b',
                 subagents: { default: 'missing/qwen3:0.6b' },
@@ -856,7 +856,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('warns instead of failing when agent.subagents.default references a missing model', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: {
                 model: 'ollama/qwen3:0.6b',
                 subagents: { default: 'ollama/missing-model' },
@@ -881,7 +881,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('rejects agent.model when the configured model is missing', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: { model: 'ollama/missing-model' },
             model: {
                 providers: {
@@ -923,7 +923,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 
     it('rejects incomplete providers even when they are not the active agent model', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             agent: { model: '_placeholder/_placeholder' },
             model: {
                 providers: {
@@ -967,7 +967,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
         };
         useTempConfig(JSON.stringify(config));
 
-        const result = await writePilotDeckConfig(config);
+        const result = await writeEastYunDeskConfig(config);
 
         expect(result.config.agent.model).toBe('_placeholder/_placeholder');
         expect(result.config.model.providers).toHaveProperty('_placeholder');
@@ -995,7 +995,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
         };
         useTempConfig(JSON.stringify(config));
 
-        const result = await writePilotDeckConfig(config);
+        const result = await writeEastYunDeskConfig(config);
 
         expect(result.config.model.providers).toHaveProperty('_placeholder');
         expect(result.config.model.providers).toHaveProperty('ollama');
@@ -1022,7 +1022,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
                 },
             },
         };
-        const result = await writePilotDeckConfig(previousConfig, { previousConfig });
+        const result = await writeEastYunDeskConfig(previousConfig, { previousConfig });
 
         expect(result.config.model.providers).toHaveProperty('ollama');
         expect(result.config.model.providers).not.toHaveProperty('provider1');
@@ -1031,7 +1031,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     it('removes bootstrap providers and rewrites their references after selecting a real model', async () => {
         useTempConfig(null);
 
-        const result = await writePilotDeckConfig({
+        const result = await writeEastYunDeskConfig({
             agent: {
                 model: 'ollama/qwen3:0.6b',
                 subagents: { default: '_placeholder/_placeholder' },
@@ -1098,7 +1098,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     it('resets a placeholder subagent default when writing config', async () => {
         const configPath = useTempConfig(null);
 
-        const result = await writePilotDeckConfig({
+        const result = await writeEastYunDeskConfig({
             agent: {
                 model: 'ollama/qwen3:0.6b',
                 subagents: { default: '_placeholder/_placeholder' },
@@ -1130,7 +1130,7 @@ describe('validatePilotDeckConfig gateway validation', () => {
     });
 });
 
-describe('validatePilotDeckConfig router settings', () => {
+describe('validateEastYunDeskConfig router settings', () => {
     const base = {
         agent: { model: 'openai/gpt-test' },
         model: {
@@ -1146,7 +1146,7 @@ describe('validatePilotDeckConfig router settings', () => {
     };
 
     function withRouter(router) {
-        return validatePilotDeckConfig({ ...base, router });
+        return validateEastYunDeskConfig({ ...base, router });
     }
 
     it('accepts pricing units and keeps a missing unit backward compatible', () => {
@@ -1241,7 +1241,7 @@ describe('validatePilotDeckConfig router settings', () => {
     });
 });
 
-describe('validatePilotDeckConfig web search settings', () => {
+describe('validateEastYunDeskConfig web search settings', () => {
     const base = {
         agent: { model: 'openai/gpt-test' },
         model: {
@@ -1257,7 +1257,7 @@ describe('validatePilotDeckConfig web search settings', () => {
     };
 
     it('rejects an unknown provider and non-HTTP endpoint through common config validation', () => {
-        const validation = validatePilotDeckConfig({
+        const validation = validateEastYunDeskConfig({
             ...base,
             tools: { webSearch: { provider: 'zai', endpoint: 'ftp://example.test/search' } },
         });
@@ -1270,7 +1270,7 @@ describe('validatePilotDeckConfig web search settings', () => {
 
     it('accepts all supported built-in search providers', () => {
         for (const provider of ['glm', 'tavily', 'custom', 'serper', 'brave']) {
-            const validation = validatePilotDeckConfig({
+            const validation = validateEastYunDeskConfig({
                 ...base,
                 tools: { webSearch: { provider, ...(provider === 'custom' ? { endpoint: 'https://search.example.test' } : {}) } },
             });
@@ -1288,12 +1288,12 @@ describe('model thinking settings', () => {
     });
     it('accepts the three states and manually configured effort subsets', () => {
         for (const state of ['default', 'enabled', 'disabled']) {
-            expect(validatePilotDeckConfig(config({ state, efforts: ['low', 'medium', 'xhigh'], format: 'qwen-local' })).valid).toBe(true);
+            expect(validateEastYunDeskConfig(config({ state, efforts: ['low', 'medium', 'xhigh'], format: 'qwen-local' })).valid).toBe(true);
         }
     });
     it('rejects invalid effort and incompatible formats before saving', () => {
         for (const thinking of [{state:'both'}, {efforts:['ultra']}, {format:'anthropic'}]) {
-            const result = validatePilotDeckConfig(config(thinking));
+            const result = validateEastYunDeskConfig(config(thinking));
             expect(result.valid).toBe(false);
             expect(result.errors.join(' ')).toContain('thinking');
         }
@@ -1308,12 +1308,12 @@ describe('built-in default provider validation', () => {
     });
 
     it('validates the built-in default config without an API key', () => {
-        const validation = validatePilotDeckConfig(buildDefaultPilotDeckConfig());
+        const validation = validateEastYunDeskConfig(buildDefaultEastYunDeskConfig());
         expect(validation.valid).toBe(true);
     });
 
     it('keeps an explicit provider map without inheriting the built-in provider', () => {
-        const normalized = normalizePilotDeckConfig({ model: { providers: { openai: { protocol: 'openai', url: 'https://api.openai.com/v1', apiKey: 'k', models: { 'gpt-4.1-mini': {} } } } } });
+        const normalized = normalizeEastYunDeskConfig({ model: { providers: { openai: { protocol: 'openai', url: 'https://api.openai.com/v1', apiKey: 'k', models: { 'gpt-4.1-mini': {} } } } } });
         expect(normalized.model.providers).not.toHaveProperty(BUILTIN_PROVIDER_ID);
         expect(normalized.model.providers).toHaveProperty('openai');
     });

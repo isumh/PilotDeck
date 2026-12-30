@@ -24,7 +24,7 @@ export function officialInstallEnv(env, {
 }
 
 export function resolvePlaywrightBrowserSet(env = process.env) {
-  const explicit = env.PILOTDECK_DESKTOP_PLAYWRIGHT_BROWSER_SET?.trim().toLowerCase();
+  const explicit = env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_BROWSER_SET?.trim().toLowerCase();
   if (!explicit) return "browser-only";
   if (explicit === "minimal" || explicit === "browser") return "browser-only";
   if (explicit === "browser-only" || explicit === "full") return explicit;
@@ -53,11 +53,11 @@ export function buildBrowserArchives({ browsersJson, env = process.env, platform
   return names.map(name => {
     const descriptor = getBrowserDescriptor(browsersJson, name, host);
     const directoryName = getBrowserDirectoryName(descriptor, host);
-    const base = env.PILOTDECK_DESKTOP_PLAYWRIGHT_CHROME_BASE_URL?.trim();
+    const base = env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_CHROME_BASE_URL?.trim();
     if (name === "ffmpeg" || host === "linux-arm64") {
       // The bundled Playwright uses its own revisioned Linux ARM64 builds, not Chrome for Testing.
       const ffmpeg = name === "ffmpeg";
-      const override = ffmpeg ? env.PILOTDECK_DESKTOP_PLAYWRIGHT_FFMPEG_BASE_URL?.trim() : base;
+      const override = ffmpeg ? env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_FFMPEG_BASE_URL?.trim() : base;
       const archiveName = ffmpeg ? resolveFfmpegArchiveName(host) : name + "-linux-arm64.zip";
       const path = ["builds", ffmpeg ? "ffmpeg" : "chromium", descriptor.revision, archiveName].join("/");
       return {

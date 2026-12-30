@@ -1,10 +1,10 @@
 import { spawn } from "node:child_process";
 import { createShellOutputDecoder, type ShellOutputDecoder } from "../../../runtime/shellOutputDecoder.js";
 export { createShellOutputDecoder, decodeShellOutput, type ShellOutputDecoder } from "../../../runtime/shellOutputDecoder.js";
-import { PilotDeckToolRuntimeError } from "../../protocol/errors.js";
+import { EastYunDeskToolRuntimeError } from "../../protocol/errors.js";
 import { resolveDefaultCommandShell } from "../../../runtime/commandShell.js";
 
-export type PilotDeckCommandOptions = {
+export type EastYunDeskCommandOptions = {
   cwd: string;
   env?: NodeJS.ProcessEnv;
   timeoutMs: number;
@@ -15,7 +15,7 @@ export type PilotDeckCommandOptions = {
   onStderr?: (chunk: string) => void;
 };
 
-export type PilotDeckCommandResult = {
+export type EastYunDeskCommandResult = {
   exitCode: number | null;
   stdout: string;
   stderr: string;
@@ -23,23 +23,23 @@ export type PilotDeckCommandResult = {
   durationMs: number;
 };
 
-export type PilotDeckCommandRunner = {
-  run(command: string, options: PilotDeckCommandOptions): Promise<PilotDeckCommandResult>;
+export type EastYunDeskCommandRunner = {
+  run(command: string, options: EastYunDeskCommandOptions): Promise<EastYunDeskCommandResult>;
 };
 
 type SpawnShell = typeof spawn;
 
-export class NodeShellCommandRunner implements PilotDeckCommandRunner {
+export class NodeShellCommandRunner implements EastYunDeskCommandRunner {
   constructor(
     private readonly spawnShell: SpawnShell = spawn,
     private readonly createOutputDecoder: () => ShellOutputDecoder = createShellOutputDecoder,
   ) {}
 
-  run(command: string, options: PilotDeckCommandOptions): Promise<PilotDeckCommandResult> {
+  run(command: string, options: EastYunDeskCommandOptions): Promise<EastYunDeskCommandResult> {
     const startedAt = Date.now();
     return new Promise((resolve, reject) => {
       if (options.signal?.aborted) {
-        throw new PilotDeckToolRuntimeError("tool_aborted", "Command cancelled before dispatch.");
+        throw new EastYunDeskToolRuntimeError("tool_aborted", "Command cancelled before dispatch.");
       }
       const isWindows = process.platform === "win32";
       const shell = resolveDefaultCommandShell({ env: options.env });
@@ -96,7 +96,7 @@ export class NodeShellCommandRunner implements PilotDeckCommandRunner {
         }
         killProcessGroup();
         forceFinish = setTimeout(() => {
-          finish(null, true, "\n[PilotDeck] Process did not exit within 15s after termination; force-resolved.");
+          finish(null, true, "\n[EastYunDesk] Process did not exit within 15s after termination; force-resolved.");
         }, 15_000).unref();
       }
 
@@ -138,7 +138,7 @@ export class NodeShellCommandRunner implements PilotDeckCommandRunner {
           timedOut: termination === "timeout", durationMs: Date.now() - startedAt,
         };
         if (termination === "abort") {
-          reject(new PilotDeckToolRuntimeError("tool_aborted", "Command cancelled.", result));
+          reject(new EastYunDeskToolRuntimeError("tool_aborted", "Command cancelled.", result));
         } else {
           resolve(result);
         }

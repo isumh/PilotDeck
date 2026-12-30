@@ -4,10 +4,10 @@ import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { PythonRuntimeManager, withPythonMcpEnvironment, pythonRuntimeContext, needsArmv8Blas } from '../../src/runtime/pythonRuntime.js';
-import type { PilotDeckMcpServerSpec } from '../../src/mcp/protocol/types.js';
+import type { EastYunDeskMcpServerSpec } from '../../src/mcp/protocol/types.js';
 
 async function fixture(t: test.TestContext) {
-  const home = await mkdtemp(join(tmpdir(), 'pilotdeck-python-'));
+  const home = await mkdtemp(join(tmpdir(), 'eastyundesk-python-'));
   t.after(() => rm(home, { recursive: true, force: true }));
   const root = join(home, '应用 with spaces');
   await mkdir(root);
@@ -26,7 +26,7 @@ async function fixture(t: test.TestContext) {
     }
     return JSON.stringify({ version: manifest.version, prefix: dirname(dirname(command)) });
   };
-  const env = { Path: '/host/bin', PILOTDECK_PYTHON_ROOT: root, PYTHONHOME: '/wrong', PYTHONPATH: '/wrong', SECRET: 'never-publish' };
+  const env = { Path: '/host/bin', EASTYUNDESK_PYTHON_ROOT: root, PYTHONHOME: '/wrong', PYTHONPATH: '/wrong', SECRET: 'never-publish' };
   return { home, root, manifest, env, calls, run, manager: new PythonRuntimeManager({ pilotHome: home, env, run }) };
 }
 
@@ -181,7 +181,7 @@ test('MCP receives only the capability variables and preserves explicit override
   assert.ok(inherited.transport === 'stdio' && overridden.transport === 'stdio');
   assert.equal(inherited.env?.OPENBLAS_CORETYPE, 'ARMV8');
   assert.equal(overridden.env?.OPENBLAS_CORETYPE, 'custom');
-  const explicit: PilotDeckMcpServerSpec[] = [{ ...bare, command: join(f.home, 'project-python') }, { ...bare, command: './.venv/bin/python' },
+  const explicit: EastYunDeskMcpServerSpec[] = [{ ...bare, command: join(f.home, 'project-python') }, { ...bare, command: './.venv/bin/python' },
     { ...bare, env: { Path: '/custom' } }, { ...bare, env: { UV_PYTHON: '/custom/python' } },
     { id: 'http', transport: 'streamable_http' as const, url: 'https://example.test' }];
   for (const spec of explicit) {
@@ -211,7 +211,7 @@ test('a timed out import retries in the same staging environment before publicat
       if (args.at(-1)?.includes('importlib.import_module')) {
         assert.equal((await manager.inspect()).state, 'initializing');
         assert.equal((await manager.resolve(true, { wait: false })).status.state, 'initializing');
-        await assert.rejects(readFile(join(dirname(dirname(command)), '.pilotdeck-ready')), { code: 'ENOENT' });
+        await assert.rejects(readFile(join(dirname(dirname(command)), '.eastyundesk-ready')), { code: 'ENOENT' });
       }
       return result;
     },
@@ -255,6 +255,6 @@ test('timeouts are bounded and ordinary process failures never trigger an import
     assert.equal(last.timedOut, !['dll', 'signal'].includes(failure));
     if (failure === 'dll') assert.equal(last.category, 'DLL load failed');
     if (failure === 'signal') assert.equal(last.signal, 'SIGTERM');
-    assert.doesNotMatch(logs.join(''), /never-publish|pilotdeck-python-/);
+    assert.doesNotMatch(logs.join(''), /never-publish|eastyundesk-python-/);
   });
 });

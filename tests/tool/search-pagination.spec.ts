@@ -27,7 +27,7 @@ function context(cwd: string) {
 }
 
 test("glob result text tells the model when more files are available", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "pilotdeck-glob-test-"));
+  const dir = await mkdtemp(join(tmpdir(), "eastyundesk-glob-test-"));
   try {
     await writeFile(join(dir, "a.txt"), "a");
     await writeFile(join(dir, "b.txt"), "b");
@@ -45,7 +45,7 @@ test("glob result text tells the model when more files are available", async () 
 });
 
 test("grep result text includes next offset when paginated", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "pilotdeck-grep-test-"));
+  const dir = await mkdtemp(join(tmpdir(), "eastyundesk-grep-test-"));
   try {
     await writeFile(join(dir, "a.txt"), "needle one\nneedle two\nneedle three\n");
 
@@ -64,8 +64,8 @@ test("grep result text includes next offset when paginated", async () => {
 });
 
 test("grep and read_file can recover a registered transcript outside the workspace", async () => {
-  const workspace = await mkdtemp(join(tmpdir(), "pilotdeck-grep-workspace-"));
-  const history = await mkdtemp(join(tmpdir(), "pilotdeck-grep-history-"));
+  const workspace = await mkdtemp(join(tmpdir(), "eastyundesk-grep-workspace-"));
+  const history = await mkdtemp(join(tmpdir(), "eastyundesk-grep-history-"));
   const transcriptPath = join(history, "session.jsonl");
   try {
     await writeFile(transcriptPath, '{"text":"original conversation needle"}\n');
@@ -89,8 +89,8 @@ test("grep and read_file can recover a registered transcript outside the workspa
 });
 
 test("oversized transcript lines support character pagination without losing middle content", async () => {
-  const workspace = await mkdtemp(join(tmpdir(), "pilotdeck-transcript-workspace-"));
-  const history = await mkdtemp(join(tmpdir(), "pilotdeck-transcript-history-"));
+  const workspace = await mkdtemp(join(tmpdir(), "eastyundesk-transcript-workspace-"));
+  const history = await mkdtemp(join(tmpdir(), "eastyundesk-transcript-history-"));
   const transcriptPath = join(history, "session.jsonl");
   try {
     const line = JSON.stringify({ text: "abc ".repeat(20_000) + "original-needle" + "abc ".repeat(20_000) });

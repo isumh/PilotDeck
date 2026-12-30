@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { NodeShellCommandRunner, createShellOutputDecoder } from "../../src/tool/builtin/bash/commandRunner.js";
-import { PilotDeckToolRuntimeError } from "../../src/tool/protocol/errors.js";
+import { EastYunDeskToolRuntimeError } from "../../src/tool/protocol/errors.js";
 import { resolveDefaultCommandShell } from "../../src/runtime/commandShell.js";
 
 class FakeChild extends EventEmitter {
@@ -57,7 +57,7 @@ test("foreground shell preserves independent Chinese stdout and stderr chunks", 
 test("foreground bash runner invokes the resolved shell explicitly", async () => {
   const child = new FakeChild();
   let invocation: { command: string; args: string[]; options: Record<string, unknown> } | undefined;
-  const env = { ...process.env, PILOTDECK_TEST_SHELL: "runner" };
+  const env = { ...process.env, EASTYUNDESK_TEST_SHELL: "runner" };
   const runner = new NodeShellCommandRunner(((command: string, args: string[], options: Record<string, unknown>) => {
     invocation = { command, args, options };
     return child;
@@ -194,7 +194,7 @@ test("cancellation during a command reports the interruption with its final outp
   controller.abort();
   child.emit("close", null);
   await assert.rejects(result, (error) => {
-    assert.ok(error instanceof PilotDeckToolRuntimeError);
+    assert.ok(error instanceof EastYunDeskToolRuntimeError);
     assert.equal(error.code, "tool_aborted");
     assert.equal(error.details?.stdout, "中�");
     assert.equal(error.details?.timedOut, false);
@@ -216,7 +216,7 @@ test("a real execution deadline remains a timeout through late cancellation and 
   t.mock.timers.tick(15_000);
   const result = await run;
   assert.equal(result.timedOut, true);
-  assert.match(result.stderr, /^A�\n\[PilotDeck\] Process did not exit/);
+  assert.match(result.stderr, /^A�\n\[EastYunDesk\] Process did not exit/);
   assert.ok(child.stdout.destroyed && child.stderr.destroyed);
 });
 

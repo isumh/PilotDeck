@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const output = resolve(process.env.PILOTDECK_WORKER_DIR || join(root, 'resources/remote-worker'));
+const output = resolve(process.env.EASTYUNDESK_WORKER_DIR || join(root, 'resources/remote-worker'));
 const args = process.argv.slice(2);
 const arch = args.find(arg => ['x64', 'arm64'].includes(arg)) || process.arch;
 mkdirSync(output, { recursive: true });

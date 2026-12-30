@@ -1,4 +1,4 @@
-# PilotDeck Linux Worker
+# EastYunDesk Linux Worker
 
 A static Rust executable providing directory-scoped file operations, regular-expression search, finite processes and persistent PTYs over a private Unix socket. The desktop reaches the socket through an OpenSSH stdio proxy; there is no public listener, remote model runtime, Node.js dependency or extension host.
 
@@ -8,7 +8,7 @@ A static Rust executable providing directory-scoped file operations, regular-exp
 - `src/watches.rs`: bounded native directory watches, subtree exclusions, manual refresh fallback, revision cursors and idle watch cleanup.
 - `src/processes.rs`: PTY/process ownership, project task summaries, start reconciliation, bounded output/input, exit observation, resize, cancellation and reconnect leases.
 
-The desktop installs the Worker in `~/.pilotdeck-server/bin/<sha256>/`. `connect|serve <absolute-server-directory> <sha256>` uses `run/<short-hash>/` for the socket/lock and `logs/<short-hash>/` for daemon logs. There is no legacy-path discovery or migration; local developer tests pass an isolated server directory.
+The desktop installs the Worker in `~/.eastyundesk-server/bin/<sha256>/`. `connect|serve <absolute-server-directory> <sha256>` uses `run/<short-hash>/` for the socket/lock and `logs/<short-hash>/` for daemon logs. There is no legacy-path discovery or migration; local developer tests pass an isolated server directory.
 
 Release targets are Linux x64 and ARM64, built with musl using the locked Cargo dependencies. The Worker runs with the SSH user's permissions. File capability checks prevent file RPC paths from escaping their root; shell programs have the SSH user's normal permissions and are not sandboxed by that root.
 

@@ -4,7 +4,7 @@ import { createBashTool } from "../../../src/tool/builtin/bash.js";
 import { ToolRuntime } from "../../../src/tool/execution/ToolRuntime.js";
 import { ToolRegistry } from "../../../src/tool/registry/ToolRegistry.js";
 import { PermissionRuntime } from "../../../src/permission/index.js";
-import type { PilotDeckToolProgressEvent } from "../../../src/tool/protocol/types.js";
+import type { EastYunDeskToolProgressEvent } from "../../../src/tool/protocol/types.js";
 
 const registry = new ToolRegistry();
 registry.register(createBashTool({
@@ -12,7 +12,7 @@ registry.register(createBashTool({
   runner: new NodeShellCommandRunner(undefined, () => createShellOutputDecoder("win32")),
 }));
 const runtime = new ToolRuntime(registry, new PermissionRuntime());
-const progress: PilotDeckToolProgressEvent[] = [];
+const progress: EastYunDeskToolProgressEvent[] = [];
 const fixture = fileURLToPath(new URL("./legacy-chinese-output.cjs", import.meta.url));
 const node = process.execPath.replaceAll("\\", "/");
 const command = `"${node}" "${fixture.replaceAll("\\", "/")}" ${process.argv[2] === "ambiguous" ? "ambiguous" : "trace"}`;

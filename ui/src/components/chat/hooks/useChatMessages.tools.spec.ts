@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NormalizedMessage } from '../../../stores/useSessionStore';
 import { normalizedToChatMessages } from './useChatMessages';
 
-const base = { sessionId: 's', provider: 'pilotdeck', timestamp: '2026-09-05T00:00:00Z' } as const;
+const base = { sessionId: 's', provider: 'eastyundesk', timestamp: '2026-09-05T00:00:00Z' } as const;
 const call: NormalizedMessage = {
   ...base, id: 'read', kind: 'tool_use', toolId: 'call_0', toolName: 'Read', toolInput: { file_path: 'a.ts' },
 };

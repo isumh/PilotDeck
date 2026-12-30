@@ -27,7 +27,7 @@ test('readelf gate compares numeric needs and ignores provided symbols and unrel
 });
 
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), 'pilotdeck-abi-'));
+  const root = mkdtempSync(join(tmpdir(), 'eastyundesk-abi-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dir = join(root, 'resources', 'runtime');
   mkdirSync(dir, { recursive: true });
