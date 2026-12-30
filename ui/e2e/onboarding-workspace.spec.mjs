@@ -3,7 +3,7 @@ import { readable, token } from './theme-assertions.mjs';
 
 test.use({ serviceWorkers: 'block' });
 
-for (const scenario of ['create', 'clone', 'retry completion', 'skip']) {
+for (const scenario of ['create', 'retry completion', 'skip']) {
   test(`onboarding opens the selected workspace: ${scenario}`, async ({ page, context }) => {
     const project = { name: 'onboarding space-项目', displayName: 'New workspace', fullPath: '/fixture/new-workspace', sessions: [] };
     const general = { name: 'general', displayName: 'General conversation', fullPath: '/fixture/general', sessions: [] };
@@ -23,15 +23,9 @@ for (const scenario of ['create', 'clone', 'retry completion', 'skip']) {
         if (scenario === 'retry completion' && completions === 1) {
           status = 503; body = { error: 'Please retry completion' };
         } else completed = true;
-      } else if (pathname === '/api/projects/create-workspace' || pathname === '/api/projects/clone-progress') {
+      } else if (pathname === '/api/projects/create-workspace') {
         creations++; created = true;
-        if (pathname.endsWith('clone-progress')) {
-          expect(url.searchParams.get('path')).toBe('/fixture/new-workspace');
-          expect(url.searchParams.get('githubUrl')).toBe('https://github.com/example/demo.git');
-          await route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify({ type: 'complete', project })}\n\n` });
-          return;
-        }
-        expect(route.request().postDataJSON()).toMatchObject({ path: '/fixture/new-workspace', workspaceType: 'new' });
+        expect(route.request().postDataJSON()).toEqual({ path: '/fixture/new-workspace', workspaceType: 'new' });
         body = { project };
       } else if (pathname === '/api/projects') body = created ? [general, project] : [general];
       else if (pathname === '/api/config/provider') body = { exists: false, provider: null };
@@ -57,8 +51,9 @@ for (const scenario of ['create', 'clone', 'retry completion', 'skip']) {
     if (scenario === 'skip') {
       await page.getByRole('button', { name: 'Start chatting', exact: true }).click();
     } else {
+      await expect(page.getByRole('textbox')).toHaveCount(1);
+      await expect(page.getByRole('textbox', { name: /^GitHub URL / })).toHaveCount(0);
       await page.getByRole('textbox', { name: /^Workspace / }).fill('/fixture/new-workspace');
-      if (scenario === 'clone') await page.getByRole('textbox', { name: /^GitHub URL / }).fill('https://github.com/example/demo.git');
       await page.getByRole('button', { name: 'Create workspace', exact: true }).click();
       if (scenario === 'retry completion') {
         await expect(page.getByText('Please retry completion', { exact: true })).toBeVisible();
@@ -135,10 +130,7 @@ test('first-run setup follows system appearance through model testing and worksp
   await page.getByRole('button', { name: 'Create workspace' }).click();
   await expect(path).toHaveAttribute('aria-invalid', 'true');
   await checkText('.invalid .workspace-name-help');
-  await page.getByRole('textbox', { name: /^GitHub URL / }).fill('https://github.com/example/demo.git');
-  const credential = page.locator('.workspace-simple-form input[type=password]');
-  await expect(credential).toHaveCSS('background-color', surface);
-  await readable(credential, 'GitHub token placeholder', '::placeholder');
+  await expect(page.locator('.github-url-field')).toHaveCount(0);
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(content).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(path).toHaveCSS('background-color', 'rgb(255, 255, 255)');

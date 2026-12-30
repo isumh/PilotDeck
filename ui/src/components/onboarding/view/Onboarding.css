@@ -1579,24 +1579,6 @@
   color: var(--pd-accent-strong, var(--brand));
 }
 
-.onboarding-shell .github-url-control {
-  padding: 0 11px;
-  display: flex;
-  align-items: center;
-}
-
-.onboarding-shell .github-url-control input {
-  width: 100%;
-  min-width: 0;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  color: rgb(44, 52, 65);
-  font-size: 12px;
-  background: transparent;
-}
-
 .onboarding-shell .workspace-error {
   margin-top: 12px;
   min-height: 38px;
