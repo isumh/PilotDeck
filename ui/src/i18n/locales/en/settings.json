@@ -1419,7 +1419,8 @@
           "usageAria": "Model usage locations",
           "checking": "Checking model usage…",
           "checkFailed": "Unable to check model usage. Try again later.",
-          "delete": "Delete"
+          "delete": "Delete",
+          "builtinProviderUndeletable": "Built-in provider cannot be removed."
         }
       },
       "agents": {

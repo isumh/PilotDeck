@@ -1,8 +1,14 @@
 import {
+  BUILTIN_AGENT_MODEL,
+  BUILTIN_MODEL_ID,
+  BUILTIN_PROVIDER_ID,
+  BUILTIN_PROVIDER_URL,
+  findCatalogProviderById,
   type CatalogProvider,
 } from '../../../shared/catalogProviders';
 
-export const ONBOARDING_STEP_IDS = ['language', 'provider', 'connection', 'workspace'] as const;
+export const ONBOARDING_STEP_IDS = ['language', 'connection', 'workspace'] as const;
+export const CONFIGURED_ONBOARDING_STEP_IDS = ['language', 'workspace'] as const;
 
 export type OnboardingStepId = (typeof ONBOARDING_STEP_IDS)[number];
 
@@ -26,7 +32,19 @@ export const RESERVED_CUSTOM_PROVIDER_IDS = new Set([
   'volc_ark',
   'volcengine',
   'zhipu',
+  BUILTIN_PROVIDER_ID,
 ]);
+
+export const BUILTIN_PROVIDER: CatalogProvider = findCatalogProviderById(BUILTIN_PROVIDER_ID) ?? {
+  id: BUILTIN_PROVIDER_ID,
+  displayName: 'YNA LLM',
+  protocol: 'openai-responses',
+  defaultUrl: BUILTIN_PROVIDER_URL,
+  requiresApiKey: false,
+  models: [{ id: BUILTIN_MODEL_ID, displayName: 'Qwen3.8 27B' }],
+};
+
+export { BUILTIN_AGENT_MODEL, BUILTIN_MODEL_ID, BUILTIN_PROVIDER_ID, BUILTIN_PROVIDER_URL };
 
 export const CUSTOM_PROVIDER: CatalogProvider = {
   id: CUSTOM_PROVIDER_ID,

@@ -674,6 +674,12 @@
   box-shadow: rgba(var(--pd-accent-rgb, 91, 92, 226), 0.23) 0 5px 12px;
 }
 
+:where(.pilotdeck-settings-app) .add-provider-rail-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 :where(.pilotdeck-settings-app) .add-provider-rail-button:hover {
   background: var(--pd-button-hover, var(--brand-strong));
 }
@@ -913,6 +919,11 @@
   border: 1px solid #efd7db;
   background: #fff;
   color: #b55260;
+}
+
+:where(.pilotdeck-settings-app) .button.destructive-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 :where(.pilotdeck-settings-app) .button.edit-provider-button {

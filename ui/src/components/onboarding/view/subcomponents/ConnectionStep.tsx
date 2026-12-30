@@ -23,6 +23,7 @@ type ConnectionStepProps = {
   llm: LlmSetupController;
   onBack: () => void;
   onContinue: () => void | Promise<void>;
+  requirePassedTest?: boolean;
 };
 
 type ModelChipProps = {
@@ -133,7 +134,7 @@ function SelectedModelRow({
   );
 }
 
-export default function ConnectionStep({ llm, onBack, onContinue }: ConnectionStepProps) {
+export default function ConnectionStep({ llm, onBack, onContinue, requirePassedTest = false }: ConnectionStepProps) {
   const { t } = useTranslation('onboarding');
   const [showApiKey, setShowApiKey] = useState(false);
   const [extraAvailableIds, setExtraAvailableIds] = useState<string[]>([]);
@@ -222,7 +223,14 @@ export default function ConnectionStep({ llm, onBack, onContinue }: ConnectionSt
 
   const failedModelMessage = selectedIds
     .map((id) => llm.getModelTestState(id))
-    .find((test) => test.status === 'error' && test.message)?.message;
+    .find((test) => test.status === 'error' && test.message)?.message
+    || (llm.modelListStatus === 'error' ? llm.modelListMessage : '');
+
+  const allSelectedModelsPassed = selectedIds.length > 0
+    && selectedIds.every((id) => llm.getModelTestState(id).status === 'success');
+
+  const nextDisabled = !llm.canContinue
+    || (requirePassedTest && (!allSelectedModelsPassed || testingModel));
 
   return (
     <div className="content-page connection-page">
@@ -425,6 +433,19 @@ export default function ConnectionStep({ llm, onBack, onContinue }: ConnectionSt
                 {t('connection.fetchingModels')}
               </p>
             )}
+            {llm.modelListStatus === 'error' && (
+              <div className="field-error model-list-error" role="alert">
+                <span>{llm.modelListMessage || t('connection.fetchModelsFailed')}</span>
+                <button
+                  className="button secondary compact"
+                  type="button"
+                  disabled={!llm.canFetchModels || llm.saving}
+                  onClick={() => { void llm.handleFetchModels(); }}
+                >
+                  {t('connection.retryFetchModels')}
+                </button>
+              </div>
+            )}
           </fieldset>
         </form>
 
@@ -451,8 +472,8 @@ export default function ConnectionStep({ llm, onBack, onContinue }: ConnectionSt
       <FooterActions
         backLabel={t('actions.back')}
         nextLabel={t('actions.next')}
-        nextDisabled={!llm.canContinue}
-        nextBusy={llm.saving}
+        nextDisabled={nextDisabled}
+        nextBusy={llm.saving || (requirePassedTest && testingModel)}
         onBack={onBack}
         onNext={() => {
           void onContinue();

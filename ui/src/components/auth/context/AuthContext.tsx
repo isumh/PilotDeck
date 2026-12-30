@@ -44,6 +44,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [needsSetup, setNeedsSetup] = useState(false);
   const [authStatusError, setAuthStatusError] = useState<string | null>(null);
   const [modelConfiguration, setModelConfiguration] = useState<ModelConfigurationState>({ state: 'loading' });
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [gatewayRuntime, setGatewayRuntime] = useState<GatewayRuntimeState>({ state: 'unmanaged' });
   const [error, setError] = useState<string | null>(null);
 
@@ -75,11 +76,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (payload?.configuration) {
         setModelConfiguration(payload.configuration);
         setGatewayRuntime(payload.gateway ?? { state: 'unmanaged' });
+        if (typeof payload.hasCompletedOnboarding === 'boolean') {
+          setHasCompletedOnboarding(payload.hasCompletedOnboarding);
+        } else {
+          // Compatibility with older UI servers during rolling upgrades.
+          setHasCompletedOnboarding(
+            payload.configuration.state === 'ready' || payload.configuration.state === 'empty',
+          );
+        }
         return;
       }
 
       // Compatibility with older UI servers during rolling upgrades.
       setGatewayRuntime({ state: 'unmanaged' });
+      setHasCompletedOnboarding(payload?.hasCompletedOnboarding === true);
       setModelConfiguration(payload?.hasCompletedOnboarding
         ? { state: 'ready', modelRef: '', configPath: null, revision: '' }
         : {
@@ -312,7 +322,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       isLoading,
       needsSetup,
       authStatusError,
-      hasCompletedOnboarding: modelConfiguration.state === 'ready' || modelConfiguration.state === 'empty',
+      hasCompletedOnboarding,
       modelConfiguration,
       gatewayRuntime,
       error,
@@ -327,6 +337,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       error,
       authStatusError,
       checkAuthStatus,
+      hasCompletedOnboarding,
       isLoading,
       login,
       logout,

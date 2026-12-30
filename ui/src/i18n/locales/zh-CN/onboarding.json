@@ -79,7 +79,10 @@
     "manualSupported": "支持",
     "manualUnsupported": "不支持",
     "manualCancel": "取消",
-    "manualConfirm": "确定"
+    "manualConfirm": "确定",
+    "emptyModels": "提供商未返回任何模型，请检查接口地址或重试。",
+    "fetchModelsFailed": "模型列表加载失败。",
+    "retryFetchModels": "重试"
   },
   "workspace": {
     "title": "创建你的工作区",

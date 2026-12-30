@@ -79,7 +79,10 @@
     "manualSupported": "Supports",
     "manualUnsupported": "Does not support",
     "manualCancel": "Cancel",
-    "manualConfirm": "Confirm"
+    "manualConfirm": "Confirm",
+    "emptyModels": "No models were returned by the provider. Check the endpoint or retry.",
+    "fetchModelsFailed": "Failed to load models.",
+    "retryFetchModels": "Retry"
   },
   "workspace": {
     "title": "Create your workspace",

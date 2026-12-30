@@ -177,6 +177,27 @@ describe("model provider drafts", () => {
       expect(saved).toHaveBeenCalledTimes(1);
     }
   });
+  it("disables removing the built-in provider and disables adding providers while it exists", () => {
+    const onChange = vi.fn();
+    const builtin = {
+      protocol: "openai-responses" as const,
+      url: "http://ai-gw.ceairyn.com/v1",
+      apiKey: "",
+      models: { "qwen3.8-27b": {} },
+    };
+    const { unmount } = render(<ModelsSection config={{ model: { providers: { 'yna-llm': builtin } } } as PilotDeckConfig} onChange={onChange} />);
+
+    expect((screen.getByRole("button", { name: "pilotDeckConfig.panels.models.addProvider" }) as HTMLButtonElement).disabled).toBe(true);
+    const remove = screen.getByRole("button", { name: /pilotDeckConfig\.actions\.remove/ }) as HTMLButtonElement;
+    expect(remove.disabled).toBe(true);
+    expect(remove.getAttribute("title")).toBe("pilotDeckConfig.panels.models.builtinProviderUndeletable");
+    expect(onChange).not.toHaveBeenCalled();
+    unmount();
+
+    render(<ModelsSection config={{ model: { providers: { other: { protocol: "openai", url: "https://example.test/v1", apiKey: "key", models: { one: {} } } } } } as PilotDeckConfig} onChange={onChange} />);
+    expect((screen.getByRole("button", { name: "pilotDeckConfig.panels.models.addProvider" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("displays custom provider names with their exact case and separators", () => {
     const provider = { protocol: "openai" as const, url: "https://example.test/v1", apiKey: "********", models: { model: {} } };
     const config = { model: { providers: { HXAPI: provider, hxapi: provider, my_API: provider } } } as PilotDeckConfig;

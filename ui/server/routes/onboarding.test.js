@@ -469,6 +469,8 @@ async function createOnboardingApp(overrides = {}) {
   const config = overrides.config ?? { schemaVersion: 1, agent: {}, model: { providers: {} }, webui: {} };
   vi.doMock('../services/modelConnectionProbe.js', () => ({ probeModelConnection: probe }));
   vi.doMock('../services/pilotdeckConfig.js', () => ({
+    BUILTIN_PROVIDER_ID: 'yna-llm',
+    BUILTIN_PROVIDER_URL: 'http://ai-gw.ceairyn.com/v1',
     configRevision: vi.fn(() => 'test-revision'),
     readPilotDeckConfigFile: vi.fn(() => ({ config, raw: 'test-config' })),
     withPilotDeckConfigWrite: vi.fn(async (operation) => operation()),

@@ -33,4 +33,18 @@ describe("CatalogPicker default selection", () => {
     const catalogOption = screen.getByRole("button", { name: "Anthropic" });
     expect(catalogOption.classList.contains("selected")).toBe(false);
   });
+
+  it("does not offer the built-in provider as an addable catalog provider", () => {
+    render(
+      <CatalogPicker
+        open
+        existingIds={new Set()}
+        onPick={vi.fn()}
+        onCustom={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole("button", { name: "YNA LLM" })).toBeNull();
+  });
 });

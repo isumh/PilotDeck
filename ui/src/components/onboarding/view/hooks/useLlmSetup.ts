@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authenticatedFetch } from '../../../../utils/api';
-import { findCatalogProviderByUrl, type CatalogProvider, type CatalogProviderProtocol } from '../../../../shared/catalogProviders';
+import { BUILTIN_PROVIDER_ID, findCatalogProviderByUrl, type CatalogProvider, type CatalogProviderProtocol } from '../../../../shared/catalogProviders';
 import { resolveModelTokenLimits } from '../../../../shared/modelTokenLimits';
 import { fetchProviderModels, fetchRemoteDefaultModels, type ApiModelListItem } from '../../../../shared/modelListApi';
 import { CUSTOM_PROVIDER_ID, DEFAULT_PROVIDER, MAX_ONBOARDING_MODELS, RESERVED_CUSTOM_PROVIDER_IDS } from '../constants';
@@ -10,6 +10,7 @@ import type { LlmSetupController, ModelImageSupport, ModelListStatus, ModelTestS
 
 type UseLlmSetupOptions = {
   onSaved?: () => void | Promise<void>;
+  initialProvider?: CatalogProvider | null;
 };
 
 const IDLE_MODEL_TEST: ModelTestState = { status: 'idle', message: '', testId: '' };
@@ -22,9 +23,10 @@ function validEndpoint(value: string) {
   }
 }
 
-export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSetupController {
+export default function useLlmSetup({ onSaved, initialProvider }: UseLlmSetupOptions = {}): LlmSetupController {
   const { t, i18n } = useTranslation('onboarding');
-  const [selectedProvider, setSelectedProvider] = useState<CatalogProvider | null>(DEFAULT_PROVIDER);
+  const [selectedProvider, setSelectedProvider] = useState<CatalogProvider | null>(initialProvider ?? DEFAULT_PROVIDER);
+  const [hasPreconfiguredKey, setHasPreconfiguredKey] = useState(false);
   const [modelIds, setModelIds] = useState<string[]>([]);
   const [apiKey, setApiKey] = useState('');
   const [customUrl, setCustomUrl] = useState('');
@@ -119,7 +121,12 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
 
         const p = data.provider;
         const existingKeyIsUsable = hasUsableApiKey(p.apiKey);
-        if (existingKeyIsUsable) setApiKey(p.apiKey);
+        if (existingKeyIsUsable) {
+          setApiKey(p.apiKey);
+          // Snapshot the pre-existing key once at mount: typing a new key later
+          // must never collapse the wizard or unmount the connection step.
+          setHasPreconfiguredKey(true);
+        }
         if (p.baseUrl) {
           const match = findCatalogProviderByUrl(p.baseUrl);
           if (match) {
@@ -140,6 +147,35 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
 
   useEffect(() => {
     if (!selectedProvider || isCustomMode || apiKey.trim()) return;
+    if (selectedProvider.id === BUILTIN_PROVIDER_ID) {
+      const controller = new AbortController();
+      setModelListStatus('loading');
+      setModelListMessage('');
+      fetchProviderModels({
+        protocol: selectedProvider.protocol,
+        baseUrl: selectedProvider.defaultUrl,
+        apiKey: '',
+        providerId: selectedProvider.id,
+      })
+        .then((models) => {
+          if (controller.signal.aborted) return;
+          setApiModels(models);
+          if (models.length === 0) {
+            setModelListStatus('error');
+            setModelListMessage(t('connection.emptyModels'));
+            return;
+          }
+          setModelListStatus('idle');
+          setModelListMessage('');
+        })
+        .catch((error) => {
+          if (controller.signal.aborted) return;
+          setApiModels(null);
+          setModelListStatus('error');
+          setModelListMessage(error instanceof Error ? error.message : String(error));
+        });
+      return () => controller.abort();
+    }
     if (!selectedProviderRequiresApiKey || modelListRequiresApiKey) return;
     const catalogModels = selectedProvider.models;
     const controller = new AbortController();
@@ -157,11 +193,12 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
         setModelListStatus('idle');
       });
     return () => controller.abort();
-  }, [apiKey, isCustomMode, modelListRequiresApiKey, selectedProvider, selectedProviderRequiresApiKey]);
+  }, [apiKey, isCustomMode, modelListRequiresApiKey, selectedProvider, selectedProviderRequiresApiKey, t]);
 
   useEffect(() => {
     const key = apiKey.trim();
     if (!selectedProvider || !effectiveProviderId || !effectiveUrl) return;
+    if (selectedProvider.id === BUILTIN_PROVIDER_ID && !hasUsableApiKey(key)) return;
     if (
       !hasUsableApiKey(key)
       && !isCustomMode
@@ -180,13 +217,15 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
       .catch((error) => {
         if (controller.signal.aborted) return;
         if (
-          selectedProvider.models.length > 0
+          selectedProvider.id !== BUILTIN_PROVIDER_ID
+          && selectedProvider.models.length > 0
           && (!selectedProviderRequiresApiKey || (!hasUsableApiKey(key) && hasEnvironmentApiKeyFallback))
         ) {
           setApiModels(selectedProvider.models);
           setModelListStatus('idle');
           return;
         }
+        if (selectedProvider.id === BUILTIN_PROVIDER_ID) setApiModels(null);
         setModelListStatus('error');
         setModelListMessage(error instanceof Error ? error.message : String(error));
       });
@@ -199,7 +238,8 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
     setModelListMessage('');
     try {
       const key = apiKey.trim();
-      const models = !isCustomMode && !hasUsableApiKey(key) && !hasEnvironmentApiKeyFallback
+      const isBuiltin = !isCustomMode && selectedProvider?.id === BUILTIN_PROVIDER_ID;
+      const models = !isBuiltin && !isCustomMode && !hasUsableApiKey(key) && !hasEnvironmentApiKeyFallback
         ? await fetchRemoteDefaultModels(effectiveProviderId)
         : await fetchProviderModels({
             protocol: effectiveProtocol,
@@ -207,16 +247,25 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
             apiKey: hasUsableApiKey(key) ? key : '',
             providerId: effectiveProviderId,
           });
-      const nextModels = !hasUsableApiKey(key) && !isCustomMode && selectedProvider
-        ? (models.length > 0 ? models : selectedProvider.models)
-        : models;
+      const nextModels = isBuiltin
+        ? models
+        : (!hasUsableApiKey(key) && !isCustomMode && selectedProvider
+          ? (models.length > 0 ? models : selectedProvider.models)
+          : models);
       setApiModels(nextModels);
+      if (isBuiltin && models.length === 0) {
+        setModelListStatus('error');
+        setModelListMessage(t('connection.emptyModels'));
+        return;
+      }
       setModelListStatus('idle');
+      setModelListMessage('');
     } catch (error) {
+      if (!isCustomMode && selectedProvider?.id === BUILTIN_PROVIDER_ID) setApiModels(null);
       setModelListStatus('error');
       setModelListMessage(error instanceof Error ? error.message : String(error));
     }
-  }, [apiKey, canFetchModels, effectiveProviderId, effectiveProtocol, effectiveUrl, hasEnvironmentApiKeyFallback, isCustomMode, selectedProvider]);
+  }, [apiKey, canFetchModels, effectiveProviderId, effectiveProtocol, effectiveUrl, hasEnvironmentApiKeyFallback, isCustomMode, selectedProvider, t]);
 
   const handleProviderSelect = useCallback((provider: CatalogProvider) => {
     if (savingRef.current) return;
@@ -571,6 +620,7 @@ export default function useLlmSetup({ onSaved }: UseLlmSetupOptions = {}): LlmSe
     effectiveProviderId,
     selectedProviderRequiresApiKey,
     hasEnvironmentApiKeyFallback,
+    hasPreconfiguredKey,
     apiKeyInputRequired,
     canFetchModels,
     canContinue,

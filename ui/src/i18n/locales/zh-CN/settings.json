@@ -1419,7 +1419,8 @@
           "usageAria": "模型使用位置",
           "checking": "正在检查模型使用情况…",
           "checkFailed": "无法检查模型使用情况，请稍后重试。",
-          "delete": "删除"
+          "delete": "删除",
+          "builtinProviderUndeletable": "内置提供商不可删除。"
         }
       },
       "agents": {

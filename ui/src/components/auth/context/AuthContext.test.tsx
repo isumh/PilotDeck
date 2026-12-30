@@ -29,6 +29,11 @@ function StateProbe() {
   return <div>{modelConfiguration.state}</div>;
 }
 
+function OnboardingProbe() {
+  const { hasCompletedOnboarding } = useAuth();
+  return <div>{String(hasCompletedOnboarding)}</div>;
+}
+
 describe('AuthContext model configuration state', () => {
   beforeEach(() => {
     mocks.onboardingStatus.mockReset();
@@ -85,6 +90,29 @@ describe('AuthContext model configuration state', () => {
     await waitFor(() => {
       expect(screen.getByText('needs_configuration')).toBeTruthy();
     });
+  });
+
+  it('tracks the persisted onboarding completion flag from the status payload', async () => {
+    mocks.onboardingStatus.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        hasCompletedOnboarding: false,
+        configuration: { state: 'ready', modelRef: 'test/model', configPath: '/tmp/pilotdeck.yaml', revision: 'revision' },
+      }),
+    });
+    render(<AuthProvider><OnboardingProbe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByText('false')).toBeTruthy());
+
+    mocks.onboardingStatus.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        hasCompletedOnboarding: true,
+        configuration: { state: 'ready', modelRef: 'test/model', configPath: '/tmp/pilotdeck.yaml', revision: 'revision' },
+      }),
+    });
+    cleanup();
+    render(<AuthProvider><OnboardingProbe /></AuthProvider>);
+    await waitFor(() => expect(screen.getByText('true')).toBeTruthy());
   });
 
   it('keeps polling while Gateway remains in its starting state', async () => {

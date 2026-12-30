@@ -25,7 +25,7 @@ vi.mock('../../../utils/api', () => ({
 
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const session = { token: 'test-session-token', user: { username: 'owner' } };
-const configured = { configuration: { state: 'ready', modelRef: 'test/model' }, gateway: { state: 'unmanaged' } };
+const configured = { configuration: { state: 'ready', modelRef: 'test/model' }, hasCompletedOnboarding: true, gateway: { state: 'unmanaged' } };
 
 async function mount() {
   const i18n = await createTestI18n();
@@ -66,7 +66,9 @@ describe('active authentication entry points', () => {
     mocks.onboardingStatus.mockImplementation(async () => response({ configuration: { state: 'needs_configuration' } }));
     await mount();
     fireEvent.click(await screen.findByRole('button', { name: 'Start setup' }));
-    expect(screen.getByRole('heading', { name: 'Choose your model provider' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Add connection details' })).toBeTruthy();
+    expect(screen.getByText('Model access', { selector: '.progress-rail li span:last-child' })).toBeTruthy();
+    expect(screen.queryByText('Model provider', { selector: '.progress-rail li span:last-child' })).toBeNull();
     expect(screen.queryByLabelText('Password')).toBeNull();
     expect(mocks.register).not.toHaveBeenCalled();
   });

@@ -36,6 +36,7 @@ function authValue(overrides = {}) {
     isLoading: false,
     needsSetup: false,
     modelConfiguration: readyConfiguration,
+    hasCompletedOnboarding: true,
     gatewayRuntime: { state: 'ready' },
     refreshOnboardingStatus: vi.fn(),
     retryGateway: vi.fn(),
@@ -53,6 +54,27 @@ describe('ProtectedRoute runtime states', () => {
     mocks.auth = authValue({ modelConfiguration: { state: 'empty' }, gatewayRuntime: { state: 'stopped' } });
     render(<MemoryRouter><ProtectedRoute><div>application</div></ProtectedRoute></MemoryRouter>);
     expect(screen.getByText('application')).toBeTruthy();
+    expect(screen.queryByText('onboarding')).toBeNull();
+  });
+
+  it.each([{ state: 'ready', modelRef: 'openai/gpt-5', configPath: '/tmp/pilotdeck.yaml', revision: 'revision' }, { state: 'empty' }])('keeps first-run users in onboarding while onboarding is incomplete for state %o', (modelConfiguration) => {
+    mocks.auth = authValue({ modelConfiguration, hasCompletedOnboarding: false });
+    render(<MemoryRouter><ProtectedRoute><div>application</div></ProtectedRoute></MemoryRouter>);
+    expect(screen.getByText('onboarding')).toBeTruthy();
+    expect(screen.queryByText('application')).toBeNull();
+  });
+
+  it('shows configuration diagnostics instead of onboarding when configuration is invalid before onboarding completes', () => {
+    mocks.auth = authValue({ modelConfiguration: { state: 'invalid', errors: ['Invalid YAML'] }, hasCompletedOnboarding: false });
+    render(<MemoryRouter><ProtectedRoute><div>application</div></ProtectedRoute></MemoryRouter>);
+    expect(screen.queryByText('onboarding')).toBeNull();
+    expect(screen.queryByText('application')).toBeNull();
+  });
+
+  it('keeps settings reachable for onboarding repair before onboarding is completed', () => {
+    mocks.auth = authValue({ modelConfiguration: { state: 'empty' }, hasCompletedOnboarding: false });
+    render(<MemoryRouter initialEntries={['/settings/models']}><ProtectedRoute><div>model settings</div></ProtectedRoute></MemoryRouter>);
+    expect(screen.getByText('model settings')).toBeTruthy();
     expect(screen.queryByText('onboarding')).toBeNull();
   });
 
