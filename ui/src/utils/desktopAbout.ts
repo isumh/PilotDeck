@@ -6,7 +6,5 @@ export type DesktopAboutInfo = {
   buildTime: string | null;
   commitSha: string | null;
   versions: { electron?: string; chrome?: string; node?: string };
-  license: string;
-  projectWebsite: string;
   versionInformation: string;
 };
