@@ -3,9 +3,9 @@ import { findTextSearchMatches } from './fileSearch';
 
 describe('findTextSearchMatches', () => {
   it('finds case-insensitive text and preserves source offsets', () => {
-    expect(findTextSearchMatches('EastYunDesk eastyundesk', 'PILOT')).toEqual([
+    expect(findTextSearchMatches('EastYunDesk eastyundesk', 'EASTY')).toEqual([
       { from: 0, to: 5 },
-      { from: 10, to: 15 },
+      { from: 12, to: 17 },
     ]);
   });
 

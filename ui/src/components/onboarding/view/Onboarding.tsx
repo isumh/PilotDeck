@@ -29,7 +29,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const workspace = useOnboardingWorkspace();
   // Snapshot once at mount: a key typed during setup must not collapse the
   // step list and unmount the connection step mid-edit.
-  const steps = llm.hasPreconfiguredKey ? CONFIGURED_ONBOARDING_STEP_IDS : ONBOARDING_STEP_IDS;
+  const steps: readonly OnboardingStepId[] = llm.hasPreconfiguredKey ? CONFIGURED_ONBOARDING_STEP_IDS : ONBOARDING_STEP_IDS;
 
   const goTo = useCallback((step: OnboardingStepId) => {
     setCompleteError('');
