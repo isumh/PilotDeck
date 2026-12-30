@@ -74,6 +74,23 @@ describe('web deployment eligibility', { timeout: 60_000 }, () => {
     expect(f.latestRelease).not.toHaveBeenCalled();
     expect(f.build).not.toHaveBeenCalled();
   });
+  it('accepts official repository remotes in https, scp and ssh forms', async () => {
+    for (const remote of ['https://github.com/OpenBMB/PilotDeck', 'https://github.com/OpenBMB/PilotDeck.git',
+      'git@github.com:OpenBMB/PilotDeck.git', 'ssh://git@github.com/OpenBMB/PilotDeck.git']) {
+      const f = fixture();
+      git(f.root, 'remote', 'set-url', 'origin', remote);
+      const latestRelease = vi.fn(async () => { throw new Error('offline'); });
+      expect(await f.create({ repositoryUrl: undefined, latestRelease }).check()).toMatchObject({ reason: 'checkFailed', checkUnavailable: true });
+      expect(latestRelease).toHaveBeenCalled();
+    }
+  });
+  it('rejects retired repository remotes for the official source', async () => {
+    const f = fixture();
+    git(f.root, 'remote', 'set-url', 'origin', 'https://github.com/OpenBMB/EastYunDesk.git');
+    const latestRelease = vi.fn(async () => { throw new Error('offline'); });
+    expect(await f.create({ repositoryUrl: undefined, latestRelease }).check()).toMatchObject({ reason: 'unofficial' });
+    expect(latestRelease).not.toHaveBeenCalled();
+  });
   it('disables container and development runtimes', async () => {
     const f = fixture();
     expect(await f.create({ isContainer: () => true }).check()).toMatchObject({ canUpdate: false, reason: 'container' });
