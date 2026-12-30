@@ -1,3 +1,4 @@
+import { isHiddenBuiltinSkill } from "../../skills/hiddenBuiltinSkills.js";
 import { dirname, resolve } from "node:path";
 import { isSkillEnabled, readSkillPreferences } from "../../skills/skillPreferences.js";
 import { resolvePluginDirectories } from "../discovery/PluginDirectoryResolver.js";
@@ -170,6 +171,7 @@ export class PluginRuntime {
     }
 
     for (const plugin of plugins) {
+      if (isHiddenBuiltinPlugin(plugin, extensionId)) continue;
       const skill = plugin.skills?.find((entry) => entry.name === extensionId);
       if (skill) {
         return renderSkillContent(skill.content, skill.path);
@@ -179,7 +181,8 @@ export class PluginRuntime {
     // Resolve namespaced plugin skills by their short name only after exact
     // standalone names have had a chance to resolve.
     for (const plugin of plugins) {
-      const skill = plugin.skills?.find((entry) => entry.name.endsWith(`:${extensionId}`));
+      const skill = plugin.skills?.find((entry) => !isHiddenBuiltinPlugin(plugin, entry.name)
+        && entry.name.endsWith(`:${extensionId}`));
       if (skill) {
         return renderSkillContent(skill.content, skill.path);
       }
@@ -240,7 +243,9 @@ export class PluginRuntime {
         discovered.map((plugin) => loadPluginFromPath(plugin.path, plugin.source).catch(() => undefined)),
       ),
       Promise.all(
-        discoveredSkills.map((s) => loadSkillFromPath(s.path, s.source).catch(() => undefined)),
+        discoveredSkills
+          .filter((s) => s.source !== "builtin" || !isHiddenBuiltinSkill(s.path.split(/[\\/]/u).at(-1) ?? ""))
+          .map((s) => loadSkillFromPath(s.path, s.source).catch(() => undefined)),
       ),
     ]);
     const plugins = [
@@ -300,6 +305,12 @@ function toSkillContribution(
   };
 }
 
+function isHiddenBuiltinPlugin(plugin: EastYunDeskLoadedPlugin, skillName: string): boolean {
+  if (plugin.source !== "builtin") return false;
+  const shortName = skillName.includes(":") ? skillName.slice(skillName.lastIndexOf(":") + 1) : skillName;
+  return isHiddenBuiltinSkill(plugin.name) || isHiddenBuiltinSkill(shortName);
+}
+
 function sourcePriority(source: EastYunDeskLoadedPlugin["source"]): number {
   switch (source) {
     case "project":
@@ -321,6 +332,7 @@ function collectSkillContributions(plugins: EastYunDeskLoadedPlugin[]): PluginSk
   for (const plugin of plugins) {
     const priority = sourcePriority(plugin.source);
     for (const skill of plugin.skills ?? []) {
+      if (plugin.source === "builtin" && isHiddenBuiltinSkill(skill.name)) continue;
       const contribution = toSkillContribution(plugin, skill);
       const existing = selected.get(contribution.name);
       if (!existing || priority >= existing.priority) {

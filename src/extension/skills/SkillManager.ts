@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import { basename, isAbsolute, join, posix, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 
+import { isHiddenBuiltinSkill } from "./hiddenBuiltinSkills.js";
 import { isSkillEnabled, readSkillPreferences, writeSkillEnabled } from "./skillPreferences.js";
 import { getPilotExtensionPaths } from "../../pilot/paths.js";
 import { isVirtualProjectRoot } from "../../pilot/writablePaths.js";
@@ -169,7 +170,9 @@ export class SkillManager {
     const effectiveProject = this.isGeneralCwd(projectKey) ? null : projectKey;
 
     const builtinSkills = this.builtinSkillsRootPath
-      ? await listSkillsIn(this.builtinSkillsRootPath, "builtin")
+      ? (await listSkillsIn(this.builtinSkillsRootPath, "builtin")).filter(
+          (skill) => !isHiddenBuiltinSkill(skill.slug),
+        )
       : [];
     const userSkills = await listSkillsIn(this.userSkillsRoot(), "user");
     const projectSkills = effectiveProject
@@ -242,6 +245,12 @@ export class SkillManager {
   }
 
   async read(input: SkillAddressInput): Promise<SkillReadResult> {
+    if (input.scope === "builtin" && isHiddenBuiltinSkill(input.slug)) {
+      throw new SkillManagerError(
+        "not_found",
+        `Built-in skill "${input.slug}" is hidden in this build.`,
+      );
+    }
     const skillDir = this.resolveSkillDir(input);
     const skillFile = join(skillDir, "SKILL.md");
     let content: string;
