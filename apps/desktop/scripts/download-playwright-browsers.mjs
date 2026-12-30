@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { isChinaMirrorPreset } from "./download-sources.mjs";
+import { extractArchive } from "./archive-paths.mjs";
 import {
   buildBrowserArchives,
   installBrowserArchives,
@@ -56,7 +57,9 @@ export async function installMirroredPlaywrightBrowsers(runtimeRoot, env = proce
   const tmpDir = resolve(runtimeRoot, ".playwright-download");
   const archiveDir = env.EASTYUNDESK_DESKTOP_PLAYWRIGHT_ARCHIVE_DIR?.trim();
 
-  await installBrowserArchives(plan, browsersRoot, tmpDir, archiveDir);
+  await installBrowserArchives(plan, browsersRoot, tmpDir, archiveDir, {
+    extract: (archivePath, targetDir) => extractArchive(archivePath, targetDir),
+  });
 }
 
 function isMainModule() {

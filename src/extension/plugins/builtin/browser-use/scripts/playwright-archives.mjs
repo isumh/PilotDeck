@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { parseEnv } from "node:util";
 
@@ -74,7 +74,7 @@ export function buildBrowserArchives({ browsersJson, env = process.env, platform
   });
 }
 
-export async function installBrowserArchives(plan, browsersRoot, tmpDir, archiveDir) {
+export async function installBrowserArchives(plan, browsersRoot, tmpDir, archiveDir, options = {}) {
   mkdirSync(browsersRoot, { recursive: true });
   rmSync(tmpDir, { recursive: true, force: true });
   mkdirSync(tmpDir, { recursive: true });
@@ -102,7 +102,7 @@ export async function installBrowserArchives(plan, browsersRoot, tmpDir, archive
 
       rmSync(browserDir, { recursive: true, force: true });
       mkdirSync(browserDir, { recursive: true });
-      extractZip(archivePath, browserDir);
+      extractZip(archivePath, browserDir, options.extract);
       writeFileSync(markerFile, "");
       console.log(`[playwright] installed Playwright ${item.name}: ${browserDir}`);
     }
@@ -189,20 +189,36 @@ async function downloadArchive({ url, fallbackUrl }, path) {
   throw new Error("Too many Playwright archive redirects");
 }
 
-function extractZip(archivePath, targetDir) {
+function resolveTarCommand() {
+  if (process.platform !== "win32") return "tar";
+  const systemRoot = process.env.SystemRoot || process.env.SYSTEMROOT || process.env.windir || "C:\\Windows";
+  return join(systemRoot, "System32", "tar.exe");
+}
+
+function extractZip(archivePath, targetDir, extractOverride) {
   console.log(`[playwright] extracting ${archivePath}`);
+  if (extractOverride) {
+    extractOverride(archivePath, targetDir);
+    return;
+  }
   // Linux distributions typically ship GNU tar, which cannot read ZIP archives.
-  const linux = process.platform === "linux";
-  const args = linux ? ["-q", "-o", archivePath, "-d", targetDir] : ["-xf", archivePath, "-C", targetDir];
-  const extract = spawnSync(linux ? "unzip" : "tar", args, {
+  if (process.platform === "linux") {
+    const extract = spawnSync("unzip", ["-q", "-o", archivePath, "-d", targetDir], {
+      stdio: "inherit",
+      windowsHide: false,
+      env: { ...process.env, LANG: "C", LC_ALL: "C" },
+    });
+    if (extract.error) throw extract.error;
+    if (extract.status !== 0) throw new Error(`Failed to extract Playwright archive: ${archivePath}`);
+    return;
+  }
+  // Windows must use the system bsdtar so ZIP archives work from any shell.
+  const command = resolveTarCommand();
+  const extract = spawnSync(command, ["-xf", archivePath, "-C", targetDir], {
     stdio: "inherit",
     windowsHide: process.platform === "win32",
     env: { ...process.env, LANG: "C", LC_ALL: "C" },
   });
-  if (extract.error) {
-    throw extract.error;
-  }
-  if (extract.status !== 0) {
-    throw new Error(`Failed to extract Playwright archive: ${archivePath}`);
-  }
+  if (extract.error) throw extract.error;
+  if (extract.status !== 0) throw new Error(`Failed to extract Playwright archive: ${archivePath}`);
 }
