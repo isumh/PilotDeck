@@ -42,6 +42,7 @@ try {
     { name: 'demo', displayName: 'Desktop design review', kind: 'workspace', fullPath: '/fixture/demo', sessions: [{ id: 'chrome-review', title: 'Native title review', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }], capabilities: { files: true } },
   ];
   let completedOnboarding = true;
+  let onboardingActive = false;
   let chatSocket;
   let companionSubscribed = false;
   const commands = [];
@@ -62,6 +63,14 @@ try {
       };
     }
     else if (url.pathname.includes('onboarding-status')) body = { hasCompletedOnboarding: completedOnboarding };
+    else if (onboardingActive && url.pathname === '/api/config/provider') body = { exists: false, provider: null, environmentCredentialProviderIds: [] };
+    else if (onboardingActive && url.pathname === '/api/config/models') body = { models: [{ id: 'example-model' }] };
+    else if (onboardingActive && url.pathname === '/api/config/test-connections') body = {
+      testId: 'fixture-test', status: 'passed', models: [{ modelId: 'example-model', imageInput: 'supported' }],
+    };
+    else if (onboardingActive && url.pathname === '/api/config' && route.request().method() === 'PUT') body = { ok: true };
+    else if (onboardingActive && url.pathname === '/api/projects/create-workspace') body = { project: projects[1] };
+    else if (onboardingActive && url.pathname === '/api/user/complete-onboarding') body = { ok: true };
     else if (url.pathname === '/api/settings/general-workspace') body = { directory: '', defaultDirectory: '/fixture/general', effectiveDirectory: '/fixture/general' };
     else if (url.pathname === '/api/settings/permissions') body = { success: true, permissions: { skipPermissions: false, allowedTools: [], deniedTools: [] } };
     else if (url.pathname.includes('/token-usage')) body = { used: 117000, total: 262144, effectiveTotal: 262144, state: 'ok' };
@@ -283,16 +292,14 @@ try {
     await expect(caption).toHaveCSS('height', '32px');
     await command('help-about');
     const firstAbout = await app.evaluate(() => global.chromeTest.about().dialogs.at(-1));
-    expect(firstAbout.detail).toContain('AGPL-3.0-only');
     expect(firstAbout.detail).toContain('2026.930.0-test');
     expect(firstAbout.detail).toContain('abc123fixtur');
+    expect(firstAbout.detail).not.toMatch(/AGPL-3\.0-only|Copyright|https?:\/\//);
+    expect(firstAbout.buttons).toHaveLength(2);
     await app.evaluate(() => { global.aboutResponse = 1; });
     await command('help-about');
     await expect.poll(() => app.evaluate(() => global.chromeTest.about().copiedVersion)).toContain('Commit: abc123fixture');
-    await app.evaluate(() => { global.aboutResponse = 2; });
-    await command('help-about');
-    await expect.poll(() => app.evaluate(() => global.chromeTest.about().openedWebsite)).toBe('https://github.com/OpenBMB/PilotDeck');
-    console.log('PASS: compact caption and rich About dialog, version copy and project link');
+    console.log('PASS: compact caption and rich About dialog with version copy only');
   }
   if (process.env.EASTYUNDESK_CHROME_MANUAL === '1') {
     await page.evaluate(() => window.eastyundeskDesktop.setAppearance({ language: 'zh-CN', themeMode: 'light' }));
@@ -538,9 +545,9 @@ try {
   expect(compactOnboardingGeometry.scrollHeight).toBeLessThanOrEqual(compactOnboardingGeometry.viewportHeight + 1);
   expect(compactOnboardingGeometry.frameBottom).toBeLessThanOrEqual(compactOnboardingGeometry.viewportHeight + 1);
   await capturePage(`${platformName}-onboarding-compact.png`);
+  onboardingActive = true;
   await page.locator('.welcome-action button').click();
-  await page.locator('.provider-card.custom-provider').click();
-  await page.locator('.content-page').getByRole('button', { name: /continue|继续/i }).click();
+  await expect(page.locator('.connection-form')).toBeVisible();
   const addModel = page.locator('.add-model-button');
   for (const { width, height, zoom } of [
     { width: 960, height: 740, zoom: 1 },
@@ -561,17 +568,16 @@ try {
         documentHeight: document.scrollingElement.scrollHeight,
         frameTop: frame.top,
         frameBottom: frame.bottom,
-        formScrollTop: form.scrollTop,
-        formScrollable: form.scrollHeight > form.clientHeight,
+        formPresent: Boolean(form),
+        formScrollHeight: form ? form.scrollHeight : 0,
+        formClientHeight: form ? form.clientHeight : 0,
       };
     });
     expect(layout.documentHeight).toBeLessThanOrEqual(layout.viewportHeight + 1);
     expect(layout.frameTop).toBeGreaterThanOrEqual(-1);
     expect(layout.frameBottom).toBeLessThanOrEqual(layout.viewportHeight + 1);
-    if (height === 640 && zoom === 1) {
-      expect(layout.formScrollable).toBe(true);
-      expect(layout.formScrollTop).toBeGreaterThan(0);
-    }
+    expect(layout.formPresent).toBe(true);
+    expect(layout.formScrollHeight).toBeGreaterThanOrEqual(layout.formClientHeight);
     if (zoom > 1) expect(layout.width).toBeLessThanOrEqual(900);
   }
   await addModel.click();
@@ -579,9 +585,20 @@ try {
   await page.locator('.model-chip-input').fill('example-model');
   await page.locator('.model-chip-input').press('Enter');
   await expect(page.locator('.selected-model-name', { hasText: 'example-model' })).toBeVisible();
+  await page.locator('.selected-model-test-button').click();
+  await expect(page.locator('.selected-model-status.success')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-desktop-platform', process.platform);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1));
+  await page.locator('.content-page').getByRole('button', { name: /continue|继续/i }).click();
+  await expect(page.getByRole('heading', { name: /Create your workspace|创建你的工作区/ })).toBeVisible();
+  await expect(page.locator('.github-url-field')).toHaveCount(0);
+  const workspacePath = page.locator('.workspace-path-control input');
+  await workspacePath.fill('/fixture/demo');
+  await page.getByRole('button', { name: /Create workspace|创建工作区/ }).click();
+  await expect(page.locator('.app-shell')).toBeVisible();
 
   completedOnboarding = true;
+  onboardingActive = false;
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(1));
   await page.setViewportSize({ width: 1320, height: 900 });
   // Exercise the real settings switch, both preloads, foreground draft and

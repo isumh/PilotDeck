@@ -28,10 +28,12 @@ for (const scenario of ['create', 'retry completion', 'skip']) {
         expect(route.request().postDataJSON()).toEqual({ path: '/fixture/new-workspace', workspaceType: 'new' });
         body = { project };
       } else if (pathname === '/api/projects') body = created ? [general, project] : [general];
-      else if (pathname === '/api/config/provider') body = { exists: false, provider: null };
-      else if (pathname === '/api/config/models') body = { models: [{ id: 'fixture-model' }] };
+      else if (pathname === '/api/config/provider') body = { exists: false, provider: null, environmentCredentialProviderIds: [] };
+      else if (pathname === '/api/config/models') body = { models: [{ id: 'qwen3.8-27b' }] };
+      else if (pathname === '/api/config/test-connections') body = {
+        testId: 'fixture-test', status: 'passed', models: [{ modelId: 'qwen3.8-27b', imageInput: 'supported' }],
+      };
       else if (pathname === '/api/config') body = { config: {}, raw: '', exists: false, success: true };
-      else if (pathname === '/api/v1/providers') body = { providers: [{ id: 'ollama', displayName: 'Ollama', requiresApiKey: false }] };
       else if (pathname.includes('sessions')) body = { sessions: [], total: 0, hasMore: false };
       else if (pathname.includes('credentials')) body = { credentials: [] };
       else if (pathname.includes('providers') || pathname.includes('models')) body = { providers: [], models: [] };
@@ -43,9 +45,11 @@ for (const scenario of ['create', 'retry completion', 'skip']) {
     // Replace a previous workspace selection when onboarding finishes.
     await page.goto('/p/general');
     await page.getByRole('button', { name: 'Start setup', exact: true }).click();
-    await page.getByRole('button', { name: 'Ollama', exact: true }).click();
-    await page.getByRole('button', { name: 'Continue', exact: true }).click();
-    await page.getByRole('button', { name: 'fixture-model', exact: true }).click();
+    await expect(page.locator('.provider-card')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Add connection details', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'qwen3.8-27b', exact: true }).click();
+    await page.getByRole('button', { name: 'Test connection qwen3.8-27b', exact: true }).click();
+    await expect(page.locator('.selected-model-status.success')).toBeVisible();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Create your workspace', exact: true })).toBeVisible();
     if (scenario === 'skip') {
@@ -76,17 +80,25 @@ test('first-run setup follows system appearance through model testing and worksp
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await context.routeWebSocket('**/ws**', socket => socket.onMessage(() => {}));
   await context.addInitScript(() => localStorage.setItem('userLanguage', 'en'));
+  let connectionTests = 0;
   const responses = {
     '/api/auth/status': { authDisabled: true },
     '/api/user/onboarding-status': { hasCompletedOnboarding: false },
     '/api/projects': [],
-    '/api/v1/providers': { providers: [{ id: 'ollama', displayName: 'Ollama', requiresApiKey: false }] },
-    '/api/config/provider': { exists: false, provider: null },
-    '/api/config/models': { models: [{ id: 'fixture-model' }] },
-    '/api/config/test-connections': { status: 'manual_input_required', testId: 'fixture' },
+    '/api/config/provider': { exists: false, provider: null, environmentCredentialProviderIds: [] },
+    '/api/config/models': { models: [{ id: 'qwen3.8-27b' }] },
     '/api/config': { config: {}, raw: '', exists: false, success: true },
   };
-  await context.route('**/api/**', route => route.fulfill({ json: responses[new URL(route.request().url()).pathname] ?? {} }));
+  await context.route('**/api/**', route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === '/api/config/test-connections') {
+      connectionTests += 1;
+      return route.fulfill({ json: connectionTests === 1
+        ? { status: 'manual_input_required', testId: 'fixture' }
+        : { testId: 'fixture-test', status: 'passed', models: [{ modelId: 'qwen3.8-27b', imageInput: 'supported' }] } });
+    }
+    return route.fulfill({ json: responses[pathname] ?? {} });
+  });
   await page.goto('/');
   const content = page.locator('.setup-content');
   const next = page.getByRole('button', { name: 'Continue', exact: true });
@@ -103,25 +115,19 @@ test('first-run setup follows system appearance through model testing and worksp
   await checkText('.page-intro h1', '.intro-copy', '.language-fieldset legend', '.language-option:not(.selected) strong', '.language-option.selected small');
 
   await page.getByRole('button', { name: 'Start setup' }).click();
-  // The fixture replaces the initial catalog with the custom card and Ollama.
-  await expect(page.locator('.provider-card')).toHaveCount(2);
-  await checkText('.provider-card.selected strong', '.provider-card:not(.selected) strong');
-  await next.click();
-  await page.locator('#custom-provider-id').fill('openai');
-  await expect(page.locator('#custom-provider-id')).toHaveCSS('background-color', surface);
-  await checkText('.field-error', '#custom-protocol', '#custom-provider-id');
-  await page.locator('.button.secondary').click();
-  await page.getByRole('button', { name: 'Ollama' }).click();
-  await next.click();
+  await expect(page.locator('.provider-card')).toHaveCount(0);
   await expect(page.locator('.connection-form')).toHaveCSS('background-color', elevated);
   await checkText('.select-control', '.model-id-section-label', '.model-chip-label');
-  await page.getByRole('button', { name: 'fixture-model', exact: true }).click();
+  await page.getByRole('button', { name: 'qwen3.8-27b', exact: true }).click();
   await checkText('.selected-model-name', '.selected-model-test-button');
   await page.locator('.selected-model-test-button').click();
   await expect(page.getByRole('dialog')).toHaveCSS('background-color', elevated);
   await checkText('.image-capability-model', '.image-capability-choice');
   await page.locator('.image-capability-cancel').click();
   await checkText('.selected-model-status.error', '.connection-failure-reason span');
+  await expect(next).toBeDisabled();
+  await page.locator('.selected-model-test-button').click();
+  await expect(page.locator('.selected-model-status.success')).toBeVisible();
   await next.click();
 
   const path = page.locator('.workspace-path-control input');
