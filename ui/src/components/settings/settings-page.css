@@ -54,6 +54,20 @@
   cursor: not-allowed;
 }
 
+:where(.eastyundesk-settings-app) .nav-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+:where(.eastyundesk-settings-app) .nav-item:disabled:hover {
+  background: transparent;
+  color: var(--settings-panel-muted, rgb(108, 112, 129));
+}
+
+:where(.eastyundesk-settings-app) .nav-item:disabled svg {
+  opacity: 0.5;
+}
+
 :where(.eastyundesk-settings-app) .settings-sidebar {
   min-width: 0;
   display: flex;
