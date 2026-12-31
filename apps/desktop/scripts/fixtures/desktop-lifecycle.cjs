@@ -265,7 +265,7 @@ if (process.argv.includes('--tray-second-instance')) {
       app.quit();
       await until(() => dialogs.length === 1, 'quit protection still applies while updates are disabled');
       dialogs[0].resolve({ response: 1 });
-      assert.equal(alive(runtimePid), false, 'confirmed quit still stops the runtime');
+      await until(() => !alive(runtimePid), 'confirmed quit still stops the runtime');
       return;
     }
     if (scenario === 'stop-failure') {
