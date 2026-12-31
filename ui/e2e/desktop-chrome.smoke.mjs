@@ -70,7 +70,7 @@ try {
     };
     else if (onboardingActive && url.pathname === '/api/config' && route.request().method() === 'PUT') body = { ok: true };
     else if (onboardingActive && url.pathname === '/api/projects/create-workspace') body = { project: projects[1] };
-    else if (onboardingActive && url.pathname === '/api/user/complete-onboarding') body = { ok: true };
+    else if (onboardingActive && url.pathname === '/api/user/complete-onboarding') { completedOnboarding = true; body = { ok: true }; }
     else if (url.pathname === '/api/settings/general-workspace') body = { directory: '', defaultDirectory: '/fixture/general', effectiveDirectory: '/fixture/general' };
     else if (url.pathname === '/api/settings/permissions') body = { success: true, permissions: { skipPermissions: false, allowedTools: [], deniedTools: [] } };
     else if (url.pathname.includes('/token-usage')) body = { used: 117000, total: 262144, effectiveTotal: 262144, state: 'ok' };
