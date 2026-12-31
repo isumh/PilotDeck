@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
-import { resolveTarCommand, tarExtractArgs } from './archive-paths.mjs';
+import { resolveExtractPlan, resolveTarCommand, tarExtractArgs } from './archive-paths.mjs';
 
 for (const arch of ['x64', 'arm64']) {
   test(`Linux cached Node ${arch} must match requested x64`, { skip: process.platform !== 'linux' }, () => {
@@ -47,6 +47,25 @@ test('Windows archives always resolve to the system bsdtar and use -C extraction
   assert.equal(resolveTarCommand({ platform: 'linux', env: { PATH: '/usr/bin' } }), 'tar');
   assert.equal(resolveTarCommand({ platform: 'darwin', env: {} }), 'tar');
   assert.deepEqual(tarExtractArgs('C:\\tmp\\node.zip', 'C:\\tmp\\out'), ['-xf', 'C:\\tmp\\node.zip', '-C', 'C:\\tmp\\out']);
+});
+
+test('Linux ZIP archives use unzip while tar archives and non-Linux platforms keep tar', () => {
+  assert.deepEqual(
+    resolveExtractPlan('/tmp/node.zip', '/tmp/out', { platform: 'linux', env: { PATH: '/usr/bin' } }),
+    { command: 'unzip', args: ['-q', '-o', '/tmp/node.zip', '-d', '/tmp/out'] },
+  );
+  assert.deepEqual(
+    resolveExtractPlan('/tmp/node.tar.gz', '/tmp/out', { platform: 'linux', env: { PATH: '/usr/bin' } }),
+    { command: 'tar', args: ['-xf', '/tmp/node.tar.gz', '-C', '/tmp/out'] },
+  );
+  assert.deepEqual(
+    resolveExtractPlan('/tmp/node.zip', '/tmp/out', { platform: 'darwin', env: {} }),
+    { command: 'tar', args: ['-xf', '/tmp/node.zip', '-C', '/tmp/out'] },
+  );
+  assert.deepEqual(
+    resolveExtractPlan('C:\\tmp\\node.zip', 'C:\\tmp\\out', { platform: 'win32', env: { SystemRoot: 'C:\\Windows' } }),
+    { command: join('C:\\Windows', 'System32', 'tar.exe'), args: ['-xf', 'C:\\tmp\\node.zip', '-C', 'C:\\tmp\\out'] },
+  );
 });
 
 test('download scripts never call a bare tar binary', () => {
