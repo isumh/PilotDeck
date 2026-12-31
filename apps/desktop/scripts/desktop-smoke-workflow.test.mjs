@@ -14,7 +14,7 @@ const computerUse = 'node --test apps/desktop/scripts/computer-use.test.mjs';
 
 function context(files) {
   const outputs = files ? Object.fromEntries(Object.entries(classifyCiChanges(files)).map(([k, v]) => [k, String(v)])) : {};
-  return { github: { event_name: files ? 'pull_request' : 'workflow_dispatch' }, needs: { changes: { outputs } } };
+  return { github: { event_name: files ? 'push' : 'workflow_dispatch' }, needs: { changes: { outputs } } };
 }
 
 function enabled(condition, values) {

@@ -23,32 +23,38 @@ test('publishing is limited to GitHub Releases without OBS jobs or schedules', (
   assert.match(release.jobs.release.steps.find(step => step.run?.includes('gh release create')).run, /gh release create/);
 });
 
-test('application PR suites honor selected boundaries while main and manual runs retain coverage', () => {
+test('application feature-branch suites honor selected boundaries while manual runs retain coverage', () => {
   const desktop = workflow('desktop-smoke');
   const web = workflow('web-regression');
   const evaluate = (job, event, outputs) => runInNewContext(job.if, { github: { event_name: event }, needs: { changes: { outputs } } });
+  assert.deepEqual(Object.keys(desktop.on).sort(), ['push', 'workflow_dispatch']);
+  assert.deepEqual(desktop.on.push.branches, ['feature/requirement-*']);
+  assert.deepEqual(Object.keys(web.on).sort(), ['push', 'workflow_dispatch']);
+  assert.deepEqual(web.on.push.branches, ['feature/requirement-*']);
   for (const [job, scope] of [[desktop.jobs['checkpoint-regression'], 'checkpoints'], [desktop.jobs['static-checks'], 'checks'],
     [desktop.jobs.assets, 'packaging'], [desktop.jobs.windows, 'windows'], [desktop.jobs.macos, 'macos'], [desktop.jobs.linux, 'linux']]) {
     if (job.uses?.match(/desktop-package-(linux|macos|windows)\.yml$/)) assert.deepEqual(job.needs, ['changes', 'assets']);
     else assert.equal(job.needs, 'changes');
-    assert.equal(evaluate(job, 'pull_request', { [scope]: 'false' }), false);
-    assert.equal(evaluate(job, 'pull_request', { [scope]: 'true' }), true);
+    assert.equal(evaluate(job, 'push', { [scope]: 'false' }), false);
+    assert.equal(evaluate(job, 'push', { [scope]: 'true' }), true);
     assert.equal(evaluate(job, 'workflow_dispatch', {}), true);
   }
   for (const [job, scope] of [[web.jobs.web, 'web'], [web.jobs.docker, 'docker']]) {
     assert.equal(job.needs, 'changes');
-    assert.equal(evaluate(job, 'pull_request', { [scope]: 'false' }), false);
-    assert.equal(evaluate(job, 'pull_request', { [scope]: 'true' }), true);
-    assert.equal(evaluate(job, 'push', {}), true);
+    assert.equal(evaluate(job, 'push', { [scope]: 'false' }), false);
+    assert.equal(evaluate(job, 'push', { [scope]: 'true' }), true);
+    assert.equal(evaluate(job, 'workflow_dispatch', {}), true);
   }
   assert.equal(web.jobs.web['runs-on'], 'ubuntu-24.04');
-  assert.deepEqual(web.on.push.branches, ['feature/requirement-*']);
-  assert.equal(web.concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}");
+  assert.equal(web.concurrency['cancel-in-progress'], "${{ github.event_name == 'push' }}");
   for (const step of web.jobs.web.steps.filter(step => step.run?.includes('exec playwright'))) {
-    assert.equal(evaluate(step, 'pull_request', { browser: 'false' }), false);
-    assert.equal(evaluate(step, 'pull_request', { browser: 'true' }), true);
-    assert.equal(evaluate(step, 'push', {}), true);
+    assert.equal(evaluate(step, 'push', { browser: 'false' }), false);
+    assert.equal(evaluate(step, 'push', { browser: 'true' }), true);
+    assert.equal(evaluate(step, 'workflow_dispatch', {}), true);
   }
+  const paths = desktop.jobs.changes.steps.find(step => step.id === 'paths');
+  assert.equal(paths.env.BASE_SHA, '${{ github.event.before }}');
+  assert.equal(paths.env.HEAD_SHA, '${{ github.sha }}');
 });
 
 test('one Docker build retains cached image construction and isolated runtime verification', () => {
@@ -327,7 +333,7 @@ test('each cross-platform build shares its own verified renderer and two Linux w
   }
 });
 
-test('PR routing runs exactly the selected platform jobs and their shared prerequisites', () => {
+test('feature-branch push routing runs exactly the selected platform jobs and their shared prerequisites', () => {
   const { jobs } = workflow('desktop-smoke');
   for (const [files, expected] of [
     [['apps/desktop/scripts/notifications.test.mjs'], []],
@@ -337,7 +343,7 @@ test('PR routing runs exactly the selected platform jobs and their shared prereq
     [['apps/desktop/scripts/after-pack.cjs'], ['linux', 'macos', 'windows']],
   ]) {
     const outputs = Object.fromEntries(Object.entries(classifyCiChanges(files)).map(([key, value]) => [key, String(value)]));
-    const enabled = key => runInNewContext(jobs[key].if, { github: { event_name: 'pull_request' }, needs: { changes: { outputs } } });
+    const enabled = key => runInNewContext(jobs[key].if, { github: { event_name: 'push' }, needs: { changes: { outputs } } });
     assert.equal(enabled('static-checks'), true);
     assert.equal(enabled('assets'), expected.length > 0);
     assert.deepEqual(['linux', 'macos', 'windows'].filter(enabled), expected);

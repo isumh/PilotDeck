@@ -1,16 +1,16 @@
 name: Web Regression
 
 on:
-  pull_request:
   push:
     branches: ['feature/requirement-*']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: web-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: web-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -33,15 +33,19 @@ jobs:
       - name: Verify CI scope selection
         run: node --test apps/desktop/scripts/classify-ci-changes.test.mjs
       - id: paths
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'push'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node apps/desktop/scripts/classify-ci-changes.mjs "$BASE_SHA" "$HEAD_SHA"
+          BASE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || [[ "$BASE_SHA" =~ ^0+$ ]]; then
+            BASE_SHA="$(git merge-base origin/main HEAD)"
+          fi
+          node apps/desktop/scripts/classify-ci-changes.mjs "$BASE_SHA" "$HEAD_SHA"
 
   web:
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.web == 'true'
+    if: github.event_name != 'push' || needs.changes.outputs.web == 'true'
     # Keep the browser runner within the locked Playwright version's OS support.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -97,26 +101,26 @@ jobs:
           --exclude 'server/services/jsonReleaseProvider.test.ts'
 
       - name: Install Chromium and its headless shell
-        if: github.event_name != 'pull_request' || needs.changes.outputs.browser == 'true'
+        if: github.event_name != 'push' || needs.changes.outputs.browser == 'true'
         # The hosted Ubuntu image has the runtime libraries. Refreshing all
         # APT sources here makes browser tests depend on unrelated mirrors.
         # The standalone PWA test also needs the full Chromium executable.
         run: pnpm --dir ui exec playwright install chromium
 
       - name: Test chat, search, editor tabs, model selection and settings
-        if: github.event_name != 'pull_request' || needs.changes.outputs.browser == 'true'
+        if: github.event_name != 'push' || needs.changes.outputs.browser == 'true'
         run: pnpm --dir ui exec playwright test -c e2e/streaming-scroll.config.mjs
 
       - name: Test Chinese shell output in chat
-        if: github.event_name != 'pull_request' || needs.changes.outputs.browser == 'true'
+        if: github.event_name != 'push' || needs.changes.outputs.browser == 'true'
         run: pnpm --dir ui exec playwright test -c e2e/bash-encoding.config.mjs
 
       - name: Test production editor loading and state
-        if: github.event_name != 'pull_request' || needs.changes.outputs.browser == 'true'
+        if: github.event_name != 'push' || needs.changes.outputs.browser == 'true'
         run: pnpm --dir ui exec playwright test -c e2e/editor-loading.config.mjs
 
       - name: Test chat Mermaid rendering
-        if: github.event_name != 'pull_request' || needs.changes.outputs.browser == 'true'
+        if: github.event_name != 'push' || needs.changes.outputs.browser == 'true'
         run: pnpm --dir ui exec playwright test -c e2e/mermaid.config.mjs
 
       - name: Upload chat scrolling and diagram failure evidence
@@ -140,7 +144,7 @@ jobs:
 
   docker:
     needs: changes
-    if: github.event_name != 'pull_request' || needs.changes.outputs.docker == 'true'
+    if: github.event_name != 'push' || needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
